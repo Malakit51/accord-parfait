@@ -27,19 +27,41 @@
     $('#carte').innerHTML = '<iframe title="Plan d’accès : 5 rue Gambetta, Reims" src="https://www.google.com/maps?q=5+rue+Gambetta+51100+Reims&output=embed" referrerpolicy="no-referrer-when-downgrade"></iframe>';
   });
 
-  // ---------- Formulaires (démonstration : rien n’est envoyé) ----------
-  $$('form.form').forEach(function (f) {
+  // ---------- Formulaires : réservation, partition, contact ----------
+  // Envoyés à l’Apps Script (ligne dans l’onglet « Demandes » + e-mail au magasin).
+  // Sans adresse d’API (démo) : rien n’est envoyé, on affiche seulement la confirmation.
+  var T0 = Date.now();
+  $$('form.form[data-action]').forEach(function (f) {
+    var err = $('.erreur', f), bouton = $('button[type=submit]', f);
+    function erreur(m) { err.hidden = false; err.textContent = m; }
+    function confirme() {
+      err.hidden = true; f.classList.add('envoye');
+      var ok = $('.ok', f); if (ok) { ok.setAttribute('tabindex', '-1'); ok.focus(); }
+    }
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       var manque = $$('[required]', f).filter(function (el) { return el.type === 'checkbox' ? !el.checked : !el.value.trim(); });
-      var err = $('.erreur', f);
       if (manque.length) {
-        if (err) { err.hidden = false; err.textContent = manque[0].type === 'checkbox' ? 'Merci de cocher la case de consentement.' : 'Merci de remplir les champs marqués d’un astérisque.'; }
+        erreur(manque[0].type === 'checkbox' ? 'Merci de cocher la case de consentement.' : 'Merci de remplir les champs marqués d’un astérisque.');
         manque[0].focus(); return;
       }
-      if (err) err.hidden = true;
-      f.classList.add('envoye');
-      var ok = $('.ok', f); if (ok) { ok.setAttribute('tabindex', '-1'); ok.focus(); }
+      if (!CFG.API_URL) { confirme(); return; }
+      var champs = {};
+      $$('input[name], textarea[name]', f).forEach(function (el) { champs[el.name] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
+      var texte = bouton.innerHTML; bouton.disabled = true; bouton.textContent = 'Envoi…';
+      fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: f.dataset.action, champs: champs, duree: Date.now() - T0 }) })
+        .then(function (r) { return r.json(); })
+        .catch(function () { return { ok: false, erreur: 'Envoi impossible (connexion ?). Réessayez, ou appelez le 03 26 47 33 68.' }; })
+        .then(function (r) {
+          bouton.disabled = false; bouton.innerHTML = texte;
+          if (r && r.ok) {
+            confirme();
+            if (f.dataset.action === 'reserver') try { localStorage.removeItem(CLE_CACHE); } catch (x) {}
+          } else if (r && r.deja && $('#f-reserve')) {
+            $('#f-form').hidden = true; $('#f-reserve').hidden = false;
+          } else erreur((r && r.erreur) || 'Envoi impossible. Appelez le 03 26 47 33 68.');
+        });
     });
     var r = $('.recommencer', f);
     if (r) r.addEventListener('click', function () { f.reset(); f.classList.remove('envoye'); });
@@ -236,7 +258,7 @@
       var desc = $('#f-desc'); desc.textContent = it.description || ''; desc.hidden = !it.description;
       var res = it.statut === 'réservé';
       $('#f-form').hidden = res; $('#f-reserve').hidden = !res;
-      $('#f-instrument').value = it.nom + ' (' + it.id + ')';
+      $('#f-instrument').value = it.id;
       var sim = liste.filter(function (x) { return x.type === it.type && x.id !== it.id; }).sort(function (a, b) {
         return Math.abs(a.prix - it.prix) - Math.abs(b.prix - it.prix);
       }).slice(0, 4);

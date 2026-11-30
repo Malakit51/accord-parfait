@@ -236,3 +236,4 @@ section.block{padding:72px 0}
 .avis-carte figcaption{font-weight:700;font-size:14px}.avis-carte figcaption span{font-weight:400;color:var(--muted)}
 .etoiles{color:#B07D12;letter-spacing:2px;font-size:17px}
 .avis-mention{font-size:13px;color:var(--muted)}
+.piege{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}

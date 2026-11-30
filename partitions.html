@@ -9,12 +9,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=9">
+<link rel="stylesheet" href="css/style.css?v=10">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
 <body>
-<div class="demo">Version de démonstration — les formulaires n’envoient rien pour l’instant. <a href="espace.html">Essayer l’Espace Mathieu →</a></div>
+<div class="demo">Version de démonstration du futur site. <a href="espace.html">Essayer l’Espace Mathieu →</a></div>
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="index.html"><img src="img/logo.webp" alt="" width="300" height="236"><span><span class="nom">L’ACCORD PARFAIT</span><span class="sous">Reims · depuis 1946</span></span></a>
@@ -31,11 +31,11 @@
 <section class="block"><div class="wrap"><p class="kicker">En rayon</p><h2 style="margin-bottom:24px">Tous les instruments, tous les styles</h2><div class="chips-static"><span>Guitare</span><span>Basse</span><span>Piano et clavier</span><span>Chant</span><span>Batterie</span><span>Ukulélé</span><span>Violon et cordes</span><span>Vents</span><span>Méthodes débutants</span><span>Songbooks pop-rock</span><span>Classique</span><span>Jazz et blues</span></div></div></section>
 <section class="block" style="padding-top:0"><div class="wrap split">
   <div><p class="kicker">Sur commande</p><h2 style="margin-bottom:14px">Il vous manque une partition ?</h2><p style="color:var(--texte)">Dites-nous laquelle : on la commande et on vous prévient dès qu’elle arrive au magasin. Le Pass Culture est accepté.</p></div>
-  <form class="card form" novalidate>
+  <form class="card form" data-action="partition" novalidate>
   <h2>Commander une partition</h2>
   <div class="avant" style="display:flex;flex-direction:column;gap:14px">
-    <p style="color:var(--texte)">Titre, auteur ou méthode : donnez-nous ce que vous savez.</p>
-    <div class="fields"><div class="field"><label for="titre">Partition recherchée *</label><input id="titre" name="titre" type="text" required></div><div class="field"><label for="instr">Instrument</label><input id="instr" name="instr" type="text"></div><div class="field"><label for="nomp">Nom *</label><input id="nomp" name="nomp" type="text" autocomplete="name" required></div><div class="field"><label for="telp">Téléphone *</label><input id="telp" name="telp" type="tel" autocomplete="tel" required></div></div>
+    <p style="color:var(--texte)">Titre, auteur ou méthode : donnez-nous ce que vous savez.</p><div class="piege" aria-hidden="true"><label>Site web <input name="site_web" type="text" tabindex="-1" autocomplete="off"></label></div>
+    <div class="fields"><div class="field"><label for="titre">Partition recherchée *</label><input id="titre" name="titre" type="text" required></div><div class="field"><label for="instr">Instrument</label><input id="instr" name="instrument" type="text"></div><div class="field"><label for="nomp">Nom *</label><input id="nomp" name="nom" type="text" autocomplete="name" required></div><div class="field"><label for="telp">Téléphone *</label><input id="telp" name="tel" type="tel" autocomplete="tel" required></div></div>
     <label class="rgpd"><input type="checkbox" name="consentement" required> <span>J’accepte que mes coordonnées servent à traiter ma demande (<a href="confidentialite.html">politique de confidentialité</a>).</span></label>
     <p class="erreur" role="alert" hidden></p>
     <button class="btn btn-rouge" type="submit" style="align-self:flex-start">Envoyer la demande</button>
@@ -53,7 +53,7 @@
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
-<script src="js/config.js?v=9"></script>
-<script src="js/app.js?v=9"></script>
+<script src="js/config.js?v=10"></script>
+<script src="js/app.js?v=10"></script>
 </body>
 </html>
