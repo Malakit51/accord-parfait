@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Aperçu photos — L’Accord Parfait</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=7">
+<link rel="icon" href="img/logo.webp">
+<style>
+.paires{display:flex;flex-direction:column;gap:28px;padding:8px 0 64px}
+.paire{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.paire figure{margin:0;display:flex;flex-direction:column;gap:6px}
+.paire img,.paire canvas{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;background:#2A2624;display:block}
+.paire figcaption{font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.paire h2{grid-column:1/-1;font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:17px}
+.note-paire{grid-column:1/-1;color:var(--texte);font-size:15px;margin-top:-6px}
+.etapes{color:var(--texte);padding-left:20px;display:flex;flex-direction:column;gap:6px;margin:12px 0 0}
+</style>
+</head>
+<body>
+<div class="demo">Page de démonstration, non publique : avant / après de la mise en valeur automatique des photos.</div>
+<main class="wrap">
+  <div class="page-head"><p class="kicker">Essai</p><h1>Photos : avant / après</h1>
+    <p>À gauche, la photo actuelle. À droite, la même, détourée puis mise en valeur automatiquement par l’Espace Mathieu : fond neutre, instrument centré, marges identiques, ombre douce.</p>
+    <p>Les photos d’origine sont des captures de l’ancien site, en basse définition et souvent coupées : c’est le pire cas. La leçon : <strong>l’instrument doit être entier dans le cadre, avec un peu d’air autour</strong>. Avec une vraie photo de téléphone prise ainsi, les contours sont nettement plus propres.</p>
+    <ol class="etapes">
+      <li><strong>iPhone</strong> (iOS 16 et plus) : dans Photos, appui long sur l’instrument › Partager › Enregistrer l’image.</li>
+      <li><strong>Samsung</strong> (One UI 5.1 et plus) : dans Galerie, appui long sur l’instrument › Enregistrer comme image.</li>
+      <li>Dans l’Espace Mathieu, « Mes photos » › choisir l’image détourée. La mise en valeur est automatique ; le bouton « Photo d’origine » permet de revenir en arrière.</li>
+    </ol>
+  </div>
+  <div class="paires" id="paires"></div>
+</main>
+<script src="js/data.js?v=7"></script>
+<script src="js/mise-en-valeur.js?v=7"></script>
+<script>
+(function () {
+  var ids = ['taylor-gp-317', 'gibson-les-paul-studio', 'eastman-ac622ce', 'musicman-stingray-iv', 'maybach-teleman-t54', 'mesa-boogie-lonestar'];
+  var notes = { 'taylor-gp-317': 'Correct, mais le bas de la caisse était coupé sur la photo d’origine : ça se voit.', 'gibson-les-paul-studio': 'Correct, même défaut : le bord gauche de la caisse manquait au départ.', 'eastman-ac622ce': 'Le meilleur des six : l’instrument est presque entier sur la photo.', 'musicman-stingray-iv': 'Raté : la tête manque sur la photo d’origine, et l’étui gêne le détourage.', 'maybach-teleman-t54': 'Raté : caisse crème sur fond noir, très coupée, en basse définition.', 'mesa-boogie-lonestar': 'Raté : photo prise de trop près, l’ampli n’est pas entier.' };
+  var noms = {}; (window.STOCK_DEMO || []).forEach(function (it) { noms[it.id] = it.nom; });
+  var zone = document.getElementById('paires');
+  ids.forEach(function (id) {
+    var bloc = document.createElement('section'); bloc.className = 'paire';
+    bloc.innerHTML = '<h2></h2><p class="note-paire"></p><figure><img alt="" loading="lazy"><figcaption>Avant</figcaption></figure><figure class="apres"><figcaption>Après</figcaption></figure>';
+    bloc.querySelector('h2').textContent = noms[id] || id;
+    bloc.querySelector('.note-paire').textContent = notes[id] || '';
+    bloc.querySelector('img').src = 'img/instruments/' + id + '.jpg';
+    zone.appendChild(bloc);
+    var png = new Image();
+    png.onload = function () {
+      var c = window.miseEnValeur(png, 960);
+      if (c) bloc.querySelector('.apres').insertBefore(c, bloc.querySelector('.apres figcaption'));
+    };
+    png.src = 'img/apercu/' + id + '.png';
+  });
+})();
+</script>
+</body>
+</html>
