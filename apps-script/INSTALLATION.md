@@ -46,3 +46,7 @@ Mettre cette URL dans [`js/config.js`](../js/config.js), à la ligne `API_URL: '
 - **Changer le code de Mathieu** : exécuter la fonction **nouveauCode** ; le nouveau code s’affiche dans le journal.
 - **Corriger à la main** : on peut toujours modifier une case du tableur directement. Le site suit en moins d’une minute.
 - **Code tapé 8 fois faux** : l’Espace Mathieu se bloque 15 minutes, puis se débloque tout seul.
+
+## Avec clasp (si installé)
+
+Une fois `clasp login` fait sur le bon compte, depuis le dossier `apps-script/` : `clasp push --force`, puis `clasp redeploy <ID de déploiement> --description "…"`. Plus besoin de copier-coller.

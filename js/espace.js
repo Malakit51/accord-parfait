@@ -1,4 +1,4 @@
-// Espace Mathieu : ajouter un instrument, changer son statut ou son prix, depuis le téléphone.
+// Espace Mathieu : ajouter un instrument, modifier sa fiche, changer son statut, depuis le téléphone.
 // Sans adresse d’API dans js/config.js, tout fonctionne en « mode démo » dans ce navigateur (localStorage).
 (function () {
   'use strict';
@@ -42,7 +42,8 @@
         }
         for (i = 0; i < s.length; i++) if (s[i].id === d.id) break;
         if (i === s.length) return ok({ ok: false, erreur: 'Instrument introuvable.' });
-        if (action === 'modifier') { Object.keys(d.champs).forEach(function (k) { s[i][k] = d.champs[k]; }); ls.set(CLE_DEMO, s); return ok({ ok: true }); }
+        if (action === 'modifier') { Object.keys(d.champs || {}).forEach(function (k) { s[i][k] = d.champs[k]; }); if (d.photo) s[i].photo = d.photo; ls.set(CLE_DEMO, s); return ok({ ok: true, photo: s[i].photo }); }
+        if (action === 'photoPrincipale') { var l2 = photosDe(s[i]), k2 = l2.indexOf(d.url); if (k2 < 0) return ok({ ok: false, erreur: 'Photo introuvable.' }); l2[k2] = s[i].photo; s[i].photo = d.url; s[i].photos = l2.join('\n'); ls.set(CLE_DEMO, s); return ok({ ok: true, photo: d.url, photos: l2 }); }
         if (action === 'supprimer') { s.splice(i, 1); ls.set(CLE_DEMO, s); return ok({ ok: true }); }
         if (action === 'ajouterPhoto') { var l = photosDe(s[i]).concat([d.photo]); s[i].photos = l.join('\n'); if (!ls.set(CLE_DEMO, s)) return ok({ ok: false, erreur: 'Mémoire du téléphone pleine (mode démo).' }); return ok({ ok: true, url: d.photo, photos: l }); }
         if (action === 'retirerPhoto') { var r2 = photosDe(s[i]).filter(function (u) { return u !== d.url; }); s[i].photos = r2.join('\n'); ls.set(CLE_DEMO, s); return ok({ ok: true, photos: r2 }); }
@@ -83,12 +84,16 @@
       img.src = url;
     });
   }
-  function vignettes(zone, liste, retirer) {
+  function vignettes(zone, liste, retirer, principale) {
     zone.innerHTML = liste.map(function (u, i) {
       return '<div class="vignette-plus"><img src="' + esc(u) + '" alt="Photo ' + (i + 2) + '" loading="lazy">' +
+        (principale ? '<button type="button" class="principale" data-i="' + i + '" aria-label="Mettre la photo ' + (i + 2) + ' en photo principale" title="Photo principale">★</button>' : '') +
         '<button type="button" class="retirer" data-i="' + i + '" aria-label="Retirer la photo ' + (i + 2) + '">×</button></div>';
     }).join('');
-    zone.onclick = function (e) { var b = e.target.closest('.retirer'); if (b) retirer(+b.dataset.i); };
+    zone.onclick = function (e) {
+      var b = e.target.closest('.retirer'); if (b) return retirer(+b.dataset.i);
+      var p = e.target.closest('.principale'); if (p && principale) principale(+p.dataset.i);
+    };
   }
   // Envoie les photos une par une, en affichant la progression
   function envoyerPhotos(id, liste, progression) {
@@ -107,7 +112,7 @@
   function oublierCode() { code = null; ls.del('ap-code'); }
 
   // ───────────── Navigation ─────────────
-  var STOCK = [], charge = false, onglet = 'rayon';
+  var STOCK = [], charge = false, onglet = 'disponible', filtreType = '', edition = null;
   function montrer(id) {
     $$('.vue').forEach(function (v) { v.hidden = v.id !== id; });
     window.scrollTo(0, 0);
@@ -118,6 +123,12 @@
     if (!code) { montrer('v-connexion'); setTimeout(function () { $('#code').focus(); }, 50); return; }
     var h = location.hash.replace('#', '');
     if (h === 'ajouter') { preparerAjout(); montrer('v-ajouter'); return; }
+    if (h.indexOf('modifier/') === 0) {
+      if (!charge) { chargerStock(router); return; }
+      var it = trouver(decodeURIComponent(h.slice(9)));
+      if (!it) { location.hash = '#stock'; return; }
+      preparerEdition(it); montrer('v-ajouter'); return;
+    }
     if (h === 'ok' && dernier) { montrer('v-ok'); return; }
     montrer('v-stock');
     if (!charge) chargerStock(); else afficherListe();
@@ -142,34 +153,54 @@
   $('#deconnexion').addEventListener('click', function () { oublierCode(); charge = false; router(); });
 
   // ───────────── Liste ─────────────
-  function chargerStock() {
+  function chargerStock(suite) {
     $('#chargement').hidden = false; $('#liste').innerHTML = '';
     api('stock').then(function (r) {
       $('#chargement').hidden = true;
       if (!r.ok) { if (code) toast(r.erreur); return; }
-      STOCK = r.items; charge = true; afficherListe();
+      STOCK = r.items; charge = true;
+      if (suite) suite(); else afficherListe();
     });
   }
   function parDate(a, b) { return a.date_ajout < b.date_ajout ? 1 : a.date_ajout > b.date_ajout ? -1 : 0; }
   function afficherListe() {
-    var q = sansAccents($('#cherche').value).trim();
-    var rayon = STOCK.filter(function (it) { return it.statut !== 'vendu'; });
-    var vendus = STOCK.filter(function (it) { return it.statut === 'vendu'; });
-    $('#onglets [data-v=rayon] .n').textContent = rayon.length;
-    $('#onglets [data-v=vendu] .n').textContent = vendus.length;
-    $$('#onglets button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === onglet); });
-    var l = (onglet === 'vendu' ? vendus : rayon).filter(function (it) {
-      return !q || sansAccents(it.nom + ' ' + it.marque + ' ' + it.type).indexOf(q) !== -1;
-    }).sort(parDate);
+    var q = sansAccents($('#cherche').value).trim(), etat = $('#f-etat').value, tri = $('#f-tri').value;
+    function filtre(it, sauf) {
+      return (sauf === 'statut' || it.statut === onglet) &&
+        (sauf === 'type' || !filtreType || it.type === filtreType) &&
+        (!etat || it.etat === etat) &&
+        (!q || sansAccents(it.nom + ' ' + it.marque + ' ' + it.type).indexOf(q) !== -1);
+    }
+    // Onglets de statut, avec le nombre d’instruments selon les autres filtres
+    $$('#onglets button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.v === onglet));
+      $('.n', b).textContent = STOCK.filter(function (it) { return filtre(it, 'statut') && it.statut === b.dataset.v; }).length;
+    });
+    // Rayons : seulement ceux qui ont des instruments
+    var types = TYPES.filter(function (t) { return STOCK.some(function (it) { return it.type === t; }); });
+    $('#f-types').innerHTML = [''].concat(types).map(function (t) {
+      var n = STOCK.filter(function (it) { return filtre(it, 'type') && (!t || it.type === t); }).length;
+      return '<button type="button" data-v="' + esc(t) + '" aria-pressed="' + (filtreType === t) + '">' + (t ? esc(t) : 'Tous') + ' <span class="n">' + n + '</span></button>';
+    }).join('');
+    var l = STOCK.filter(function (it) { return filtre(it); });
+    l.sort(tri === 'asc' ? function (a, b) { return a.prix - b.prix; } :
+      tri === 'desc' ? function (a, b) { return b.prix - a.prix; } :
+      tri === 'nom' ? function (a, b) { return sansAccents(a.nom) < sansAccents(b.nom) ? -1 : 1; } :
+      tri === 'ancien' ? function (a, b) { return -parDate(a, b); } : parDate);
+    $('#f-compte').textContent = l.length + (l.length > 1 ? ' instruments' : ' instrument');
     $('#liste').innerHTML = l.map(function (it) {
       return '<li><button type="button" class="ligne" data-id="' + esc(it.id) + '">' +
         '<span class="mini' + (it.photo ? '' : ' sans-photo') + '">' + (it.photo ? '<img src="' + esc(String(it.photo).replace(/(\/1)\.jpg$/, '$1-640.jpg').replace(/([?&]sz=)w\d+/, '$1w320')) + '" alt="" loading="lazy">' : '') + '</span>' +
-        '<span class="txt"><strong>' + esc(it.nom) + '</strong><span>' + euros(it.prix) + ' · ' + esc(it.type) + ' · ' + esc(it.etat) + '</span></span>' +
+        '<span class="txt"><strong>' + esc(it.nom) + '</strong><span>' + euros(it.prix) + ' · ' + esc(it.type) + ' · ' + esc(it.etat) +
+        (photosDe(it).length ? ' · ' + (photosDe(it).length + 1) + ' photos' : '') + '</span></span>' +
         '<span class="pastille s-' + sansAccents(it.statut) + '">' + esc(it.statut) + '</span></button></li>';
     }).join('');
     $('#vide-liste').hidden = l.length !== 0;
   }
   $('#onglets').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { onglet = b.dataset.v; afficherListe(); } });
+  $('#f-types').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { filtreType = b.dataset.v; afficherListe(); } });
+  $('#f-etat').addEventListener('change', afficherListe);
+  $('#f-tri').addEventListener('change', afficherListe);
   $('#cherche').addEventListener('input', afficherListe);
   $('#liste').addEventListener('click', function (e) { var b = e.target.closest('.ligne'); if (b) ouvrirPanneau(b.dataset.id); });
 
@@ -178,7 +209,7 @@
   var AIDES = {
     'disponible': 'Visible sur le site, les clients peuvent le réserver.',
     'réservé': 'Visible sur le site avec la mention « Réservé ». Repassez-le en « Disponible » si le client ne vient pas.',
-    'vendu': 'Retiré du site. Il reste dans l’onglet « Vendus ».'
+    'vendu': 'Retiré du site. Il reste dans l’onglet « Vendus », d’où on peut le remettre en rayon.'
   };
   function trouver(id) { return STOCK.filter(function (x) { return x.id === id; })[0]; }
   function ouvrirPanneau(id) {
@@ -188,38 +219,12 @@
     $('#p-infos').textContent = courant.type + ' · ' + courant.etat + ' · ajouté le ' + courant.date_ajout.split('-').reverse().join('/');
     $('#p-prix-champ').value = courant.prix;
     $('#p-voir').href = 'instrument.html?id=' + encodeURIComponent(courant.id);
-    majPhotosPanneau();
+    $('#p-modifier').href = '#modifier/' + encodeURIComponent(courant.id);
     majStatut();
     $('#panneau').hidden = false; $('#panneau-fond').hidden = false;
     document.body.classList.add('fige');
     $('#p-fermer').focus();
   }
-  function majPhotosPanneau() {
-    var it = courant;
-    vignettes($('#p-photos'), photosDe(it), function (i) {
-      var url = photosDe(it)[i];
-      if (!confirm('Retirer cette photo ?')) return;
-      api('retirerPhoto', { id: it.id, url: url }).then(function (r) {
-        if (!r.ok) { toast(r.erreur); return; }
-        it.photos = r.photos; if (courant === it) majPhotosPanneau(); toast('Photo retirée.');
-      });
-    });
-  }
-  $('#p-photos-input').addEventListener('change', function () {
-    var input = this, it = courant, fichiers = Array.prototype.slice.call(input.files || []);
-    if (!it || !fichiers.length) return;
-    var prog = $('#p-progression'); prog.hidden = false; prog.textContent = 'Préparation des photos…';
-    Promise.all(fichiers.map(function (f) { return reduireFichier(f, DEMO ? 900 : 1600, DEMO ? 0.72 : 0.8).catch(function () { return null; }); }))
-      .then(function (l) {
-        return envoyerPhotos(it.id, l.filter(Boolean), function (n, t) { prog.textContent = 'Envoi de la photo ' + n + ' sur ' + t + '…'; });
-      })
-      .then(function (r) {
-        input.value = ''; prog.hidden = true;
-        if (r.photos.length) it.photos = r.photos;
-        if (courant === it) majPhotosPanneau();
-        toast(r.echecs ? r.echecs + ' photo(s) non envoyée(s). Réessayez.' : 'Photos ajoutées.');
-      });
-  });
   function majStatut() {
     $$('#p-statuts button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === courant.statut); });
     $('#p-aide').textContent = AIDES[courant.statut] || '';
@@ -271,14 +276,39 @@
   }
   choix('#choix-type', TYPES, 'type');
   choix('#choix-etat', ETATS, 'etat');
-  function preparerAjout() {
+  function marques() {
     var marques = {};
     (STOCK.length ? STOCK : (window.STOCK_DEMO || [])).forEach(function (it) { if (it.marque) marques[it.marque] = 1; });
     $('#marques').innerHTML = Object.keys(marques).sort().map(function (m) { return '<option value="' + esc(m) + '">'; }).join('');
   }
+  function preparerAjout() {
+    var etait = edition; edition = null;
+    if (etait) viderAjout();
+    marques();
+    $('#a-titre').textContent = 'Nouvel instrument';
+    $('#lib-modele').textContent = 'Modèle *';
+    $('#btn-ajout').textContent = 'Mettre en rayon';
+    $('#a-photos-aide').textContent = 'Dos, tête, détails, défauts d’une occasion… jusqu’à 15 photos. Elles apparaissent sur la fiche, après la photo principale.';
+  }
+  // Édition : même formulaire que l’ajout, prérempli. Les photos supplémentaires sont modifiées tout de suite.
+  function preparerEdition(it) {
+    viderAjout(); edition = it; marques();
+    $('#a-titre').textContent = 'Modifier la fiche';
+    $('#lib-modele').textContent = 'Nom de l’annonce *';
+    $('#btn-ajout').textContent = 'Enregistrer les modifications';
+    $('#a-photos-aide').textContent = '★ : en faire la photo principale. × : retirer. Les changements de photos sont enregistrés tout de suite.';
+    var t = $('#f-ajout input[name=type][value="' + it.type + '"]'); if (t) t.checked = true;
+    var e = $('#f-ajout input[name=etat][value="' + it.etat + '"]'); if (e) e.checked = true;
+    $('#marque').value = it.marque || ''; $('#modele').value = it.nom || '';
+    $('#prix').value = it.prix || ''; $('#desc').value = it.description || '';
+    if (it.photo) { $('#photo-actuelle').src = it.photo; $('#photo-actuelle').hidden = false; $('#photo-vide').hidden = true; }
+    $('#lib-camera').textContent = 'Remplacer';
+    majExtras();
+  }
   function viderAjout() {
     $('#f-ajout').reset(); aPhoto = false; recadreur.vider(); extras = []; majExtras();
     $('#toile').hidden = true; $('#outils-photo').hidden = true; $('#photo-vide').hidden = false;
+    $('#photo-actuelle').hidden = true; $('#photo-actuelle').removeAttribute('src'); $('#a-progression').hidden = true;
     $('#lib-camera').textContent = 'Photographier';
     $('#f-ajout .erreur').hidden = true;
   }
@@ -297,12 +327,40 @@
   });
   $('#pivoter').addEventListener('click', function () { recadreur.pivoter(); });
   $('#recentrer').addEventListener('click', function () { recadreur.recentrer(); });
-  function majExtras() { vignettes($('#a-photos'), extras, function (i) { extras.splice(i, 1); majExtras(); }); }
+  function majExtras() {
+    if (!edition) { vignettes($('#a-photos'), extras, function (i) { extras.splice(i, 1); majExtras(); }); return; }
+    var it = edition;
+    vignettes($('#a-photos'), photosDe(it), function (i) {
+      if (!confirm('Retirer cette photo ?')) return;
+      api('retirerPhoto', { id: it.id, url: photosDe(it)[i] }).then(function (r) {
+        if (!r.ok) { toast(r.erreur); return; }
+        it.photos = r.photos; if (edition === it) majExtras(); toast('Photo retirée.');
+      });
+    }, function (i) {
+      api('photoPrincipale', { id: it.id, url: photosDe(it)[i] }).then(function (r) {
+        if (!r.ok) { toast(r.erreur); return; }
+        it.photo = r.photo; it.photos = r.photos;
+        if (edition === it && !aPhoto) { $('#photo-actuelle').src = it.photo; }
+        if (edition === it) majExtras();
+        toast('Photo principale changée.');
+      });
+    });
+  }
   $('#a-photos-input').addEventListener('change', function () {
     var input = this, fichiers = Array.prototype.slice.call(input.files || []);
-    if (extras.length + fichiers.length > 15) { toast('15 photos supplémentaires au maximum.'); fichiers = fichiers.slice(0, Math.max(0, 15 - extras.length)); }
-    Promise.all(fichiers.map(function (f) { return reduireFichier(f, DEMO ? 900 : 1600, DEMO ? 0.72 : 0.8).catch(function () { return null; }); }))
-      .then(function (l) { extras = extras.concat(l.filter(Boolean)); majExtras(); input.value = ''; });
+    var dejaLa = edition ? photosDe(edition).length : extras.length;
+    if (dejaLa + fichiers.length > 15) { toast('15 photos supplémentaires au maximum.'); fichiers = fichiers.slice(0, Math.max(0, 15 - dejaLa)); }
+    var prets = Promise.all(fichiers.map(function (f) { return reduireFichier(f, DEMO ? 900 : 1600, DEMO ? 0.72 : 0.8).catch(function () { return null; }); }));
+    if (!edition) { prets.then(function (l) { extras = extras.concat(l.filter(Boolean)); majExtras(); input.value = ''; }); return; }
+    var it = edition, prog = $('#a-progression'); prog.hidden = false; prog.textContent = 'Préparation des photos…';
+    prets.then(function (l) {
+      return envoyerPhotos(it.id, l.filter(Boolean), function (n, t) { prog.textContent = 'Envoi de la photo ' + n + ' sur ' + t + '…'; });
+    }).then(function (r) {
+      input.value = ''; prog.hidden = true;
+      if (r.photos.length) it.photos = r.photos;
+      if (edition === it) majExtras();
+      toast(r.echecs ? r.echecs + ' photo(s) non envoyée(s). Réessayez.' : 'Photos ajoutées.');
+    });
   });
   function photoEnvoyee() { return aPhoto ? recadreur.exporter(DEMO ? 900 : 1600, DEMO ? 0.72 : 0.82) : null; }
 
@@ -314,7 +372,7 @@
     img.onload = function () {
       recadreur.charger(img); URL.revokeObjectURL(url);
       aPhoto = true;
-      $('#toile').hidden = false; $('#photo-vide').hidden = true; $('#outils-photo').hidden = false;
+      $('#toile').hidden = false; $('#photo-vide').hidden = true; $('#outils-photo').hidden = false; $('#photo-actuelle').hidden = true;
       $('#lib-camera').textContent = 'Reprendre';
       $('#photo-vide').textContent = 'Photo de l’instrument *'; input.value = '';
     };
@@ -333,10 +391,11 @@
     var type = ($('input[name=type]:checked', f) || {}).value;
     var etat = ($('input[name=etat]:checked', f) || {}).value;
     var marque = $('#marque').value.trim(), modele = $('#modele').value.trim(), prix = prixSaisi($('#prix').value);
-    var manque = !aPhoto ? 'Ajoutez une photo.' : !type ? 'Choisissez le type.' : !etat ? 'Neuf ou occasion ?' :
-      !marque ? 'Indiquez la marque.' : !modele ? 'Indiquez le modèle.' : !(prix > 0) ? 'Indiquez le prix.' : '';
+    var manque = !aPhoto && !(edition && edition.photo) ? 'Ajoutez une photo.' : !type ? 'Choisissez le type.' : !etat ? 'Neuf ou occasion ?' :
+      !marque ? 'Indiquez la marque.' : !modele ? (edition ? 'Indiquez le nom de l’annonce.' : 'Indiquez le modèle.') : !(prix > 0) ? 'Indiquez le prix.' : '';
     if (manque) { err.hidden = false; err.textContent = manque; return; }
     err.hidden = true;
+    if (edition) return enregistrerEdition(edition, { nom: modele, marque: marque, type: type, etat: etat, prix: prix, description: $('#desc').value.trim() }, err, b);
     var nom = sansAccents(modele).indexOf(sansAccents(marque)) === 0 ? modele : marque + ' ' + modele;
     var item = { nom: nom, marque: marque, type: type, etat: etat, prix: prix, description: $('#desc').value.trim() };
     b.disabled = true; b.textContent = 'Envoi en cours…';
@@ -353,6 +412,21 @@
         });
     });
   });
+  function enregistrerEdition(it, champs, err, b) {
+    var change = {};
+    Object.keys(champs).forEach(function (k) { if (String(champs[k]) !== String(it[k] == null ? '' : it[k])) change[k] = champs[k]; });
+    if (!Object.keys(change).length && !aPhoto) { location.hash = '#stock'; toast('Aucun changement.'); return; }
+    b.disabled = true; b.textContent = 'Enregistrement…';
+    api('modifier', { id: it.id, champs: change, photo: aPhoto ? photoEnvoyee() : undefined }).then(function (r) {
+      b.disabled = false; b.textContent = 'Enregistrer les modifications';
+      if (!r.ok) { err.hidden = false; err.textContent = r.erreur; return; }
+      Object.keys(change).forEach(function (k) { it[k] = change[k]; });
+      if (r.photo) it.photo = r.photo;
+      edition = null; viderAjout();
+      location.hash = '#stock';
+      toast('Fiche enregistrée.');
+    });
+  }
   function fini(item, echecs) {
     if (charge) STOCK.unshift(item);
     dernier = item;

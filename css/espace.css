@@ -91,3 +91,10 @@ body.fige{overflow:hidden}
 .btn-plus{gap:8px;min-height:48px;cursor:pointer}
 .photos-plus{gap:10px}
 .p-prix .field{flex:1 1 0;min-width:0}.p-prix input{width:100%;min-width:0}.p-prix .btn{flex:none}
+.filtres-type{margin:12px 0 0}
+.filtres-type button{font-size:14px;padding:0 13px}
+#v-stock .barre-tri{margin-top:6px}
+#v-stock .tabs button{padding:0 6px;font-size:15px}
+#photo-actuelle{width:100%;height:100%;object-fit:cover}
+.principale{position:absolute;top:2px;left:2px;width:32px;height:32px;border:none;border-radius:50%;background:rgba(28,26,25,.8);color:var(--or);font-size:17px;line-height:1;cursor:pointer}
+#p-modifier{margin:4px 0 2px}
