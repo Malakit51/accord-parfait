@@ -44,6 +44,8 @@
         if (i === s.length) return ok({ ok: false, erreur: 'Instrument introuvable.' });
         if (action === 'modifier') { Object.keys(d.champs).forEach(function (k) { s[i][k] = d.champs[k]; }); ls.set(CLE_DEMO, s); return ok({ ok: true }); }
         if (action === 'supprimer') { s.splice(i, 1); ls.set(CLE_DEMO, s); return ok({ ok: true }); }
+        if (action === 'ajouterPhoto') { var l = photosDe(s[i]).concat([d.photo]); s[i].photos = l.join('\n'); if (!ls.set(CLE_DEMO, s)) return ok({ ok: false, erreur: 'Mémoire du téléphone pleine (mode démo).' }); return ok({ ok: true, url: d.photo, photos: l }); }
+        if (action === 'retirerPhoto') { var r2 = photosDe(s[i]).filter(function (u) { return u !== d.url; }); s[i].photos = r2.join('\n'); ls.set(CLE_DEMO, s); return ok({ ok: true, photos: r2 }); }
         ok({ ok: false, erreur: 'Action inconnue' });
       }, 350);
     });
@@ -58,6 +60,45 @@
         if (r && r.code === 'refuse') { oublierCode(); router(); }
         return r;
       });
+  }
+
+  // ───────────── Photos supplémentaires (facultatives) ─────────────
+  function photosDe(it) {
+    var p = it && it.photos;
+    if (Array.isArray(p)) return p;
+    return String(p || '').split(/\s*\n\s*/).filter(Boolean);
+  }
+  // Réduit une photo (sans recadrage) : moins de données mobiles, envoi plus rapide
+  function reduireFichier(fichier, max, qualite) {
+    return new Promise(function (ok, ko) {
+      var url = URL.createObjectURL(fichier), img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', qualite));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); ko(new Error('photo')); };
+      img.src = url;
+    });
+  }
+  function vignettes(zone, liste, retirer) {
+    zone.innerHTML = liste.map(function (u, i) {
+      return '<div class="vignette-plus"><img src="' + esc(u) + '" alt="Photo ' + (i + 2) + '" loading="lazy">' +
+        '<button type="button" class="retirer" data-i="' + i + '" aria-label="Retirer la photo ' + (i + 2) + '">×</button></div>';
+    }).join('');
+    zone.onclick = function (e) { var b = e.target.closest('.retirer'); if (b) retirer(+b.dataset.i); };
+  }
+  // Envoie les photos une par une, en affichant la progression
+  function envoyerPhotos(id, liste, progression) {
+    var echecs = 0, faites = [];
+    return liste.reduce(function (p, photo, i) {
+      return p.then(function () {
+        progression(i + 1, liste.length);
+        return api('ajouterPhoto', { id: id, photo: photo }).then(function (r) { if (r.ok) faites = r.photos; else echecs++; });
+      });
+    }, Promise.resolve()).then(function () { return { echecs: echecs, photos: faites }; });
   }
 
   // ───────────── Code d’accès ─────────────
@@ -147,11 +188,38 @@
     $('#p-infos').textContent = courant.type + ' · ' + courant.etat + ' · ajouté le ' + courant.date_ajout.split('-').reverse().join('/');
     $('#p-prix-champ').value = courant.prix;
     $('#p-voir').href = 'instrument.html?id=' + encodeURIComponent(courant.id);
+    majPhotosPanneau();
     majStatut();
     $('#panneau').hidden = false; $('#panneau-fond').hidden = false;
     document.body.classList.add('fige');
     $('#p-fermer').focus();
   }
+  function majPhotosPanneau() {
+    var it = courant;
+    vignettes($('#p-photos'), photosDe(it), function (i) {
+      var url = photosDe(it)[i];
+      if (!confirm('Retirer cette photo ?')) return;
+      api('retirerPhoto', { id: it.id, url: url }).then(function (r) {
+        if (!r.ok) { toast(r.erreur); return; }
+        it.photos = r.photos; if (courant === it) majPhotosPanneau(); toast('Photo retirée.');
+      });
+    });
+  }
+  $('#p-photos-input').addEventListener('change', function () {
+    var input = this, it = courant, fichiers = Array.prototype.slice.call(input.files || []);
+    if (!it || !fichiers.length) return;
+    var prog = $('#p-progression'); prog.hidden = false; prog.textContent = 'Préparation des photos…';
+    Promise.all(fichiers.map(function (f) { return reduireFichier(f, DEMO ? 900 : 1600, DEMO ? 0.72 : 0.8).catch(function () { return null; }); }))
+      .then(function (l) {
+        return envoyerPhotos(it.id, l.filter(Boolean), function (n, t) { prog.textContent = 'Envoi de la photo ' + n + ' sur ' + t + '…'; });
+      })
+      .then(function (r) {
+        input.value = ''; prog.hidden = true;
+        if (r.photos.length) it.photos = r.photos;
+        if (courant === it) majPhotosPanneau();
+        toast(r.echecs ? r.echecs + ' photo(s) non envoyée(s). Réessayez.' : 'Photos ajoutées.');
+      });
+  });
   function majStatut() {
     $$('#p-statuts button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === courant.statut); });
     $('#p-aide').textContent = AIDES[courant.statut] || '';
@@ -195,7 +263,7 @@
   });
 
   // ───────────── Ajout ─────────────
-  var dernier = null;
+  var dernier = null, extras = [];
   function choix(id, valeurs, nom) {
     $(id).innerHTML = valeurs.map(function (v) {
       return '<label><input type="radio" name="' + nom + '" value="' + esc(v) + '"><span>' + esc(v) + '</span></label>';
@@ -209,7 +277,7 @@
     $('#marques').innerHTML = Object.keys(marques).sort().map(function (m) { return '<option value="' + esc(m) + '">'; }).join('');
   }
   function viderAjout() {
-    $('#f-ajout').reset(); aPhoto = false; recadreur.vider();
+    $('#f-ajout').reset(); aPhoto = false; recadreur.vider(); extras = []; majExtras();
     $('#toile').hidden = true; $('#outils-photo').hidden = true; $('#photo-vide').hidden = false;
     $('#lib-camera').textContent = 'Photographier';
     $('#f-ajout .erreur').hidden = true;
@@ -229,6 +297,13 @@
   });
   $('#pivoter').addEventListener('click', function () { recadreur.pivoter(); });
   $('#recentrer').addEventListener('click', function () { recadreur.recentrer(); });
+  function majExtras() { vignettes($('#a-photos'), extras, function (i) { extras.splice(i, 1); majExtras(); }); }
+  $('#a-photos-input').addEventListener('change', function () {
+    var input = this, fichiers = Array.prototype.slice.call(input.files || []);
+    if (extras.length + fichiers.length > 15) { toast('15 photos supplémentaires au maximum.'); fichiers = fichiers.slice(0, Math.max(0, 15 - extras.length)); }
+    Promise.all(fichiers.map(function (f) { return reduireFichier(f, DEMO ? 900 : 1600, DEMO ? 0.72 : 0.8).catch(function () { return null; }); }))
+      .then(function (l) { extras = extras.concat(l.filter(Boolean)); majExtras(); input.value = ''; });
+  });
   function photoEnvoyee() { return aPhoto ? recadreur.exporter(DEMO ? 900 : 1600, DEMO ? 0.72 : 0.82) : null; }
 
   // Deux boutons : l’appareil photo directement (capture), ou la photothèque.
@@ -268,14 +343,25 @@
     api('ajouter', { item: item, photo: photoEnvoyee() }).then(function (r) {
       b.disabled = false; b.textContent = 'Mettre en rayon';
       if (!r.ok) { err.hidden = false; err.textContent = r.erreur; return; }
-      if (charge) STOCK.unshift(r.item);
-      dernier = r.item;
-      $('#ok-nom').textContent = r.item.nom;
-      $('#ok-voir').href = 'instrument.html?id=' + encodeURIComponent(r.item.id);
-      viderAjout();
-      location.hash = '#ok';
+      var aEnvoyer = extras.slice();
+      if (!aEnvoyer.length) return fini(r.item, 0);
+      b.disabled = true;
+      envoyerPhotos(r.item.id, aEnvoyer, function (n, t) { b.textContent = 'Envoi de la photo ' + n + ' sur ' + t + '…'; })
+        .then(function (rp) {
+          b.disabled = false; b.textContent = 'Mettre en rayon';
+          r.item.photos = rp.photos; fini(r.item, rp.echecs);
+        });
     });
   });
+  function fini(item, echecs) {
+    if (charge) STOCK.unshift(item);
+    dernier = item;
+    $('#ok-nom').textContent = item.nom;
+    $('#ok-voir').href = 'instrument.html?id=' + encodeURIComponent(item.id);
+    viderAjout();
+    location.hash = '#ok';
+    if (echecs) toast(echecs + ' photo(s) non envoyée(s) : ajoutez-les depuis la fiche dans « Mon stock ».');
+  }
 
   // ───────────── Petit message ─────────────
   var tt;

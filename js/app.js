@@ -103,12 +103,18 @@
   }
 
   function photo(it) { return it.photo || ''; }
+  // Photo principale + photos supplémentaires facultatives (colonne « photos », une adresse par ligne)
+  function toutesPhotos(it) {
+    var l = it.photo ? [it.photo] : [];
+    return l.concat(String(it.photos || '').split(/\s*\n\s*/).filter(function (u) { return /^(https?:|data:image|img\/)/.test(u); }));
+  }
   function badgeEtat(it) { return '<span class="badge ' + (it.etat === 'Occasion' ? 'occasion' : 'neuf') + '">' + esc(it.etat) + '</span>'; }
   function carte(it) {
     var res = it.statut === 'réservé';
     return '<a class="card prod' + (res ? ' reserve' : '') + '" href="instrument.html?id=' + encodeURIComponent(it.id) + '">' +
       '<div class="vignette">' + (res ? '<span class="ruban">Réservé</span>' : '') +
-      '<img src="' + esc(photo(it)) + '" alt="" loading="lazy" width="480" height="360" onerror="this.parentNode.classList.add(\'sans-photo\');this.remove()"></div>' +
+      '<img src="' + esc(photo(it)) + '" alt="" loading="lazy" width="480" height="360" onerror="this.parentNode.classList.add(\'sans-photo\');this.remove()">' +
+      (toutesPhotos(it).length > 1 ? '<span class="nb-photos">' + toutesPhotos(it).length + ' photos</span>' : '') + '</div>' +
       '<div class="body"><div class="badges">' + badgeEtat(it) + '<span class="badge">' + esc(it.type) + '</span></div>' +
       '<h3>' + esc(it.nom) + '</h3><span class="prix">' + euros(it.prix) + '</span></div></a>';
   }
@@ -232,6 +238,30 @@
     });
   }
 
+  // ---------- Visionneuse plein écran (fiche instrument) ----------
+  function visionneuse(photos, depart, nom) {
+    var i = depart, v = document.createElement('div');
+    v.className = 'visionneuse'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', 'Photos : ' + nom);
+    v.innerHTML = '<img alt=""><p class="v-compte"></p>' +
+      '<button type="button" class="v-fermer" aria-label="Fermer">×</button>' +
+      (photos.length > 1 ? '<button type="button" class="v-prec" aria-label="Photo précédente">‹</button><button type="button" class="v-suiv" aria-label="Photo suivante">›</button>' : '');
+    document.body.appendChild(v); document.body.classList.add('fige');
+    var im = $('img', v), retour = document.activeElement;
+    function aller(n) { i = (n + photos.length) % photos.length; im.src = photos[i]; im.alt = nom + ', photo ' + (i + 1); $('.v-compte', v).textContent = photos.length > 1 ? (i + 1) + ' / ' + photos.length : ''; }
+    function fermer() { document.removeEventListener('keydown', clavier); v.remove(); document.body.classList.remove('fige'); if (retour) retour.focus(); }
+    function clavier(e) { if (e.key === 'Escape') fermer(); if (e.key === 'ArrowLeft') aller(i - 1); if (e.key === 'ArrowRight') aller(i + 1); }
+    document.addEventListener('keydown', clavier);
+    v.addEventListener('click', function (e) {
+      if (e.target.closest('.v-fermer') || e.target === v) fermer();
+      else if (e.target.closest('.v-prec')) aller(i - 1);
+      else if (e.target.closest('.v-suiv')) aller(i + 1);
+    });
+    var x0 = null;
+    v.addEventListener('pointerdown', function (e) { x0 = e.clientX; });
+    v.addEventListener('pointerup', function (e) { if (x0 !== null && Math.abs(e.clientX - x0) > 50) aller(i + (e.clientX < x0 ? 1 : -1)); x0 = null; });
+    aller(i); $('.v-fermer', v).focus();
+  }
+
   // ---------- Fiche instrument ----------
   var fiche = $('#fiche');
   if (fiche) {
@@ -248,9 +278,21 @@
       }
       fiche.hidden = false; $('#introuvable').hidden = true;
       document.title = it.nom + ' — L’Accord Parfait, Reims';
-      var img = $('#f-img');
+      var img = $('#f-img'), photos = toutesPhotos(it), courante = 0;
       img.onerror = function () { img.parentNode.classList.add('sans-photo'); img.hidden = true; };
-      img.src = photo(it); img.alt = it.nom;
+      function montrer(i) {
+        courante = i; img.hidden = false; img.parentNode.classList.remove('sans-photo');
+        img.src = photos[i] || ''; img.alt = it.nom + (photos.length > 1 ? ', photo ' + (i + 1) + ' sur ' + photos.length : '');
+        $$('#f-miniatures button').forEach(function (b, j) { b.setAttribute('aria-current', j === i ? 'true' : 'false'); });
+      }
+      var mini = $('#f-miniatures');
+      mini.hidden = photos.length < 2;
+      mini.innerHTML = photos.length < 2 ? '' : photos.map(function (u, i) {
+        return '<button type="button" aria-label="Photo ' + (i + 1) + '"><img src="' + esc(u) + '" alt="" loading="lazy"></button>';
+      }).join('');
+      mini.onclick = function (e) { var b = e.target.closest('button'); if (b) montrer($$('#f-miniatures button').indexOf(b)); };
+      $('#f-agrandir').onclick = function () { if (photos.length) visionneuse(photos, courante, it.nom); };
+      montrer(0);
       $('#f-marque').textContent = it.marque;
       $('#f-nom').textContent = it.nom;
       $('#f-prix').textContent = euros(it.prix);

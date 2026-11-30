@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=11">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
@@ -28,7 +28,7 @@
   <p class="fil"><a class="retour" href="en-rayon.html" onclick="if(document.referrer.indexOf('en-rayon.html')!==-1){history.back();return false;}">← Retour au rayon</a></p>
   <div class="card introuvable" id="introuvable" hidden><h1>Cet instrument n’est plus en rayon</h1><p>Il a sans doute trouvé preneur. Jetez un œil aux derniers arrivages, ou appelez Mathieu au <a href="tel:+33326473368">03 26 47 33 68</a> : il a peut-être l’équivalent.</p><a class="btn btn-noir" href="en-rayon.html">Voir tout le rayon</a></div>
   <div class="fiche" id="fiche" hidden>
-    <div class="photo"><img id="f-img" src="data:," alt="" width="480" height="360"></div>
+    <div class="galerie"><button type="button" class="photo" id="f-agrandir" aria-label="Agrandir la photo"><img id="f-img" src="data:," alt="" width="480" height="360"><span class="loupe" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg></span></button><div class="miniatures" id="f-miniatures" hidden></div></div>
     <div class="info">
       <div class="badges" id="f-badges"></div>
       <div><p class="kicker" id="f-marque"></p><h1 id="f-nom"></h1></div>
@@ -62,8 +62,8 @@
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
-<script src="js/config.js?v=10"></script>
-<script src="js/data.js?v=10"></script>
-<script src="js/app.js?v=10"></script>
+<script src="js/config.js?v=11"></script>
+<script src="js/data.js?v=11"></script>
+<script src="js/app.js?v=11"></script>
 </body>
 </html>
