@@ -30,6 +30,8 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 - Partitions : présentation (plus de 5000 en stock, styles, instruments) + formulaire « Commander une partition ». Pas de catalogue de partitions.
 - Services : lutherie (tarifs à venir), reprise et dépôt-vente, studio de répétition (**à confirmer**), Pass Culture.
 - Infos pratiques : horaires, téléphone, parking, moyens de paiement, carte, formulaire de contact.
+- Les e-mails du site (réservations, partitions, contact) partent vers l’**adresse du magasin**, pas vers celle de Mathieu. Le domaine est payé par le compte du magasin.
+- Infos éditables par Mathieu (horaires, annonce de fermeture, tarifs) : **pas dans un premier temps**, mais l’architecture doit le permettre plus tard (ex. un onglet « Infos du site » dans le tableur). Ne rien coder qui ferme cette porte.
 - Tous les formulaires ont une case de consentement RGPD. Mentions légales et politique de confidentialité obligatoires avant la mise en ligne réelle.
 
 ## Identité visuelle (reprise de la devanture)
@@ -45,7 +47,12 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 
 - Pages : `index.html`, `en-rayon.html`, `instrument.html?id=…`, `partitions.html`, `services.html`, `infos.html`.
 - `css/style.css` (responsive, menu burger < 820 px, barre « Appeler / Itinéraire » collante sur mobile).
-- `js/data.js` : catalogue **figé** de 28 instruments repris de l'ancien site (prix probablement périmés). `js/app.js` : filtres, fiche, formulaires **factices**.
+- `js/config.js` : **seul réglage** — `API_URL` de l'Apps Script. Vide = mode démo.
+- `js/data.js` : catalogue de démonstration (`STOCK_DEMO`, 28 instruments repris de l'ancien site, prix probablement périmés), mêmes colonnes que le tableur. Sert si `API_URL` est vide, ou en secours si le tableur ne répond pas et qu'aucune copie n'est en mémoire.
+- `js/app.js` : chargement du catalogue (copie locale affichée tout de suite, puis tableur), filtres en rayon (état, type, prix, tri, recherche sans accents, état dans l'URL), fiche, formulaires encore **factices** (étape 4).
+- `espace.html` + `js/espace.js` + `css/espace.css` : Espace Mathieu. En mode démo, il travaille dans le `localStorage` du navigateur (code `123456`) et le catalogue public de ce même navigateur reflète les changements.
+- `apps-script/Code.gs` : API (`doGet` catalogue public, `doPost` actions protégées par code). `apps-script/INSTALLATION.md` : pas-à-pas de déploiement.
+- Au lancement, garder `espace.html` hors des moteurs (`Disallow: /espace.html` dans `robots.txt` + `noindex`).
 - `img/` : photos de l'ancien site, en basse définition (les instruments sont recadrés depuis des captures d'écran). À remplacer.
 - Bandeau « Version de démonstration » + `noindex` + `robots.txt` bloquant : **à retirer seulement au lancement**.
 - Hébergé sur GitHub Pages (dépôt public `Malakit51/accord-parfait`). **Ne jamais committer de secret** (clés, identifiants, adresses e-mail privées).
@@ -55,7 +62,7 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 
 1. **Site statique** (garder du HTML/CSS/JS simple, sans framework ni étape de build, pour qu'il reste maintenable).
 2. **Catalogue dans un Google Sheets** du compte Google du magasin. Colonnes proposées : `id`, `nom`, `marque`, `type`, `etat` (Neuf/Occasion), `prix`, `statut` (disponible/réservé/vendu), `photo`, `description`, `date_ajout`. Le site affiche les instruments « disponible » et « réservé », triés par date d'ajout (les plus récents alimentent « Derniers arrivages »).
-3. **Formulaire Google « Ajouter un instrument »** pour l'iPhone de Mathieu (photo, nom, marque, type, état, prix). L'envoi de photo exige d'être connecté au compte Google du magasin : c'est accepté. Marquer « vendu » = changer le statut dans le tableur (ou un second mini-formulaire).
+3. **Page « Espace Mathieu »** (`espace.html`, décidé le 30/11/2026 à la place du Formulaire Google) : page du site, aux couleurs du magasin, protégée par un code à 6 chiffres. Depuis l'iPhone : ajouter un instrument (photo prise sur place, redimensionnée dans le navigateur), le passer disponible / réservé / vendu d'un bouton, corriger un prix. Les données vont dans le tableur via l'Apps Script ; les photos dans un dossier Drive partagé en lecture. Le code n'est jamais dans le dépôt (stocké dans les propriétés du script).
 4. **Google Apps Script** (déployé en application web, compte du magasin) :
    - `doGet` : renvoie le catalogue en JSON pour le site (avec URL d'image publique utilisable) ;
    - `doPost` : reçoit réservations, commandes de partitions et messages de contact → ligne dans le tableur + e-mail à Mathieu. Protection anti-spam simple (champ piège, contrôle de longueur).
@@ -67,13 +74,15 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 
 1. [ ] Validation de la démo par Mathieu, et collecte des infos manquantes : tarifs de lutherie, studio (encore proposé ? tarif ?), moyens de paiement, durée de réservation, 2 avis Google à citer, date de reprise officielle.
 2. [ ] Accès : identifiants Ikoula + titulaire du domaine (doit être Mathieu ou le magasin) ; adresse du compte Google du magasin.
-3. [ ] Tableur + formulaire d'ajout + Apps Script (`doGet`) → le site lit le catalogue réel.
+3. [~] Tableur + Espace Mathieu + Apps Script : code prêt, reste à déployer (voir `apps-script/INSTALLATION.md`) et à renseigner `API_URL`.
 4. [ ] Formulaires réels via `doPost` (réservation, partition, contact) + e-mails.
 5. [ ] Séance photo au magasin + saisie du stock initial (100 à 200 instruments) avec Mathieu.
 6. [ ] Pages légales (mentions légales, confidentialité), bandeau cookies si la carte Google Maps l'exige.
 7. [ ] SEO local : titres et descriptions par page, données structurées `MusicStore` (adresse, horaires, téléphone), cohérence nom/adresse/téléphone avec la fiche Google, Google Search Console.
 8. [ ] Lancement : retirer le bandeau démo, `noindex` et `robots.txt` bloquant ; DNS Ikoula ; HTTPS ; lien du site sur la fiche Google.
 9. [ ] Fiche mémo pour Mathieu (ajouter un instrument, le marquer vendu, traiter une réservation, répondre à un avis) + séance de prise en main.
+
+- **Démo** : le tableur et le script de démonstration sont montés sur un compte Gmail de Maxime (déjà partagé avec Mathieu sur un autre projet), à transférer au compte du magasin au lancement. Ne jamais écrire cette adresse dans le dépôt.
 
 ## Façon de travailler
 

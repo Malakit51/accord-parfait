@@ -1,0 +1,72 @@
+/* Espace Mathieu : mêmes couleurs et composants que le site, pensé pour le pouce. */
+.espace main{padding-top:20px;padding-bottom:60px;max-width:640px}
+.espace .site-header .wrap{flex-wrap:nowrap}
+.espace .brand .sous{display:block}
+.voir-site{color:var(--or);font-weight:600;text-decoration:none;padding:12px 0;white-space:nowrap}
+.voir-site:hover{color:#fff}
+.espace h1{font-size:34px}
+.espace .form{gap:18px}
+.espace .form>.field{flex:0 0 auto}
+.btn-large{min-height:56px;font-size:17px;width:100%;gap:10px}
+.btn-ajout{margin-bottom:18px}
+.code{font-size:28px!important;letter-spacing:10px;text-align:center;font-weight:700}
+.vue .tabs{display:flex;width:100%;margin-top:0}.vue .tabs button{flex:1 1 0}
+.chargement,.vide-liste{color:var(--texte);padding:24px 0;text-align:center}
+.bas{text-align:center;margin-top:28px}
+
+/* Liste */
+.liste{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.ligne{width:100%;display:flex;align-items:center;gap:12px;padding:10px;background:#fff;border:none;border-radius:6px;box-shadow:0 1px 3px rgba(28,26,25,.12);font-family:inherit;text-align:left;cursor:pointer;color:var(--noir);min-height:76px}
+.ligne:active{background:var(--sable)}
+.mini{flex:0 0 64px;height:56px;border-radius:4px;overflow:hidden;background:#2A2624}
+.mini img{width:100%;height:100%;object-fit:cover}
+.mini.sans-photo{background-size:60%}
+.ligne .txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ligne strong{font-size:15px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ligne .txt span{font-size:13px;color:var(--texte)}
+.pastille{flex:0 0 auto;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:4px 8px;border-radius:3px}
+.s-disponible{background:#DCEFD8;color:#1F5A17}
+.s-reserve{background:var(--noir);color:#fff}
+.s-vendu{background:var(--sable);color:var(--texte)}
+
+/* Ajout */
+fieldset{border:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+legend{font-size:14px;font-weight:600;padding:0;margin-bottom:8px}
+.facultatif{font-weight:400;color:var(--muted)}
+.choix{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.choix-2{grid-template-columns:1fr 1fr}
+.choix label{position:relative}
+.choix input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.choix span{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 6px;border:2px solid var(--bord);border-radius:6px;background:#fff;font-weight:600;font-size:15px;text-align:center}
+.choix input:checked+span{background:var(--noir);color:var(--or);border-color:var(--noir)}
+.choix input:focus-visible+span{box-shadow:0 0 0 3px rgba(232,184,74,.6)}
+.photo-choix{display:block;cursor:pointer;border-radius:6px;overflow:hidden;background:var(--sable);border:2px dashed var(--bord)}
+.photo-vide{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;aspect-ratio:4/3;color:var(--texte)}
+.photo-vide strong{font-size:18px;color:var(--noir);margin-top:6px}
+.photo-choix img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.photo-choix:focus-within{outline:3px solid var(--or)}
+.ok-ajout{text-align:left}
+.ok-ajout h1{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:24px}
+
+/* Panneau du bas */
+.panneau-fond{position:fixed;inset:0;background:rgba(28,26,25,.55);z-index:40}
+.panneau{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--creme);border-radius:14px 14px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-height:90vh;overflow-y:auto;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
+.fermer{position:absolute;top:8px;right:8px;width:44px;height:44px;border:none;background:none;font-size:30px;line-height:1;cursor:pointer;color:var(--noir)}
+.p-tete{display:flex;gap:12px;align-items:center;padding-right:40px}
+.p-tete img{width:84px;height:72px;object-fit:cover;border-radius:4px;flex-shrink:0}
+.p-tete h2{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:18px;line-height:1.25}
+.p-tete p{font-size:13px;color:var(--texte)}
+.p-k{font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.statuts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.statuts button{font-family:inherit;font-size:15px;font-weight:700;min-height:56px;border:2px solid var(--bord);border-radius:6px;background:#fff;color:var(--noir);cursor:pointer}
+.statuts button[aria-pressed=true][data-v=disponible]{background:#1F5A17;border-color:#1F5A17;color:#fff}
+.statuts button[aria-pressed=true][data-v="réservé"]{background:var(--noir);border-color:var(--noir);color:var(--or)}
+.statuts button[aria-pressed=true][data-v=vendu]{background:var(--rouge);border-color:var(--rouge);color:#fff}
+.p-aide{font-size:14px;color:var(--texte);min-height:42px}
+.p-prix{display:flex;gap:10px;align-items:flex-end}
+.p-prix .field{flex:1 1 auto}
+.p-liens{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px}
+.p-liens a{font-weight:600;padding:10px 0}
+body.fige{overflow:hidden}
+
+.toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:50;max-width:480px;margin:0 auto;background:var(--noir);color:#fff;font-weight:600;padding:14px 18px;border-radius:6px;border-left:6px solid var(--or);box-shadow:0 6px 20px rgba(0,0,0,.3)}

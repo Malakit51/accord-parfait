@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Espace Mathieu — L’Accord Parfait</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mon stock">
+<meta name="theme-color" content="#1C1A19">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/espace.css">
+<link rel="icon" href="img/logo.webp">
+<link rel="apple-touch-icon" href="img/logo.webp">
+</head>
+<body class="espace">
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="img/logo.webp" alt="" width="300" height="236"><span><span class="nom">MON STOCK</span><span class="sous">Espace Mathieu</span></span></a>
+    <a class="voir-site" href="en-rayon.html" target="_blank" rel="noopener">Voir le site ↗</a>
+  </div>
+</header>
+<p class="demo" id="mode-demo" hidden>Mode démo : vos changements restent sur ce téléphone et n’apparaissent que dans ce navigateur. Code : 123456.</p>
+
+<main class="wrap">
+
+  <!-- Connexion -->
+  <section id="v-connexion" class="vue" hidden>
+    <form class="card form" id="f-connexion" novalidate>
+      <h1>Bonjour Mathieu</h1>
+      <p>Entrez votre code à 6 chiffres.</p>
+      <div class="field"><label for="code">Code</label><input id="code" name="code" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" class="code"></div>
+      <label class="rgpd"><input type="checkbox" id="rester" checked> <span>Rester connecté sur ce téléphone</span></label>
+      <p class="erreur" role="alert" hidden></p>
+      <button class="btn btn-rouge btn-large" type="submit">Entrer</button>
+    </form>
+  </section>
+
+  <!-- Liste du stock -->
+  <section id="v-stock" class="vue" hidden>
+    <a class="btn btn-rouge btn-large btn-ajout" href="#ajouter"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter un instrument</a>
+    <div class="tabs" id="onglets" role="group" aria-label="Afficher"><button type="button" data-v="rayon" aria-pressed="true">En rayon <span class="n"></span></button><button type="button" data-v="vendu" aria-pressed="false">Vendus <span class="n"></span></button></div>
+    <div class="field recherche"><label for="cherche" class="sr-only">Chercher dans le stock</label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="cherche" type="search" placeholder="Chercher…" autocomplete="off"></div>
+    <p class="chargement" id="chargement">Chargement du stock…</p>
+    <ul class="liste" id="liste"></ul>
+    <p class="vide-liste" id="vide-liste" hidden>Rien ici pour l’instant.</p>
+    <p class="bas"><button type="button" class="lien-bouton" id="deconnexion">Se déconnecter de ce téléphone</button></p>
+  </section>
+
+  <!-- Ajout -->
+  <section id="v-ajouter" class="vue" hidden>
+    <p class="fil"><a class="retour" href="#stock">← Mon stock</a></p>
+    <form class="card form" id="f-ajout" novalidate>
+      <h1>Nouvel instrument</h1>
+      <label class="photo-choix" id="photo-choix">
+        <input type="file" id="photo" accept="image/*" class="sr-only">
+        <span class="photo-vide"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/></svg><strong>Prendre une photo</strong><span>ou en choisir une</span></span>
+        <img id="apercu" alt="Aperçu de la photo" hidden>
+      </label>
+      <fieldset><legend>Type *</legend><div class="choix" id="choix-type"></div></fieldset>
+      <fieldset><legend>État *</legend><div class="choix choix-2" id="choix-etat"></div></fieldset>
+      <div class="field"><label for="marque">Marque *</label><input id="marque" type="text" list="marques" autocomplete="off" autocapitalize="words" placeholder="Fender, Gibson, Eastman…"><datalist id="marques"></datalist></div>
+      <div class="field"><label for="modele">Modèle *</label><input id="modele" type="text" autocomplete="off" placeholder="Telecaster Player, Les Paul Studio…"></div>
+      <div class="field"><label for="prix">Prix (€) *</label><input id="prix" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="1290"></div>
+      <div class="field"><label for="desc">Description <span class="facultatif">(facultatif)</span></label><textarea id="desc" rows="3" placeholder="Année, état, accessoires fournis…"></textarea></div>
+      <p class="erreur" role="alert" hidden></p>
+      <button class="btn btn-rouge btn-large" type="submit" id="btn-ajout">Mettre en rayon</button>
+    </form>
+  </section>
+
+  <!-- Réussite -->
+  <section id="v-ok" class="vue" hidden>
+    <div class="card form ok-ajout">
+      <p class="kicker">C’est en rayon</p>
+      <h1 id="ok-nom"></h1>
+      <p>L’instrument est visible sur le site.</p>
+      <a class="btn btn-rouge btn-large" href="#ajouter">Ajouter un autre instrument</a>
+      <a class="btn btn-noir btn-large" id="ok-voir" href="#" target="_blank" rel="noopener">Voir sa page sur le site</a>
+      <a class="retour" href="#stock">← Mon stock</a>
+    </div>
+  </section>
+</main>
+
+<!-- Fiche d’un instrument (panneau du bas) -->
+<div class="panneau-fond" id="panneau-fond" hidden></div>
+<section class="panneau" id="panneau" role="dialog" aria-modal="true" aria-labelledby="p-nom" hidden>
+  <button type="button" class="fermer" id="p-fermer" aria-label="Fermer">×</button>
+  <div class="p-tete"><img id="p-img" alt=""><div><h2 id="p-nom"></h2><p id="p-infos"></p></div></div>
+  <p class="p-k">Statut</p>
+  <div class="statuts" id="p-statuts" role="group" aria-label="Statut">
+    <button type="button" data-v="disponible">Disponible</button>
+    <button type="button" data-v="réservé">Réservé</button>
+    <button type="button" data-v="vendu">Vendu</button>
+  </div>
+  <p class="p-aide" id="p-aide"></p>
+  <form id="f-prix" class="p-prix" novalidate>
+    <div class="field"><label for="p-prix-champ">Prix (€)</label><input id="p-prix-champ" type="text" inputmode="numeric" pattern="[0-9]*"></div>
+    <button type="submit" class="btn btn-noir">Enregistrer</button>
+  </form>
+  <p class="p-liens"><a id="p-voir" href="#" target="_blank" rel="noopener">Voir sur le site ↗</a><button type="button" class="lien-bouton" id="p-suppr">Supprimer (erreur de saisie)</button></p>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/espace.js"></script>
+</body>
+</html>
