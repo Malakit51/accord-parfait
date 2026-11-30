@@ -57,40 +57,41 @@ function nouveauCode() {
 }
 
 function importerDemo() {
+  // Même liste que js/data.js : id, nom, marque, type, état, prix, statut, description
   var demo = [
-    ['gretsch-hot-rod-setzer','Gretsch Hot Rod Brian Setzer','Gretsch','Électrique','Occasion',1950,'réservé'],
-    ['eastman-ac622ce','Eastman AC622CE','Eastman','Folk','Neuf',2299,'disponible'],
-    ['taylor-gp-317','Taylor GP-317','Taylor','Folk','Occasion',1550,'disponible'],
-    ['maybach-teleman-t54','Maybach Teleman T54 Vintage Cream','Maybach','Électrique','Neuf',1990,'disponible'],
-    ['musicman-stingray-iv','Music Man Stingray IV (années 90)','Music Man','Basse','Occasion',2000,'disponible'],
-    ['mesa-boogie-lonestar','Mesa Boogie Lonestar Special','Mesa/Boogie','Ampli','Occasion',2000,'disponible'],
-    ['gibson-les-paul-studio','Gibson Les Paul Studio','Gibson','Électrique','Occasion',950,'disponible'],
-    ['martin-d1','Martin D1 USA','Martin','Folk','Occasion',950,'disponible'],
-    ['fender-am-pro-p-bass','Fender American Pro P Bass','Fender','Basse','Occasion',1300,'disponible'],
-    ['eastman-l-om-qs','Eastman Luthier L-OM-QS','Eastman','Folk','Neuf',1799,'disponible'],
-    ['gl-fullerton-s500','G&L Fullerton Deluxe S500','G&L','Électrique','Neuf',2450,'disponible'],
-    ['gl-fullerton-legacy','G&L Fullerton Deluxe Legacy','G&L','Électrique','Neuf',2199,'disponible'],
-    ['maybach-lester-60s','Maybach Lester 60s Tobacco Sunburst','Maybach','Électrique','Neuf',2490,'disponible'],
-    ['eastman-ar580ce','Eastman AR580CE-HB','Eastman','Électrique','Neuf',2249,'disponible'],
-    ['eastman-t486','Eastman T486-GB','Eastman','Électrique','Neuf',1699,'disponible'],
-    ['sigma-sj200','Sigma SJ200 Antique électro','Sigma','Folk','Neuf',1250,'disponible'],
-    ['magneto-rd3','Magneto Eric Gayles RD3','Magneto','Électrique','Neuf',1195,'disponible'],
-    ['eastman-ac720ce','Eastman AC720CE','Eastman','Folk','Occasion',950,'disponible'],
-    ['sigma-hummingbird','Sigma Hummingbird électro','Sigma','Folk','Neuf',890,'disponible'],
-    ['tokai-firebird-60','Tokai Firebird 60 Violin Finish','Tokai','Électrique','Neuf',760,'disponible'],
-    ['eastman-e1p-cla','Eastman E1P-CLA','Eastman','Folk','Neuf',679,'disponible'],
-    ['koch-studiotone','Koch Studiotone','Koch','Ampli','Occasion',650,'disponible'],
-    ['magneto-us-2300','Magneto US-2300RC','Magneto','Électrique','Neuf',525,'disponible'],
-    ['ltd-ec256','LTD EC256 Naturel','LTD','Électrique','Occasion',489,'disponible'],
-    ['magneto-us-1200','Magneto US-1200MC','Magneto','Électrique','Neuf',465,'disponible'],
-    ['artesia-performer','Artesia Performer','Artesia','Clavier','Neuf',300,'disponible'],
-    ['peavey-valveking-8','Peavey Valveking Royal 8','Peavey','Ampli','Occasion',140,'disponible'],
-    ['fender-champion-600','Fender Champion 600','Fender','Ampli','Occasion',120,'disponible']
+    ['gretsch-hot-rod-setzer','Gretsch Hot Rod Brian Setzer','Gretsch','Électrique','Occasion',1950,'réservé',''],
+    ['eastman-ac622ce','Eastman AC622CE','Eastman','Folk','Neuf',2299,'disponible',''],
+    ['taylor-gp-317','Taylor GP-317','Taylor','Folk','Occasion',1550,'disponible','Étui fourni.'],
+    ['maybach-teleman-t54','Maybach Teleman T54 Vintage Cream','Maybach','Électrique','Neuf',1990,'disponible','Finition Vintage Cream vieillie (aged).'],
+    ['musicman-stingray-iv','Music Man Stingray IV (années 90)','Music Man','Basse','Occasion',2000,'disponible',''],
+    ['mesa-boogie-lonestar','Mesa Boogie Lonestar Special','Mesa/Boogie','Ampli','Occasion',2000,'disponible','Housse et footswitch fournis.'],
+    ['gibson-les-paul-studio','Gibson Les Paul Studio','Gibson','Électrique','Occasion',950,'disponible',''],
+    ['martin-d1','Martin D1 USA','Martin','Folk','Occasion',950,'disponible',''],
+    ['fender-am-pro-p-bass','Fender American Pro P Bass','Fender','Basse','Occasion',1300,'disponible','Étui fourni.'],
+    ['eastman-l-om-qs','Eastman Luthier L-OM-QS','Eastman','Folk','Neuf',1799,'disponible','Étui luxe fourni.'],
+    ['gl-fullerton-s500','G&L Fullerton Deluxe S500','G&L','Électrique','Neuf',2450,'disponible','Étui fourni.'],
+    ['gl-fullerton-legacy','G&L Fullerton Deluxe Legacy','G&L','Électrique','Neuf',2199,'disponible',''],
+    ['maybach-lester-60s','Maybach Lester 60s Tobacco Sunburst','Maybach','Électrique','Neuf',2490,'disponible',''],
+    ['eastman-ar580ce','Eastman AR580CE-HB','Eastman','Électrique','Neuf',2249,'disponible','Étui luxe fourni.'],
+    ['eastman-t486','Eastman T486-GB','Eastman','Électrique','Neuf',1699,'disponible','Étui fourni.'],
+    ['sigma-sj200','Sigma SJ200 Antique électro','Sigma','Folk','Neuf',1250,'disponible',''],
+    ['magneto-rd3','Magneto Eric Gayles RD3','Magneto','Électrique','Neuf',1195,'disponible',''],
+    ['eastman-ac720ce','Eastman AC720CE','Eastman','Folk','Occasion',950,'disponible','Étui fourni.'],
+    ['sigma-hummingbird','Sigma Hummingbird électro','Sigma','Folk','Neuf',890,'disponible',''],
+    ['tokai-firebird-60','Tokai Firebird 60 Violin Finish','Tokai','Électrique','Neuf',760,'disponible',''],
+    ['eastman-e1p-cla','Eastman E1P-CLA','Eastman','Folk','Neuf',679,'disponible','Housse Deluxe fournie.'],
+    ['koch-studiotone','Koch Studiotone','Koch','Ampli','Occasion',650,'disponible','Housse et footswitch fournis.'],
+    ['magneto-us-2300','Magneto US-2300RC','Magneto','Électrique','Neuf',525,'disponible',''],
+    ['ltd-ec256','LTD EC256 Naturel','LTD','Électrique','Occasion',489,'disponible',''],
+    ['magneto-us-1200','Magneto US-1200MC','Magneto','Électrique','Neuf',465,'disponible','Housse fournie.'],
+    ['artesia-performer','Artesia Performer','Artesia','Clavier','Neuf',300,'disponible','Piano numérique 88 touches, toucher dynamique réglable. Un excellent rapport qualité-prix.'],
+    ['peavey-valveking-8','Peavey Valveking Royal 8','Peavey','Ampli','Occasion',140,'disponible',''],
+    ['fender-champion-600','Fender Champion 600','Fender','Ampli','Occasion',120,'disponible','']
   ];
   var t0 = new Date(2026, 10, 28).getTime();
   var lignes = demo.map(function (d, i) {
     var date = Utilities.formatDate(new Date(t0 - i * 2 * 864e5), 'Europe/Paris', 'yyyy-MM-dd');
-    return [d[0], d[1], d[2], d[3], d[4], d[5], d[6], SITE_DEMO + 'img/instruments/' + d[0] + '.jpg', '', date];
+    return [d[0], d[1], d[2], d[3], d[4], d[5], d[6], SITE_DEMO + 'img/instruments/' + d[0] + '.jpg', d[7], date];
   });
   var f = feuille_();
   f.getRange(f.getLastRow() + 1, 1, lignes.length, COLONNES.length).setValues(lignes);
