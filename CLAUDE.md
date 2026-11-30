@@ -77,7 +77,7 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 
 1. [ ] Validation de la démo par Mathieu. À lui faire confirmer : tarifs de lutherie et du studio repris de l'ancien site (studio encore proposé ?), « réglages et entretien offerts » sur les guitares achetées, moyens de paiement, durée de réservation, 2 avis Google à citer (sinon le bouton « Lire les avis » suffit), date de reprise officielle et société qui éditera le site (mentions légales), adresse e-mail du magasin, durée de conservation des données (12 mois proposés).
 2. [ ] Accès : identifiants Ikoula + titulaire du domaine (doit être Mathieu ou le magasin) ; adresse du compte Google du magasin.
-3. [~] Tableur + Espace Mathieu + Apps Script : code prêt, reste à déployer (voir `apps-script/INSTALLATION.md`) et à renseigner `API_URL`.
+3. [x] Tableur + Espace Mathieu + Apps Script : déployés le 30/11/2026 sur le Gmail de démo (`API_URL` dans `js/config.js`). À refaire sur le compte du magasin au lancement (nouveau tableur, nouveau déploiement, nouvelle URL).
 4. [ ] Formulaires réels via `doPost` (réservation, partition, contact) + e-mails.
 5. [ ] Séance photo au magasin + saisie du stock initial (100 à 200 instruments) avec Mathieu.
 6. [~] Pages légales rédigées (`mentions-legales.html`, `confidentialite.html`), repères « À CONFIRMER » à lever. Pas de bandeau cookies : la carte Google Maps ne se charge qu'au clic.
