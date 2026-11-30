@@ -74,3 +74,12 @@ body.fige{overflow:hidden}
 
 .toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:50;max-width:480px;margin:0 auto;background:var(--noir);color:#fff;font-weight:600;padding:14px 18px;border-radius:6px;border-left:6px solid var(--or);box-shadow:0 6px 20px rgba(0,0,0,.3)}
 .secours{color:var(--texte);text-align:center;padding:24px 0}
+#toile{width:100%;height:100%;display:block;touch-action:none;cursor:grab;background:#EDE6DA}
+#toile:active{cursor:grabbing}
+.photo-cadre:has(#toile:not([hidden])){border-style:solid;border-color:var(--noir)}
+.outils-photo{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 12px}
+.outils-photo .btn{min-height:44px;padding:0 14px;gap:6px;white-space:nowrap}
+.outils-photo .astuce{grid-column:1/-1}
+.zoom{display:flex;align-items:center;gap:8px;color:var(--texte)}
+.zoom input{flex:1;min-width:0;accent-color:var(--rouge);min-height:44px}
+.astuce{font-size:13px;color:var(--texte)}

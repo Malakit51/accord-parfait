@@ -195,7 +195,7 @@
   });
 
   // ───────────── Ajout ─────────────
-  var photoData = null, dernier = null;
+  var dernier = null;
   function choix(id, valeurs, nom) {
     $(id).innerHTML = valeurs.map(function (v) {
       return '<label><input type="radio" name="' + nom + '" value="' + esc(v) + '"><span>' + esc(v) + '</span></label>';
@@ -209,37 +209,45 @@
     $('#marques').innerHTML = Object.keys(marques).sort().map(function (m) { return '<option value="' + esc(m) + '">'; }).join('');
   }
   function viderAjout() {
-    $('#f-ajout').reset(); photoData = null;
-    $('#apercu').hidden = true; $('#apercu').removeAttribute('src'); $('#photo-vide').hidden = false;
+    $('#f-ajout').reset(); aPhoto = false; recadreur.vider();
+    $('#toile').hidden = true; $('#outils-photo').hidden = true; $('#photo-vide').hidden = false;
     $('#lib-camera').textContent = 'Photographier';
     $('#f-ajout .erreur').hidden = true;
   }
 
-  // Réduit la photo dans le navigateur (moins de données mobiles, envoi plus rapide).
-  function reduire(fichier, max, qualite) {
-    return new Promise(function (ok, ko) {
-      var url = URL.createObjectURL(fichier), img = new Image();
-      img.onload = function () {
-        var k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-        var c = document.createElement('canvas');
-        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(url);
-        ok(c.toDataURL('image/jpeg', qualite));
-      };
-      img.onerror = function () { URL.revokeObjectURL(url); ko(new Error('photo')); };
-      img.src = url;
-    });
+  // Recadrage : la photo est chargée dans un cadre 4:3 (js/recadrage.js), Mathieu ajuste
+  // (glisser, pincer, pivoter), et c’est le cadre qui est envoyé, réduit (moins de données mobiles).
+  var recadreur = window.Recadrage($('#toile'), majZoom);
+  var aPhoto = false;
+  function majZoom() {
+    var e = recadreur.etat(), t = Math.log(e.z / e.zMin) / Math.log(e.zMax / e.zMin);
+    $('#zoom').value = Math.round(100 * Math.max(0, Math.min(1, t)));
   }
+  $('#zoom').addEventListener('input', function () {
+    var e = recadreur.etat();
+    recadreur.zoom(e.zMin * Math.pow(e.zMax / e.zMin, this.value / 100));
+  });
+  $('#pivoter').addEventListener('click', function () { recadreur.pivoter(); });
+  $('#recentrer').addEventListener('click', function () { recadreur.recentrer(); });
+  function photoEnvoyee() { return aPhoto ? recadreur.exporter(DEMO ? 900 : 1600, DEMO ? 0.72 : 0.82) : null; }
+
   // Deux boutons : l’appareil photo directement (capture), ou la photothèque.
   function photoChoisie() {
     var input = this, f = input.files && input.files[0]; if (!f) return;
     $('#photo-vide').textContent = 'Préparation…';
-    reduire(f, DEMO ? 900 : 1600, DEMO ? 0.72 : 0.82).then(function (d) {
-      photoData = d; $('#apercu').src = d; $('#apercu').hidden = false; $('#photo-vide').hidden = true;
+    var url = URL.createObjectURL(f), img = new Image();
+    img.onload = function () {
+      recadreur.charger(img); URL.revokeObjectURL(url);
+      aPhoto = true;
+      $('#toile').hidden = false; $('#photo-vide').hidden = true; $('#outils-photo').hidden = false;
       $('#lib-camera').textContent = 'Reprendre';
-    }).catch(function () { toast('Impossible de lire cette photo.'); })
-      .then(function () { $('#photo-vide').textContent = 'Photo de l’instrument *'; input.value = ''; });
+      $('#photo-vide').textContent = 'Photo de l’instrument *'; input.value = '';
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url); toast('Impossible de lire cette photo.');
+      $('#photo-vide').textContent = 'Photo de l’instrument *'; input.value = '';
+    };
+    img.src = url;
   }
   $('#photo-camera').addEventListener('change', photoChoisie);
   $('#photo-galerie').addEventListener('change', photoChoisie);
@@ -250,14 +258,14 @@
     var type = ($('input[name=type]:checked', f) || {}).value;
     var etat = ($('input[name=etat]:checked', f) || {}).value;
     var marque = $('#marque').value.trim(), modele = $('#modele').value.trim(), prix = prixSaisi($('#prix').value);
-    var manque = !photoData ? 'Ajoutez une photo.' : !type ? 'Choisissez le type.' : !etat ? 'Neuf ou occasion ?' :
+    var manque = !aPhoto ? 'Ajoutez une photo.' : !type ? 'Choisissez le type.' : !etat ? 'Neuf ou occasion ?' :
       !marque ? 'Indiquez la marque.' : !modele ? 'Indiquez le modèle.' : !(prix > 0) ? 'Indiquez le prix.' : '';
     if (manque) { err.hidden = false; err.textContent = manque; return; }
     err.hidden = true;
     var nom = sansAccents(modele).indexOf(sansAccents(marque)) === 0 ? modele : marque + ' ' + modele;
     var item = { nom: nom, marque: marque, type: type, etat: etat, prix: prix, description: $('#desc').value.trim() };
     b.disabled = true; b.textContent = 'Envoi en cours…';
-    api('ajouter', { item: item, photo: photoData }).then(function (r) {
+    api('ajouter', { item: item, photo: photoEnvoyee() }).then(function (r) {
       b.disabled = false; b.textContent = 'Mettre en rayon';
       if (!r.ok) { err.hidden = false; err.textContent = r.erreur; return; }
       if (charge) STOCK.unshift(r.item);

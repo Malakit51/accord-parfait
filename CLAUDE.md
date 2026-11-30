@@ -33,6 +33,7 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 - Infos pratiques : horaires, téléphone, parking, moyens de paiement, carte, formulaire de contact.
 - Les e-mails du site (réservations, partitions, contact) partent vers l’**adresse du magasin**, pas vers celle de Mathieu. Le domaine est payé par le compte du magasin.
 - Infos éditables par Mathieu (horaires, annonce de fermeture, tarifs) : **pas dans un premier temps**, mais l’architecture doit le permettre plus tard (ex. un onglet « Infos du site » dans le tableur). Ne rien coder qui ferme cette porte.
+- **Photos** (décidé le 30/11/2026) : un **coin photo fixe** au magasin (fond uni gris moyen ou mur clair, même pied de guitare, repère au sol, lumière du jour sans flash, instrument entier avec de l’air autour). Les occasions sont toujours photographiées en vrai. Photos du fabricant : seulement pour les neufs, et seulement si la marque ou le distributeur l’autorise (à demander par Mathieu), avec la mention « Photo fabricant, non contractuelle ». Le détourage automatique (photo détourée par le téléphone, posée sur un fond neutre) a été essayé puis retiré : contours ratés quand le fond est peu contrasté. Mathieu pourra en reparler ; le code est récupérable avec `git revert 832221c`.
 - Tous les formulaires ont une case de consentement RGPD. Mentions légales et politique de confidentialité obligatoires avant la mise en ligne réelle.
 
 ## Identité visuelle (reprise de la devanture)
