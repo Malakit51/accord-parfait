@@ -103,12 +103,62 @@ function importerDemo() {
   var t0 = new Date(2026, 10, 28).getTime();
   var lignes = demo.map(function (d, i) {
     var date = Utilities.formatDate(new Date(t0 - i * 2 * 864e5), 'Europe/Paris', 'yyyy-MM-dd');
-    return [d[0], d[1], d[2], d[3], d[4], d[5], d[6], SITE_DEMO + 'img/instruments/' + d[0] + '.jpg', d[7], date, ''];
+    var ph = PHOTOS_DEMO[d[0]] || [];
+    return [d[0], d[1], d[2], d[3], d[4], d[5], d[6], ph.length ? SITE_DEMO + ph[0] : '', d[7], date,
+      ph.slice(1).map(function (p) { return SITE_DEMO + p; }).join('\n')];
   });
   var f = feuille_();
   f.getRange(f.getLastRow() + 1, 1, lignes.length, COLONNES.length).setValues(lignes);
   viderCache_();
   Logger.log(lignes.length + ' instruments de démonstration ajoutés.');
+}
+
+// Photos de démonstration (reprises de l’ancien site), hébergées avec le site.
+var PHOTOS_DEMO = {
+    'artesia-performer': ["img/instruments/artesia-performer/1.jpg", "img/instruments/artesia-performer/2.jpg", "img/instruments/artesia-performer/3.jpg"],
+    'eastman-ac622ce': ["img/instruments/eastman-ac622ce/1.jpg", "img/instruments/eastman-ac622ce/2.jpg", "img/instruments/eastman-ac622ce/3.jpg", "img/instruments/eastman-ac622ce/4.jpg", "img/instruments/eastman-ac622ce/5.jpg", "img/instruments/eastman-ac622ce/6.jpg", "img/instruments/eastman-ac622ce/7.jpg", "img/instruments/eastman-ac622ce/8.jpg", "img/instruments/eastman-ac622ce/9.jpg", "img/instruments/eastman-ac622ce/10.jpg"],
+    'eastman-ac720ce': ["img/instruments/eastman-ac720ce/1.jpg", "img/instruments/eastman-ac720ce/2.jpg", "img/instruments/eastman-ac720ce/3.jpg", "img/instruments/eastman-ac720ce/4.jpg", "img/instruments/eastman-ac720ce/5.jpg", "img/instruments/eastman-ac720ce/6.jpg"],
+    'eastman-ar580ce': ["img/instruments/eastman-ar580ce/1.jpg", "img/instruments/eastman-ar580ce/2.jpg", "img/instruments/eastman-ar580ce/3.jpg", "img/instruments/eastman-ar580ce/4.jpg", "img/instruments/eastman-ar580ce/5.jpg", "img/instruments/eastman-ar580ce/6.jpg"],
+    'eastman-e1p-cla': ["img/instruments/eastman-e1p-cla/1.jpg", "img/instruments/eastman-e1p-cla/2.jpg", "img/instruments/eastman-e1p-cla/3.jpg", "img/instruments/eastman-e1p-cla/4.jpg", "img/instruments/eastman-e1p-cla/5.jpg", "img/instruments/eastman-e1p-cla/6.jpg", "img/instruments/eastman-e1p-cla/7.jpg"],
+    'eastman-l-om-qs': ["img/instruments/eastman-l-om-qs/1.jpg", "img/instruments/eastman-l-om-qs/2.jpg", "img/instruments/eastman-l-om-qs/3.jpg", "img/instruments/eastman-l-om-qs/4.jpg", "img/instruments/eastman-l-om-qs/5.jpg", "img/instruments/eastman-l-om-qs/6.jpg", "img/instruments/eastman-l-om-qs/7.jpg"],
+    'eastman-t486': ["img/instruments/eastman-t486/1.jpg", "img/instruments/eastman-t486/2.jpg", "img/instruments/eastman-t486/3.jpg", "img/instruments/eastman-t486/4.jpg", "img/instruments/eastman-t486/5.jpg", "img/instruments/eastman-t486/6.jpg"],
+    'fender-am-pro-p-bass': ["img/instruments/fender-am-pro-p-bass/1.jpg", "img/instruments/fender-am-pro-p-bass/2.jpg", "img/instruments/fender-am-pro-p-bass/3.jpg", "img/instruments/fender-am-pro-p-bass/4.jpg", "img/instruments/fender-am-pro-p-bass/5.jpg"],
+    'fender-champion-600': ["img/instruments/fender-champion-600/1.jpg", "img/instruments/fender-champion-600/2.jpg"],
+    'gibson-les-paul-studio': ["img/instruments/gibson-les-paul-studio/1.jpg", "img/instruments/gibson-les-paul-studio/2.jpg", "img/instruments/gibson-les-paul-studio/3.jpg", "img/instruments/gibson-les-paul-studio/4.jpg", "img/instruments/gibson-les-paul-studio/5.jpg"],
+    'gl-fullerton-legacy': ["img/instruments/gl-fullerton-legacy/1.jpg", "img/instruments/gl-fullerton-legacy/2.jpg", "img/instruments/gl-fullerton-legacy/3.jpg", "img/instruments/gl-fullerton-legacy/4.jpg", "img/instruments/gl-fullerton-legacy/5.jpg"],
+    'gl-fullerton-s500': ["img/instruments/gl-fullerton-s500/1.jpg", "img/instruments/gl-fullerton-s500/2.jpg", "img/instruments/gl-fullerton-s500/3.jpg", "img/instruments/gl-fullerton-s500/4.jpg", "img/instruments/gl-fullerton-s500/5.jpg"],
+    'gretsch-hot-rod-setzer': ["img/instruments/gretsch-hot-rod-setzer/1.jpg", "img/instruments/gretsch-hot-rod-setzer/2.jpg", "img/instruments/gretsch-hot-rod-setzer/3.jpg", "img/instruments/gretsch-hot-rod-setzer/4.jpg", "img/instruments/gretsch-hot-rod-setzer/5.jpg"],
+    'koch-studiotone': ["img/instruments/koch-studiotone/1.jpg", "img/instruments/koch-studiotone/2.jpg", "img/instruments/koch-studiotone/3.jpg"],
+    'ltd-ec256': ["img/instruments/ltd-ec256/1.jpg", "img/instruments/ltd-ec256/2.jpg", "img/instruments/ltd-ec256/3.jpg", "img/instruments/ltd-ec256/4.jpg"],
+    'magneto-rd3': ["img/instruments/magneto-rd3/1.jpg", "img/instruments/magneto-rd3/2.jpg", "img/instruments/magneto-rd3/3.jpg", "img/instruments/magneto-rd3/4.jpg", "img/instruments/magneto-rd3/5.jpg"],
+    'magneto-us-1200': ["img/instruments/magneto-us-1200/1.jpg", "img/instruments/magneto-us-1200/2.jpg", "img/instruments/magneto-us-1200/3.jpg", "img/instruments/magneto-us-1200/4.jpg"],
+    'magneto-us-2300': ["img/instruments/magneto-us-2300/1.jpg", "img/instruments/magneto-us-2300/2.jpg", "img/instruments/magneto-us-2300/3.jpg", "img/instruments/magneto-us-2300/4.jpg", "img/instruments/magneto-us-2300/5.jpg", "img/instruments/magneto-us-2300/6.jpg", "img/instruments/magneto-us-2300/7.jpg"],
+    'martin-d1': ["img/instruments/martin-d1/1.jpg", "img/instruments/martin-d1/2.jpg", "img/instruments/martin-d1/3.jpg", "img/instruments/martin-d1/4.jpg", "img/instruments/martin-d1/5.jpg", "img/instruments/martin-d1/6.jpg"],
+    'maybach-lester-60s': ["img/instruments/maybach-lester-60s/1.jpg", "img/instruments/maybach-lester-60s/2.jpg", "img/instruments/maybach-lester-60s/3.jpg", "img/instruments/maybach-lester-60s/4.jpg", "img/instruments/maybach-lester-60s/5.jpg"],
+    'maybach-teleman-t54': ["img/instruments/maybach-teleman-t54/1.jpg", "img/instruments/maybach-teleman-t54/2.jpg", "img/instruments/maybach-teleman-t54/3.jpg", "img/instruments/maybach-teleman-t54/4.jpg", "img/instruments/maybach-teleman-t54/5.jpg", "img/instruments/maybach-teleman-t54/6.jpg", "img/instruments/maybach-teleman-t54/7.jpg", "img/instruments/maybach-teleman-t54/8.jpg", "img/instruments/maybach-teleman-t54/9.jpg", "img/instruments/maybach-teleman-t54/10.jpg"],
+    'mesa-boogie-lonestar': ["img/instruments/mesa-boogie-lonestar/1.jpg", "img/instruments/mesa-boogie-lonestar/2.jpg", "img/instruments/mesa-boogie-lonestar/3.jpg"],
+    'musicman-stingray-iv': ["img/instruments/musicman-stingray-iv/1.jpg", "img/instruments/musicman-stingray-iv/2.jpg", "img/instruments/musicman-stingray-iv/3.jpg", "img/instruments/musicman-stingray-iv/4.jpg", "img/instruments/musicman-stingray-iv/5.jpg"],
+    'peavey-valveking-8': ["img/instruments/peavey-valveking-8/1.jpg", "img/instruments/peavey-valveking-8/2.jpg"],
+    'sigma-hummingbird': ["img/instruments/sigma-hummingbird/1.jpg", "img/instruments/sigma-hummingbird/2.jpg", "img/instruments/sigma-hummingbird/3.jpg"],
+    'sigma-sj200': ["img/instruments/sigma-sj200/1.jpg", "img/instruments/sigma-sj200/2.jpg", "img/instruments/sigma-sj200/3.jpg", "img/instruments/sigma-sj200/4.jpg", "img/instruments/sigma-sj200/5.jpg"],
+    'taylor-gp-317': ["img/instruments/taylor-gp-317/1.jpg", "img/instruments/taylor-gp-317/2.jpg", "img/instruments/taylor-gp-317/3.jpg", "img/instruments/taylor-gp-317/4.jpg"],
+    'tokai-firebird-60': ["img/instruments/tokai-firebird-60/1.jpg", "img/instruments/tokai-firebird-60/2.jpg", "img/instruments/tokai-firebird-60/3.jpg", "img/instruments/tokai-firebird-60/4.jpg", "img/instruments/tokai-firebird-60/5.jpg"]
+};
+
+// À lancer une fois sur un tableur déjà rempli avec importerDemo() : met les photos de l’ancien site
+// (photo principale + photos supplémentaires) sur les instruments de démonstration, sans toucher au reste.
+function mettreAJourPhotosDemo() {
+  var f = feuille_(), v = f.getDataRange().getValues(), n = 0;
+  var cP = COLONNES.indexOf('photo'), cPs = COLONNES.indexOf('photos');
+  for (var r = 1; r < v.length; r++) {
+    var l = PHOTOS_DEMO[v[r][0]];
+    if (!l) continue;
+    f.getRange(r + 1, cP + 1).setValue(SITE_DEMO + l[0]);
+    f.getRange(r + 1, cPs + 1).setValue(l.slice(1).map(function (p) { return SITE_DEMO + p; }).join('\n'));
+    n++;
+  }
+  viderCache_();
+  Logger.log(n + ' instruments mis à jour.');
 }
 
 // ───────────────────────────── Site public ─────────────────────────────

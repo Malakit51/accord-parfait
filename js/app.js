@@ -103,6 +103,8 @@
   }
 
   function photo(it) { return it.photo || ''; }
+  // Version légère pour les vignettes : photos du site (…/1.jpg → …/1-640.jpg) et photos Google Drive (sz=w640)
+  function vignette(u) { return String(u || '').replace(/(\/img\/instruments\/[^\/]+\/1)\.jpg$/, '$1-640.jpg').replace(/^(img\/instruments\/[^\/]+\/1)\.jpg$/, '$1-640.jpg').replace(/([?&]sz=)w\d+/, '$1w640'); }
   // Photo principale + photos supplémentaires facultatives (colonne « photos », une adresse par ligne)
   function toutesPhotos(it) {
     var l = it.photo ? [it.photo] : [];
@@ -113,7 +115,7 @@
     var res = it.statut === 'réservé';
     return '<a class="card prod' + (res ? ' reserve' : '') + '" href="instrument.html?id=' + encodeURIComponent(it.id) + '">' +
       '<div class="vignette">' + (res ? '<span class="ruban">Réservé</span>' : '') +
-      '<img src="' + esc(photo(it)) + '" alt="" loading="lazy" width="480" height="360" onerror="this.parentNode.classList.add(\'sans-photo\');this.remove()">' +
+      '<img src="' + esc(vignette(photo(it))) + '" alt="" loading="lazy" width="480" height="360" onerror="this.parentNode.classList.add(\'sans-photo\');this.remove()">' +
       (toutesPhotos(it).length > 1 ? '<span class="nb-photos">' + toutesPhotos(it).length + ' photos</span>' : '') + '</div>' +
       '<div class="body"><div class="badges">' + badgeEtat(it) + '<span class="badge">' + esc(it.type) + '</span></div>' +
       '<h3>' + esc(it.nom) + '</h3><span class="prix">' + euros(it.prix) + '</span></div></a>';

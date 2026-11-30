@@ -163,7 +163,7 @@
     }).sort(parDate);
     $('#liste').innerHTML = l.map(function (it) {
       return '<li><button type="button" class="ligne" data-id="' + esc(it.id) + '">' +
-        '<span class="mini' + (it.photo ? '' : ' sans-photo') + '">' + (it.photo ? '<img src="' + esc(it.photo) + '" alt="" loading="lazy">' : '') + '</span>' +
+        '<span class="mini' + (it.photo ? '' : ' sans-photo') + '">' + (it.photo ? '<img src="' + esc(String(it.photo).replace(/(\/1)\.jpg$/, '$1-640.jpg').replace(/([?&]sz=)w\d+/, '$1w320')) + '" alt="" loading="lazy">' : '') + '</span>' +
         '<span class="txt"><strong>' + esc(it.nom) + '</strong><span>' + euros(it.prix) + ' · ' + esc(it.type) + ' · ' + esc(it.etat) + '</span></span>' +
         '<span class="pastille s-' + sansAccents(it.statut) + '">' + esc(it.statut) + '</span></button></li>';
     }).join('');
