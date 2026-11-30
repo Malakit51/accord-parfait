@@ -6,6 +6,13 @@
  *
  *  - GET  ?action=catalogue      → instruments « disponible » et « réservé », pour le site public.
  *  - POST {action, code, …}      → actions de l’Espace Mathieu, protégées par le code à 6 chiffres.
+ *  - POST {action: reserver | partition | contact, …} → formulaires publics du site :
+ *    une ligne dans l’onglet « Demandes » + un e-mail au magasin. Une réservation passe
+ *    l’instrument en « réservé ».
+ *
+ * E-mails : envoyés au propriétaire du script (le compte Google qui l’a déployé).
+ * Pour une autre adresse : Paramètres du projet › Propriétés du script › EMAIL_MAGASIN.
+ * Après une mise à jour qui ajoute les e-mails : lancer testerEmail() une fois pour autoriser l’envoi.
  *
  * Première installation : lancer la fonction installer() une fois (menu ▶ Exécuter).
  * Le code de l’Espace Mathieu s’affiche alors dans le journal d’exécution.
@@ -23,6 +30,9 @@ var STATUTS = ['disponible', 'réservé', 'vendu'];
 var SITE_DEMO = 'https://malakit51.github.io/accord-parfait/';
 var ESSAIS_MAX = 8;          // codes faux tolérés…
 var BLOCAGE_SECONDES = 900;  // …avant 15 minutes de blocage
+var DEMANDES = 'Demandes';
+var COLONNES_DEMANDES = ['date', 'type', 'instrument', 'nom', 'contact', 'message', 'traitée'];
+var DEMANDES_MAX_HEURE = 30;  // au-delà, on suppose un robot
 
 // ───────────────────────────── Installation ─────────────────────────────
 
@@ -118,6 +128,7 @@ function doGet(e) {
 function doPost(e) {
   var d;
   try { d = JSON.parse(e.postData.contents); } catch (x) { return json_({ ok: false, erreur: 'Requête illisible' }); }
+  if (d.action === 'reserver' || d.action === 'partition' || d.action === 'contact') return json_(demande_(d));
   var verif = verifierCode_(d.code);
   if (verif) return json_({ ok: false, erreur: verif, code: 'refuse' });
 
@@ -195,6 +206,100 @@ function supprimer_(d) {
   f.deleteRow(n);
   viderCache_();
   return { ok: true };
+}
+
+// ───────────────────────────── Formulaires du site ─────────────────────────────
+
+function demande_(d) {
+  var c = d.champs || {};
+  // Anti-spam : champ piège invisible rempli, ou formulaire envoyé en moins de 3 secondes → on fait semblant d’accepter
+  if (c.site_web || (Number(d.duree) || 0) < 3000) return { ok: true };
+  var cache = CacheService.getScriptCache();
+  var n = Number(cache.get('demandes-heure') || 0);
+  if (n >= DEMANDES_MAX_HEURE) return { ok: false, erreur: 'Trop de demandes en ce moment. Appelez le 03 26 47 33 68.' };
+
+  var t = function (k, max) { return texte_(c[k], max); };
+  var nom = t('nom', 80), tel = t('tel', 40), contact = t('contact', 120);
+  if (!c.consentement) return { ok: false, erreur: 'Merci de cocher la case de consentement.' };
+  if (!nom) return { ok: false, erreur: 'Indiquez votre nom.' };
+
+  var verrou = LockService.getScriptLock();
+  try {
+    verrou.waitLock(20000);
+    var ligne, sujet, corps, repondreA = '';
+    if (d.action === 'reserver') {
+      if (!tel) return { ok: false, erreur: 'Indiquez votre téléphone.' };
+      var n0 = ligneDe_(String(c.id || ''));
+      if (!n0) return { ok: false, erreur: 'Cet instrument n’est plus en rayon.' };
+      var f = feuille_(), v = f.getRange(n0, 1, 1, COLONNES.length).getValues()[0];
+      var it = {}; COLONNES.forEach(function (k, i) { it[k] = v[i]; });
+      if (it.statut !== 'disponible') return { ok: false, erreur: 'Désolé, cet instrument vient d’être réservé. Appelez le 03 26 47 33 68 : il sera peut-être de nouveau disponible.', deja: true };
+      f.getRange(n0, COLONNES.indexOf('statut') + 1).setValue('réservé');
+      viderCache_();
+      ligne = ['réservation', it.nom + ' (' + it.prix + ' €)', nom, tel, ''];
+      sujet = 'Réservation : ' + it.nom + ' — ' + nom;
+      corps = 'Nouvelle réservation depuis le site.\n\n' +
+        'Instrument : ' + it.nom + ' — ' + it.prix + ' €\n' +
+        'Client : ' + nom + '\nTéléphone : ' + tel + '\n\n' +
+        'L’instrument est passé en « réservé » sur le site.\n' +
+        'Rappelez le client pour confirmer. S’il ne vient pas, remettez l’instrument en « disponible » dans l’Espace Mathieu.\n\n' +
+        'Fiche : ' + SITE_DEMO + 'instrument.html?id=' + encodeURIComponent(it.id);
+    } else if (d.action === 'partition') {
+      var titre = t('titre', 200), instr = t('instrument', 80);
+      if (!titre || !tel) return { ok: false, erreur: 'Indiquez la partition et votre téléphone.' };
+      ligne = ['partition', '', nom, tel, titre + (instr ? ' (' + instr + ')' : '')];
+      sujet = 'Commande de partition : ' + titre + ' — ' + nom;
+      corps = 'Nouvelle commande de partition depuis le site.\n\n' +
+        'Partition : ' + titre + '\nInstrument : ' + (instr || '—') + '\n' +
+        'Client : ' + nom + '\nTéléphone : ' + tel + '\n\nRappelez le client quand elle arrive au magasin.';
+    } else {
+      var msg = t('message', 2000);
+      if (!contact || !msg) return { ok: false, erreur: 'Indiquez un moyen de vous répondre et votre message.' };
+      if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact)) repondreA = contact;
+      ligne = ['message', '', nom, contact, msg];
+      sujet = 'Message du site — ' + nom;
+      corps = 'Nouveau message depuis le site.\n\nDe : ' + nom + '\nContact : ' + contact + '\n\n' + msg +
+        (repondreA ? '\n\n(Répondre à cet e-mail écrit directement au client.)' : '');
+    }
+    var fd = feuilleDemandes_();
+    fd.appendRow([Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm')].concat(ligne).concat([false]));
+    fd.getRange(fd.getLastRow(), 7).insertCheckboxes();
+    cache.put('demandes-heure', String(n + 1), 3600);
+    var mail = { to: destinataire_(), subject: '[Site] ' + sujet, body: corps, name: 'Site L’Accord Parfait' };
+    if (repondreA) mail.replyTo = repondreA;
+    try { MailApp.sendEmail(mail); } catch (x) { /* la demande reste dans l’onglet Demandes */ }
+    return { ok: true };
+  } finally {
+    try { verrou.releaseLock(); } catch (x) {}
+  }
+}
+
+function feuilleDemandes_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var f = ss.getSheetByName(DEMANDES);
+  if (!f) {
+    f = ss.insertSheet(DEMANDES);
+    f.getRange(1, 1, 1, COLONNES_DEMANDES.length).setValues([COLONNES_DEMANDES]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+    f.setFrozenRows(1);
+    f.getRange('A:G').setNumberFormat('@');
+    f.setColumnWidth(3, 260); f.setColumnWidth(6, 400);
+  }
+  return f;
+}
+
+function destinataire_() {
+  return PropertiesService.getScriptProperties().getProperty('EMAIL_MAGASIN') || Session.getEffectiveUser().getEmail();
+}
+
+// À lancer une fois depuis l’éditeur après la mise à jour : autorise l’envoi d’e-mails et vérifie l’adresse.
+function testerEmail() {
+  MailApp.sendEmail(destinataire_(), '[Site] Test d’envoi', 'Les demandes du site arriveront à cette adresse.');
+  Logger.log('E-mail de test envoyé à ' + destinataire_() + '. Il reste ' + MailApp.getRemainingDailyQuota() + ' envois possibles aujourd’hui.');
+}
+
+function texte_(v, max) {
+  var x = String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, max);
+  return /^[=+\-@]/.test(x) ? "'" + x : x;
 }
 
 // ───────────────────────────── Outils ─────────────────────────────
