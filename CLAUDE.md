@@ -10,6 +10,7 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 - **Mathieu** y travaille depuis plus de 20 ans et va le reprendre **seul**. Il fait tout : accueil, conseil, lutherie (luthier diplômé). Pas d'équipe : ne jamais écrire « notre équipe ».
 - Ouvert du mardi au samedi, 10h–12h et 14h–19h. Parking Gambetta (1re heure gratuite). Face au conservatoire. Pass Culture accepté.
 - Note Google : 4,7/5, environ 100 avis. Fiche Google gérée par Mathieu.
+- Avis sur l'accueil (`index.html`, bloc « Ils en parlent ») : 4 cartes à remplir avec le texte copié depuis Google, mention « Extraits choisis parmi les avis Google ». Présélection du 30/11/2026, à valider par Mathieu : Christ R. (2026, réglage et réparation), David B. (2025, réglages), Salvador B. (2025, choix), Al D. (2023, accueil). Réserve : Sona, Bruno R., Franck A., Jérémy D. **Écarter les avis qui parlent des « patrons », de « l'équipe » ou de « Christophe »** : Mathieu est désormais seul. L'avis à 1 étoile, affiché en premier sur Google, n'a pas de réponse : proposer à Mathieu d'y répondre.
 - Voisin complémentaire : NG Musique (instruments à vent), 32 rue Gambetta.
 
 ## Contraintes qui guident tous les choix
@@ -52,7 +53,7 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 - `js/app.js` : chargement du catalogue (copie locale affichée tout de suite, puis tableur), filtres en rayon (état, type, prix, tri, recherche sans accents, état dans l'URL), fiche, formulaires encore **factices** (étape 4).
 - `espace.html` + `js/espace.js` + `css/espace.css` : Espace Mathieu. En mode démo, il travaille dans le `localStorage` du navigateur (code `123456`) et le catalogue public de ce même navigateur reflète les changements.
 - `apps-script/Code.gs` : API (`doGet` catalogue public, `doPost` actions protégées par code). `apps-script/INSTALLATION.md` : pas-à-pas de déploiement.
-- Au lancement, garder `espace.html` hors des moteurs (`Disallow: /espace.html` dans `robots.txt` + `noindex`).
+- Accès à l'Espace Mathieu (décidé le 30/11/2026) : pendant la démo, lien dans le bandeau jaune et en pied de page. **Au lancement, plus aucun lien visible** (retirer celui du pied de page) : un lien inviterait les curieux à tester des codes, et 8 codes faux bloquent aussi Mathieu 15 minutes. Mathieu passe par l'icône « Mon stock » sur l'écran d'accueil de son iPhone. La page reste à son adresse, hors des moteurs (`Disallow: /espace.html` dans `robots.txt` + `noindex`).
 - `img/` : photos de l'ancien site, en basse définition (les instruments sont recadrés depuis des captures d'écran). À remplacer.
 - Bandeau « Version de démonstration » + `noindex` + `robots.txt` bloquant : **à retirer seulement au lancement**.
 - Hébergé sur GitHub Pages (dépôt public `Malakit51/accord-parfait`). **Ne jamais committer de secret** (clés, identifiants, adresses e-mail privées).
@@ -80,8 +81,8 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 5. [ ] Séance photo au magasin + saisie du stock initial (100 à 200 instruments) avec Mathieu.
 6. [~] Pages légales rédigées (`mentions-legales.html`, `confidentialite.html`), repères « À CONFIRMER » à lever. Pas de bandeau cookies : la carte Google Maps ne se charge qu'au clic.
 7. [ ] SEO local : titres et descriptions par page, données structurées `MusicStore` (adresse, horaires, téléphone), cohérence nom/adresse/téléphone avec la fiche Google, Google Search Console.
-8. [ ] Lancement : retirer le bandeau démo, `noindex` et `robots.txt` bloquant ; DNS Ikoula ; HTTPS ; lien du site sur la fiche Google.
-9. [ ] Fiche mémo pour Mathieu (ajouter un instrument, le marquer vendu, traiter une réservation, répondre à un avis) + séance de prise en main.
+8. [ ] Lancement : retirer le bandeau démo (et son lien vers l'Espace), le lien « Espace Mathieu » du pied de page, `noindex` et `robots.txt` bloquant (garder `Disallow: /espace.html`) ; DNS Ikoula ; HTTPS ; lien du site sur la fiche Google.
+9. [ ] Fiche mémo pour Mathieu (ajouter un instrument, le marquer vendu, traiter une réservation, répondre à un avis) + séance de prise en main, pendant laquelle on installe l'Espace sur l'écran d'accueil de son iPhone (Safari › Partager › « Sur l'écran d'accueil »).
 
 - **Démo** : le tableur et le script de démonstration sont montés sur un compte Gmail de Maxime (déjà partagé avec Mathieu sur un autre projet), à transférer au compte du magasin au lancement. Ne jamais écrire cette adresse dans le dépôt.
 

@@ -87,7 +87,7 @@ section.block{padding:72px 0}
 .histoire .txt{flex:1 1 420px;display:flex;flex-direction:column;gap:16px}
 .histoire p{font-size:17px;color:var(--clair);line-height:1.7}
 .avis{background:var(--sable)}
-.avis .wrap{display:flex;flex-wrap:wrap;gap:24px 40px;align-items:center;padding-top:56px;padding-bottom:56px}
+.avis .wrap{display:flex;flex-direction:column;gap:24px;padding-top:56px;padding-bottom:56px}
 .note{font-family:Anton,Impact,sans-serif;font-size:72px;line-height:1}
 .marques{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 34px}
 .marques span{font-family:Anton,Impact,sans-serif;font-size:26px;color:#8A8178;letter-spacing:1px}
@@ -224,3 +224,15 @@ section.block{padding:72px 0}
 .texte-legal ul{padding-left:20px}
 .demo a{color:#5C4410;font-weight:700;white-space:nowrap}
 .site-footer .legal a{display:inline-block;padding:12px 0;white-space:nowrap}
+
+/* accueil : avis */
+.avis-tete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px 32px}
+.avis-source{color:var(--texte)}
+.grid-avis{display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:600px){.grid-avis{grid-template-columns:1fr 1fr}}
+@media (min-width:1100px){.grid-avis{grid-template-columns:repeat(4,1fr)}}
+.avis-carte{margin:0;padding:22px;display:flex;flex-direction:column;gap:10px}
+.avis-carte blockquote{margin:0;color:var(--noir);font-size:16px;line-height:1.55;flex-grow:1}
+.avis-carte figcaption{font-weight:700;font-size:14px}.avis-carte figcaption span{font-weight:400;color:var(--muted)}
+.etoiles{color:#B07D12;letter-spacing:2px;font-size:17px}
+.avis-mention{font-size:13px;color:var(--muted)}
