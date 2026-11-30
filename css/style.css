@@ -222,3 +222,5 @@ section.block{padding:72px 0}
 .texte-legal h2{font-size:28px;margin:32px 0 10px}
 .texte-legal p,.texte-legal li{color:var(--texte);margin-bottom:10px}
 .texte-legal ul{padding-left:20px}
+.demo a{color:#5C4410;font-weight:700;white-space:nowrap}
+.site-footer .legal a{display:inline-block;padding:12px 0;white-space:nowrap}
