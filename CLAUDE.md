@@ -92,7 +92,7 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 
 Proposées le 30/11/2026, appréciées par Maxime, **à trancher avant le déploiement définitif** (avec Mathieu). Rien n’est codé.
 
-1. ✅ **Fait le 30/11/2026** — **Les demandes dans l’Espace** : réservations, commandes de partitions et messages listés dans l’Espace, avec bouton « Appeler » (`tel:`) et case « traité » (déjà présente dans l’onglet « Demandes » du tableur). Mathieu gère tout depuis son téléphone, sans Gmail ni tableur. Actions protégées  et  ; colonne  dans « Demandes » pour le bouton « Remettre en vente ».
+1. ✅ **Fait le 30/11/2026** — **Les demandes dans l’Espace** : réservations, commandes de partitions et messages listés dans l’Espace, avec bouton « Appeler » (`tel:`) et case « traité » (déjà présente dans l’onglet « Demandes » du tableur). Mathieu gère tout depuis son téléphone, sans Gmail ni tableur. Actions protégées `demandes` et `traiter` ; colonne `id_instrument` dans « Demandes » pour le bouton « Remettre en vente ».
 2. **Réservations qui traînent** : afficher « réservé depuis N jours » dans l’onglet Réservés ; option : remise en « disponible » automatique après la durée de réservation, avec e-mail de rappel la veille (déclencheur horaire Apps Script). Nécessite d’enregistrer la date de réservation.
 3. **Dupliquer une annonce** : pour les neufs en plusieurs exemplaires ou modèles proches ; seuls la photo et le prix changent.
 4. **Badge « Nouveau »** automatique sur le site pour les instruments ajoutés depuis moins de 15 jours (calculé à partir de `date_ajout`, ne demande rien à Mathieu).
