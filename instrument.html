@@ -24,29 +24,32 @@
 <main>
 
 <div class="wrap">
-  <p style="padding-top:20px"><a class="retour" href="en-rayon.html">← Retour au rayon</a></p>
-  <div class="fiche" id="fiche">
-    <div class="photo"><img id="f-img" src="" alt="" width="480" height="320"></div>
+  <p class="fil"><a class="retour" href="en-rayon.html" onclick="if(document.referrer.indexOf('en-rayon.html')!==-1){history.back();return false;}">← Retour au rayon</a></p>
+  <div class="card introuvable" id="introuvable" hidden><h1>Cet instrument n’est plus en rayon</h1><p>Il a sans doute trouvé preneur. Jetez un œil aux derniers arrivages, ou appelez Mathieu au <a href="tel:+33326473368">03 26 47 33 68</a> : il a peut-être l’équivalent.</p><a class="btn btn-noir" href="en-rayon.html">Voir tout le rayon</a></div>
+  <div class="fiche" id="fiche" hidden>
+    <div class="photo"><img id="f-img" src="data:," alt="" width="480" height="360"></div>
     <div class="info">
       <div class="badges" id="f-badges"></div>
-      <h1 id="f-nom"></h1>
+      <div><p class="kicker" id="f-marque"></p><h1 id="f-nom"></h1></div>
       <span class="prix" id="f-prix"></span>
-      <p style="color:var(--texte)">[Description : état, année, accessoires fournis]</p>
-      <ul class="atouts"><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B3202A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Réglée sur place par Mathieu, luthier diplômé</li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B3202A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Essai en magasin, sans engagement</li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B3202A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Pass Culture accepté</li></ul>
+      <p id="f-desc" class="desc" hidden></p>
+      <ul class="atouts"><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B3202A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Réglé sur place par Mathieu, luthier diplômé</li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B3202A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Essai en magasin, sans engagement</li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B3202A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Pass Culture accepté</li></ul>
       <div id="f-form"><form class="card form" novalidate>
-  <h2>Réservez-la, payez au magasin</h2>
+  <h2>Réservez-le, payez au magasin</h2>
   <div class="avant" style="display:flex;flex-direction:column;gap:14px">
-    <p style="color:var(--texte)">On vous la garde 48 h. Vous l’essayez sur place avant de décider.</p>
-    <div class="fields"><div class="field"><label for="nom">Nom</label><input id="nom" name="nom" type="text" autocomplete="name"></div><div class="field"><label for="tel">Téléphone</label><input id="tel" name="tel" type="tel" autocomplete="tel"></div></div>
-    <label class="rgpd"><input type="checkbox" required> J’accepte que mes coordonnées servent à traiter ma demande (<a href="#">politique de confidentialité</a>).</label>
-    <button class="btn btn-rouge" type="submit" style="align-self:flex-start">Réserver pour 48 h</button>
+    <p style="color:var(--texte)">Mathieu vous le garde <span data-config="DUREE_RESERVATION">48 h</span>. Vous l’essayez sur place avant de décider.</p>
+    <input type="hidden" name="instrument" id="f-instrument">
+    <div class="fields"><div class="field"><label for="nom">Nom *</label><input id="nom" name="nom" type="text" autocomplete="name" required></div><div class="field"><label for="tel">Téléphone *</label><input id="tel" name="tel" type="tel" autocomplete="tel" required></div></div>
+    <label class="rgpd"><input type="checkbox" name="consentement" required> <span>J’accepte que mes coordonnées servent à traiter ma demande (<a href="#">politique de confidentialité</a>).</span></label>
+    <p class="erreur" role="alert" hidden></p>
+    <button class="btn btn-rouge" type="submit"><span>Réserver pour <span data-config="DUREE_RESERVATION">48 h</span></span></button>
   </div>
-  <div class="ok"><p>C’est réservé ! Le magasin vous rappelle pour confirmer. L’instrument vous attend 48 h au 5 rue Gambetta.</p><button type="button" class="lien-bouton recommencer">Nouvelle demande</button></div>
+  <div class="ok"><p>C’est noté ! Mathieu vous rappelle pour confirmer. L’instrument vous attend <span data-config="DUREE_RESERVATION">48 h</span> au 5 rue Gambetta.</p><button type="button" class="lien-bouton recommencer">Nouvelle demande</button></div>
 </form></div>
-      <div class="card" id="f-reserve" hidden style="padding:20px"><strong>Déjà réservé.</strong> Appelez-nous au <a href="tel:+33326473368">03 26 47 33 68</a> : il sera peut-être de nouveau disponible.</div>
+      <div class="card" id="f-reserve" hidden style="padding:20px"><strong>Déjà réservé.</strong> Appelez le <a href="tel:+33326473368">03 26 47 33 68</a> : il sera peut-être de nouveau disponible.</div>
     </div>
   </div>
-  <section style="padding-bottom:72px"><h2 style="font-size:32px;margin-bottom:20px">Vous aimerez aussi</h2><div class="grid" id="similaires"></div></section>
+  <section class="block-sim"><h2 id="sim-titre">Dans le même rayon</h2><div class="grid grid-prod" id="similaires"></div></section>
 </div>
 
 </main>
@@ -58,6 +61,7 @@
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
+<script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/app.js"></script>
 </body>
