@@ -209,7 +209,8 @@
   }
   function viderAjout() {
     $('#f-ajout').reset(); photoData = null;
-    $('#apercu').hidden = true; $('#apercu').removeAttribute('src'); $('.photo-vide').hidden = false;
+    $('#apercu').hidden = true; $('#apercu').removeAttribute('src'); $('#photo-vide').hidden = false;
+    $('#lib-camera').textContent = 'Photographier';
     $('#f-ajout .erreur').hidden = true;
   }
 
@@ -229,14 +230,18 @@
       img.src = url;
     });
   }
-  $('#photo').addEventListener('change', function () {
-    var f = this.files && this.files[0]; if (!f) return;
-    $('.photo-vide strong').textContent = 'Préparation…';
+  // Deux boutons : l’appareil photo directement (capture), ou la photothèque.
+  function photoChoisie() {
+    var input = this, f = input.files && input.files[0]; if (!f) return;
+    $('#photo-vide').textContent = 'Préparation…';
     reduire(f, DEMO ? 900 : 1600, DEMO ? 0.72 : 0.82).then(function (d) {
-      photoData = d; $('#apercu').src = d; $('#apercu').hidden = false; $('.photo-vide').hidden = true;
+      photoData = d; $('#apercu').src = d; $('#apercu').hidden = false; $('#photo-vide').hidden = true;
+      $('#lib-camera').textContent = 'Reprendre';
     }).catch(function () { toast('Impossible de lire cette photo.'); })
-      .then(function () { $('.photo-vide strong').textContent = 'Prendre une photo'; });
-  });
+      .then(function () { $('#photo-vide').textContent = 'Photo de l’instrument *'; input.value = ''; });
+  }
+  $('#photo-camera').addEventListener('change', photoChoisie);
+  $('#photo-galerie').addEventListener('change', photoChoisie);
 
   $('#f-ajout').addEventListener('submit', function (e) {
     e.preventDefault();
