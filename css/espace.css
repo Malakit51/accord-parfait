@@ -74,8 +74,3 @@ body.fige{overflow:hidden}
 
 .toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:50;max-width:480px;margin:0 auto;background:var(--noir);color:#fff;font-weight:600;padding:14px 18px;border-radius:6px;border-left:6px solid var(--or);box-shadow:0 6px 20px rgba(0,0,0,.3)}
 .secours{color:var(--texte);text-align:center;padding:24px 0}
-.choix-rendu{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--noir);border-radius:6px;overflow:hidden}
-.choix-rendu button{font-family:inherit;font-size:15px;font-weight:700;min-height:44px;border:none;background:#fff;color:var(--noir);cursor:pointer}
-.choix-rendu button+button{border-left:2px solid var(--noir)}
-.choix-rendu button[aria-pressed=true]{background:var(--noir);color:var(--or)}
-.astuce{font-size:13px;color:var(--texte)}

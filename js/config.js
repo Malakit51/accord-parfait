@@ -7,8 +7,5 @@
 window.CONFIG = {
   API_URL: '',
   TELEPHONE: '03 26 47 33 68',
-  DUREE_RESERVATION: '48 h',
-  // Photos détourées (fond transparent) posées sur un fond neutre, centrées, avec une ombre.
-  // Mettre false pour revenir aux photos telles quelles.
-  MISE_EN_VALEUR: true
+  DUREE_RESERVATION: '48 h'
 };

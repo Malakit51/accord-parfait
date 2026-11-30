@@ -212,53 +212,35 @@
     $('#f-ajout').reset(); photoData = null;
     $('#apercu').hidden = true; $('#apercu').removeAttribute('src'); $('#photo-vide').hidden = false;
     $('#lib-camera').textContent = 'Photographier';
-    photos = null; $('#choix-rendu').hidden = true;
     $('#f-ajout .erreur').hidden = true;
   }
 
-  // Prépare la photo dans le navigateur : version réduite (moins de données mobiles),
-  // et, si elle est détourée (fond transparent), version mise en valeur (js/mise-en-valeur.js).
-  function preparer(fichier, max, qualite) {
+  // Réduit la photo dans le navigateur (moins de données mobiles, envoi plus rapide).
+  function reduire(fichier, max, qualite) {
     return new Promise(function (ok, ko) {
       var url = URL.createObjectURL(fichier), img = new Image();
       img.onload = function () {
         var k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
         var c = document.createElement('canvas');
         c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-        var ctx = c.getContext('2d');
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height); // un PNG transparent ne devient pas noir
-        ctx.drawImage(img, 0, 0, c.width, c.height);
-        var valeur = null;
-        if (CFG.MISE_EN_VALEUR !== false && window.miseEnValeur) {
-          try { var mv = window.miseEnValeur(img, max); if (mv) valeur = mv.toDataURL('image/jpeg', qualite); } catch (e) {}
-        }
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url);
-        ok({ origine: c.toDataURL('image/jpeg', qualite), valeur: valeur });
+        ok(c.toDataURL('image/jpeg', qualite));
       };
       img.onerror = function () { URL.revokeObjectURL(url); ko(new Error('photo')); };
       img.src = url;
     });
   }
-  var photos = null; // { origine, valeur }
-  function montrerPhoto(laquelle) {
-    photoData = laquelle === 'origine' || !photos.valeur ? photos.origine : photos.valeur;
-    $('#apercu').src = photoData;
-    $$('#choix-rendu button').forEach(function (b) { b.setAttribute('aria-pressed', String((b.dataset.v === 'origine') === (photoData === photos.origine))); });
-  }
   // Deux boutons : l’appareil photo directement (capture), ou la photothèque.
   function photoChoisie() {
     var input = this, f = input.files && input.files[0]; if (!f) return;
     $('#photo-vide').textContent = 'Préparation…';
-    preparer(f, DEMO ? 900 : 1600, DEMO ? 0.72 : 0.82).then(function (r) {
-      photos = r;
-      $('#apercu').hidden = false; $('#photo-vide').hidden = true;
-      $('#choix-rendu').hidden = !r.valeur;
-      montrerPhoto('valeur');
+    reduire(f, DEMO ? 900 : 1600, DEMO ? 0.72 : 0.82).then(function (d) {
+      photoData = d; $('#apercu').src = d; $('#apercu').hidden = false; $('#photo-vide').hidden = true;
       $('#lib-camera').textContent = 'Reprendre';
     }).catch(function () { toast('Impossible de lire cette photo.'); })
       .then(function () { $('#photo-vide').textContent = 'Photo de l’instrument *'; input.value = ''; });
   }
-  $('#choix-rendu').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && photos) montrerPhoto(b.dataset.v); });
   $('#photo-camera').addEventListener('change', photoChoisie);
   $('#photo-galerie').addEventListener('change', photoChoisie);
 
