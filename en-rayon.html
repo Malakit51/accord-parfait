@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>En rayon — L’Accord Parfait, Reims</title>
+<meta name="description" content="Guitares, basses, amplis et claviers neufs et d’occasion à Reims. Réservez en ligne, essayez et payez au magasin.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="img/logo.webp">
+</head>
+<body>
+<div class="demo">Version de démonstration — les formulaires n’envoient rien pour l’instant.</div>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="img/logo.webp" alt="" width="300" height="236"><span><span class="nom">L’ACCORD PARFAIT</span><span class="sous">Reims · depuis 1946</span></span></a>
+    <button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="nav" id="nav" aria-label="Navigation principale"><a href="index.html">Accueil</a><a href="en-rayon.html" aria-current="page">En rayon</a><a href="partitions.html">Partitions</a><a href="services.html">Services</a><a href="infos.html">Infos pratiques</a><a class="btn btn-rouge" href="tel:+33326473368">03 26 47 33 68</a></nav>
+  </div>
+</header>
+<main>
+
+<div class="bandeau"><img src="img/interieur.webp" alt="Le mur de guitares du magasin" width="800" height="530"></div>
+<div class="wrap">
+  <div class="page-head"><h1>En rayon</h1><p>Guitares, basses, amplis, claviers et pédales, neufs et d’occasion. Réservez en ligne, essayez et payez au magasin : l’instrument vous attend 48 h.</p></div>
+  <div class="tabs" id="tabs-etat" role="group" aria-label="Neuf ou occasion"><button type="button" data-v="Tout">Tout</button><button type="button" data-v="Neuf">Neuf</button><button type="button" data-v="Occasion">Occasions</button></div>
+  <div class="search-row">
+    <div class="field" style="max-width:520px"><label for="recherche">Rechercher un modèle ou une marque</label><input id="recherche" type="search" placeholder="Gibson, Eastman, Telecaster…"></div>
+    <button type="button" class="btn btn-noir btn-filtres" aria-expanded="false" aria-controls="filtres">Filtrer et trier</button>
+  </div>
+  <div class="cat-layout">
+    <aside class="card filtres ferme" id="filtres" aria-label="Filtres">
+      <div><span class="k">Type</span><div class="chips" id="chips-type"><button type="button" data-v="Tous">Tous</button><button type="button" data-v="Électrique">Électrique</button><button type="button" data-v="Folk">Folk</button><button type="button" data-v="Basse">Basse</button><button type="button" data-v="Ampli">Ampli</button><button type="button" data-v="Clavier">Clavier</button></div></div>
+      <div><label class="k" for="prix-max">Prix maximum</label><input id="prix-max" type="range" min="100" max="2500" step="100" value="2500"><strong>Jusqu’à <span id="prix-label">2 500 €</span></strong></div>
+      <div><span class="k">Trier</span><div class="chips" id="chips-tri"><button type="button" data-v="Nouveautés">Nouveautés</button><button type="button" data-v="Prix croissant">Prix croissant</button><button type="button" data-v="Prix décroissant">Prix décroissant</button></div></div>
+      <button type="button" class="lien-bouton" id="reset">Effacer les filtres</button>
+    </aside>
+    <section class="resultats" aria-label="Résultats">
+      <p aria-live="polite"><strong id="compte">0</strong> instrument(s) correspondant(s)</p>
+      <div class="card vide" id="vide" hidden>Aucun instrument ne correspond. Élargissez les filtres ou appelez-nous : on a peut-être ce qu’il vous faut en réserve.</div>
+      <div class="grid" id="catalogue"></div>
+    </section>
+  </div>
+  <div class="duo">
+    <div class="card dark" style="padding:32px;display:flex;flex-direction:column;gap:12px"><h2 style="font-size:34px;color:var(--or)">Pédales et effets</h2><p style="color:var(--clair)">Overdrive, fuzz, delay, reverb, multi-effets… Boss, Mooer et d’autres marques à essayer sur place, branchées sur l’ampli de votre choix.</p><p style="color:#B8B0A4;font-size:14px">[Sélection de pédales à ajouter au catalogue]</p></div>
+    <div class="card"><img src="img/cordes.webp" alt="Le présentoir de cordes et d’accessoires" style="width:100%;height:220px;object-fit:cover" loading="lazy"><div style="padding:26px 30px;display:flex;flex-direction:column;gap:10px"><h2 style="font-size:32px;color:var(--rouge)">Cordes et accessoires</h2><p style="color:var(--texte)">Cordes, médiators, câbles, housses, accordeurs… Plusieurs centaines de références en magasin. Une question ? Appelez Mathieu au <a href="tel:+33326473368">03 26 47 33 68</a>.</p></div></div>
+  </div>
+</div>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div><span class="display" style="font-size:26px;color:var(--or)">L’ACCORD PARFAIT</span><br>5 rue Gambetta, 51100 Reims<br><a href="tel:+33326473368">03 26 47 33 68</a></div>
+    <div><strong style="color:#F4EFE6">Horaires</strong><br>Mardi au samedi<br>10h – 12h et 14h – 19h</div>
+    <div class="legal" style="align-self:flex-end"><a href="#">Mentions légales</a><a href="#">Politique de confidentialité</a></div>
+  </div>
+</footer>
+<div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
