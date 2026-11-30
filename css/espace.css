@@ -73,3 +73,4 @@ legend{font-size:14px;font-weight:600;padding:0;margin-bottom:8px}
 body.fige{overflow:hidden}
 
 .toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:50;max-width:480px;margin:0 auto;background:var(--noir);color:#fff;font-weight:600;padding:14px 18px;border-radius:6px;border-left:6px solid var(--or);box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.secours{color:var(--texte);text-align:center;padding:24px 0}

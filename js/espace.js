@@ -72,6 +72,7 @@
     window.scrollTo(0, 0);
   }
   function router() {
+    var sc = $('#secours'); if (sc) sc.hidden = true;
     fermerPanneau();
     if (!code) { montrer('v-connexion'); setTimeout(function () { $('#code').focus(); }, 50); return; }
     var h = location.hash.replace('#', '');

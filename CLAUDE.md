@@ -88,6 +88,7 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 ## Façon de travailler
 
 - Tester en local (`python3 -m http.server`) et sur une largeur de 390 px avant chaque push.
+- **Cache des téléphones** : les liens CSS/JS portent un numéro (`style.css?v=4`). À chaque push qui modifie un fichier CSS ou JS, augmenter ce numéro dans **toutes** les pages (`sed -i -E 's#\?v=[0-9]+"#?v=N"#g' *.html`). Sinon Safari mélange nouvelle page et ancien script, et la page reste blanche (vu le 30/11/2026).
 - Petits commits clairs, en français.
 - Demander à Maxime avant toute décision qui change ce qui est listé dans « Décisions prises » ou qui ajoute un coût.
 - Quand une information manque (tarif, texte), mettre un repère `[À COMPLÉTER : …]` plutôt qu'inventer.
