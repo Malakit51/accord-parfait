@@ -23,7 +23,9 @@
  */
 
 var FEUILLE = 'Catalogue';
-var COLONNES = ['id', 'nom', 'marque', 'type', 'etat', 'prix', 'statut', 'photo', 'description', 'date_ajout'];
+// « photos » : photos supplémentaires facultatives (une adresse par ligne), après la photo principale.
+var COLONNES = ['id', 'nom', 'marque', 'type', 'etat', 'prix', 'statut', 'photo', 'description', 'date_ajout', 'photos'];
+var PHOTOS_MAX = 15;
 var TYPES = ['Électrique', 'Folk', 'Basse', 'Ampli', 'Clavier', 'Pédales'];
 var ETATS = ['Neuf', 'Occasion'];
 var STATUTS = ['disponible', 'réservé', 'vendu'];
@@ -101,7 +103,7 @@ function importerDemo() {
   var t0 = new Date(2026, 10, 28).getTime();
   var lignes = demo.map(function (d, i) {
     var date = Utilities.formatDate(new Date(t0 - i * 2 * 864e5), 'Europe/Paris', 'yyyy-MM-dd');
-    return [d[0], d[1], d[2], d[3], d[4], d[5], d[6], SITE_DEMO + 'img/instruments/' + d[0] + '.jpg', d[7], date];
+    return [d[0], d[1], d[2], d[3], d[4], d[5], d[6], SITE_DEMO + 'img/instruments/' + d[0] + '.jpg', d[7], date, ''];
   });
   var f = feuille_();
   f.getRange(f.getLastRow() + 1, 1, lignes.length, COLONNES.length).setValues(lignes);
@@ -141,6 +143,8 @@ function doPost(e) {
       case 'ajouter':   return json_(ajouter_(d));
       case 'modifier':  return json_(modifier_(d));
       case 'supprimer': return json_(supprimer_(d));
+      case 'ajouterPhoto': return json_(ajouterPhoto_(d));
+      case 'retirerPhoto': return json_(retirerPhoto_(d));
       default:          return json_({ ok: false, erreur: 'Action inconnue' });
     }
   } catch (x) {
@@ -200,12 +204,46 @@ function modifier_(d) {
 function supprimer_(d) {
   var f = feuille_(), n = ligneDe_(d.id);
   if (!n) return { ok: false, erreur: 'Instrument introuvable.' };
-  var url = String(f.getRange(n, COLONNES.indexOf('photo') + 1).getValue());
-  var m = url.match(/[?&]id=([\w-]+)/);
-  if (m) try { DriveApp.getFileById(m[1]).setTrashed(true); } catch (x) {}
+  var urls = [String(f.getRange(n, COLONNES.indexOf('photo') + 1).getValue())]
+    .concat(listePhotos_(f.getRange(n, COLONNES.indexOf('photos') + 1).getValue()));
+  urls.forEach(corbeille_);
   f.deleteRow(n);
   viderCache_();
   return { ok: true };
+}
+
+// Photos supplémentaires (facultatives) : envoyées une par une pour rester rapide sur mobile
+function ajouterPhoto_(d) {
+  var f = feuille_(), n = ligneDe_(d.id);
+  if (!n || !d.photo) return { ok: false, erreur: 'Instrument introuvable.' };
+  var cellule = f.getRange(n, COLONNES.indexOf('photos') + 1);
+  var liste = listePhotos_(cellule.getValue());
+  if (liste.length >= PHOTOS_MAX) return { ok: false, erreur: PHOTOS_MAX + ' photos supplémentaires au maximum.' };
+  var url = enregistrerPhoto_(d.photo, d.id + '-' + (liste.length + 2));
+  liste.push(url);
+  cellule.setValue(liste.join('\n'));
+  viderCache_();
+  return { ok: true, url: url, photos: liste };
+}
+
+function retirerPhoto_(d) {
+  var f = feuille_(), n = ligneDe_(d.id);
+  if (!n) return { ok: false, erreur: 'Instrument introuvable.' };
+  var cellule = f.getRange(n, COLONNES.indexOf('photos') + 1);
+  var liste = listePhotos_(cellule.getValue());
+  var reste = liste.filter(function (u) { return u !== d.url; });
+  if (reste.length === liste.length) return { ok: false, erreur: 'Photo introuvable.' };
+  corbeille_(d.url);
+  cellule.setValue(reste.join('\n'));
+  viderCache_();
+  return { ok: true, photos: reste };
+}
+
+function listePhotos_(v) { return String(v || '').split(/\s*\n\s*/).filter(function (u) { return /^https?:\/\//.test(u); }); }
+
+function corbeille_(url) {
+  var m = String(url || '').match(/[?&]id=([\w-]+)/);
+  if (m) try { DriveApp.getFileById(m[1]).setTrashed(true); } catch (x) {}
 }
 
 // ───────────────────────────── Formulaires du site ─────────────────────────────
@@ -307,6 +345,10 @@ function texte_(v, max) {
 function feuille_() {
   var f = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(FEUILLE);
   if (!f) throw new Error('Onglet « ' + FEUILLE + ' » introuvable : lancer installer().');
+  if (f.getLastColumn() < COLONNES.length) {
+    f.getRange(1, 1, 1, COLONNES.length).setValues([COLONNES]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+    f.setColumnWidth(COLONNES.length, 220);
+  }
   return f;
 }
 
@@ -318,7 +360,7 @@ function lire_() {
     tete.forEach(function (c, i) {
       var x = l[i];
       if (x instanceof Date) x = Utilities.formatDate(x, 'Europe/Paris', 'yyyy-MM-dd');
-      it[c] = c === 'prix' ? Number(x) || 0 : String(x).trim();
+      it[c] = c === 'prix' ? Number(x) || 0 : String(x == null ? '' : x).trim();
     });
     return it;
   });
