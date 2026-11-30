@@ -88,6 +88,16 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 
 - **Démo** : le tableur et le script de démonstration sont montés sur un compte Gmail de Maxime (déjà partagé avec Mathieu sur un autre projet), à transférer au compte du magasin au lancement. Ne jamais écrire cette adresse dans le dépôt.
 
+## Idées pour plus tard (Espace Mathieu)
+
+Proposées le 30/11/2026, appréciées par Maxime, **à trancher avant le déploiement définitif** (avec Mathieu). Rien n’est codé.
+
+1. **Les demandes dans l’Espace** (priorité recommandée) : réservations, commandes de partitions et messages listés dans l’Espace, avec bouton « Appeler » (`tel:`) et case « traité » (déjà présente dans l’onglet « Demandes » du tableur). Mathieu gère tout depuis son téléphone, sans Gmail ni tableur. Demande deux actions protégées dans le script (lister, marquer traité).
+2. **Réservations qui traînent** : afficher « réservé depuis N jours » dans l’onglet Réservés ; option : remise en « disponible » automatique après la durée de réservation, avec e-mail de rappel la veille (déclencheur horaire Apps Script). Nécessite d’enregistrer la date de réservation.
+3. **Dupliquer une annonce** : pour les neufs en plusieurs exemplaires ou modèles proches ; seuls la photo et le prix changent.
+4. **Badge « Nouveau »** automatique sur le site pour les instruments ajoutés depuis moins de 15 jours (calculé à partir de `date_ajout`, ne demande rien à Mathieu).
+5. **Petit bilan** : nombre de ventes et chiffre du mois, à partir des instruments passés en « vendu ». Nécessite une colonne `date_vente`.
+
 ## Façon de travailler
 
 - Tester en local (`python3 -m http.server`) et sur une largeur de 390 px avant chaque push.
