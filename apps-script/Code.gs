@@ -195,6 +195,7 @@ function doPost(e) {
       case 'supprimer': return json_(supprimer_(d));
       case 'ajouterPhoto': return json_(ajouterPhoto_(d));
       case 'retirerPhoto': return json_(retirerPhoto_(d));
+      case 'photoPrincipale': return json_(photoPrincipale_(d));
       default:          return json_({ ok: false, erreur: 'Action inconnue' });
     }
   } catch (x) {
@@ -246,9 +247,30 @@ function modifier_(d) {
     if (k === 'nom' && !champs[k]) return;
     f.getRange(n, COLONNES.indexOf(k) + 1).setValue(champs[k]);
   });
-  if (d.photo) f.getRange(n, COLONNES.indexOf('photo') + 1).setValue(enregistrerPhoto_(d.photo, d.id));
+  var nouvelle = '';
+  if (d.photo) {
+    var cellule = f.getRange(n, COLONNES.indexOf('photo') + 1), ancienne = String(cellule.getValue());
+    nouvelle = enregistrerPhoto_(d.photo, d.id);
+    cellule.setValue(nouvelle);
+    corbeille_(ancienne); // seulement si c’était une photo de Google Drive
+  }
   viderCache_();
-  return { ok: true };
+  return { ok: true, photo: nouvelle };
+}
+
+// Une photo supplémentaire devient la photo principale ; l’ancienne principale prend sa place
+function photoPrincipale_(d) {
+  var f = feuille_(), n = ligneDe_(d.id);
+  if (!n) return { ok: false, erreur: 'Instrument introuvable.' };
+  var cP = f.getRange(n, COLONNES.indexOf('photo') + 1), cPs = f.getRange(n, COLONNES.indexOf('photos') + 1);
+  var liste = listePhotos_(cPs.getValue()), k = liste.indexOf(d.url);
+  if (k < 0) return { ok: false, erreur: 'Photo introuvable.' };
+  var ancienne = String(cP.getValue());
+  if (ancienne) liste[k] = ancienne; else liste.splice(k, 1);
+  cP.setValue(d.url);
+  cPs.setValue(liste.join('\n'));
+  viderCache_();
+  return { ok: true, photo: d.url, photos: liste };
 }
 
 function supprimer_(d) {
