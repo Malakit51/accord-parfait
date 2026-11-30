@@ -198,3 +198,27 @@ section.block{padding:72px 0}
   .svc-row img{height:220px}
   .svc-row .body{padding:24px}
 }
+/* services : tarifs */
+.svc-col{display:flex;flex-direction:column;gap:14px}
+.svc-col>.btn{align-self:flex-start}
+.svc-txt{color:var(--texte)}
+.offert{font-weight:700;color:var(--rouge-fonce);background:#FBE9EA;border-left:4px solid var(--rouge);padding:10px 14px;border-radius:3px}
+.tarifs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 28px}
+.tarifs h3{font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.tarifs ul{list-style:none;margin:0;padding:0}
+.tarifs li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dotted var(--bord);font-size:15px}
+.tarifs li span{color:var(--texte)}
+.tarifs li strong{white-space:nowrap}
+.tarifs-1{max-width:360px}
+.a-confirmer{font-size:13px}
+/* accueil : avis */
+.avis-txt{flex:1 1 420px;display:flex;flex-direction:column;gap:16px;align-items:flex-start;color:var(--texte);font-size:17px}
+/* infos : carte au clic */
+.carte-clic{height:100%;min-height:380px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;color:#F4EFE6;background:linear-gradient(rgba(28,26,25,.72),rgba(28,26,25,.72)),url(../img/devanture.webp) center/cover}
+.carte-clic .display{font-size:34px;color:var(--or)}
+.carte-clic .petit{font-size:13px;color:var(--clair);max-width:300px}
+/* pages légales */
+.texte-legal{max-width:760px;padding-bottom:72px}
+.texte-legal h2{font-size:28px;margin:32px 0 10px}
+.texte-legal p,.texte-legal li{color:var(--texte);margin-bottom:10px}
+.texte-legal ul{padding-left:20px}

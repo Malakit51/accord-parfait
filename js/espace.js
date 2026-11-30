@@ -19,7 +19,7 @@
   };
 
   // ───────────── Accès aux données ─────────────
-  var CLE_DEMO = 'ap-demo-stock';
+  var CLE_DEMO = 'ap-demo-stock-v' + window.STOCK_DEMO_VERSION;
   function stockDemo() {
     var s = ls.get(CLE_DEMO);
     if (!s) { s = JSON.parse(JSON.stringify(window.STOCK_DEMO || [])); ls.set(CLE_DEMO, s); }

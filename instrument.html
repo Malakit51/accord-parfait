@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <link rel="icon" href="img/logo.webp">
+<link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
 <body>
 <div class="demo">Version de démonstration — les formulaires n’envoient rien pour l’instant.</div>
@@ -40,7 +41,7 @@
     <p style="color:var(--texte)">Mathieu vous le garde <span data-config="DUREE_RESERVATION">48 h</span>. Vous l’essayez sur place avant de décider.</p>
     <input type="hidden" name="instrument" id="f-instrument">
     <div class="fields"><div class="field"><label for="nom">Nom *</label><input id="nom" name="nom" type="text" autocomplete="name" required></div><div class="field"><label for="tel">Téléphone *</label><input id="tel" name="tel" type="tel" autocomplete="tel" required></div></div>
-    <label class="rgpd"><input type="checkbox" name="consentement" required> <span>J’accepte que mes coordonnées servent à traiter ma demande (<a href="#">politique de confidentialité</a>).</span></label>
+    <label class="rgpd"><input type="checkbox" name="consentement" required> <span>J’accepte que mes coordonnées servent à traiter ma demande (<a href="confidentialite.html">politique de confidentialité</a>).</span></label>
     <p class="erreur" role="alert" hidden></p>
     <button class="btn btn-rouge" type="submit"><span>Réserver pour <span data-config="DUREE_RESERVATION">48 h</span></span></button>
   </div>
@@ -57,7 +58,7 @@
   <div class="wrap">
     <div><span class="display" style="font-size:26px;color:var(--or)">L’ACCORD PARFAIT</span><br>5 rue Gambetta, 51100 Reims<br><a href="tel:+33326473368">03 26 47 33 68</a></div>
     <div><strong style="color:#F4EFE6">Horaires</strong><br>Mardi au samedi<br>10h – 12h et 14h – 19h</div>
-    <div class="legal" style="align-self:flex-end"><a href="#">Mentions légales</a><a href="#">Politique de confidentialité</a></div>
+    <div class="legal" style="align-self:flex-end"><a href="mentions-legales.html">Mentions légales</a><a href="confidentialite.html">Politique de confidentialité</a></div>
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>

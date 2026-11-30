@@ -21,6 +21,12 @@
     burger.setAttribute('aria-expanded', o ? 'true' : 'false');
   });
 
+  // ---------- Carte Google Maps : chargée seulement au clic (pas de cookie Google sans action) ----------
+  var bc = $('#afficher-carte');
+  if (bc) bc.addEventListener('click', function () {
+    $('#carte').innerHTML = '<iframe title="Plan d’accès : 5 rue Gambetta, Reims" src="https://www.google.com/maps?q=5+rue+Gambetta+51100+Reims&output=embed" referrerpolicy="no-referrer-when-downgrade"></iframe>';
+  });
+
   // ---------- Formulaires (démonstration : rien n’est envoyé) ----------
   $$('form.form').forEach(function (f) {
     f.addEventListener('submit', function (e) {
@@ -55,7 +61,7 @@
   }
   function chargerCatalogue(rendre) {
     // Mode démo : on reprend les changements faits dans l’Espace Mathieu de ce navigateur
-    if (!CFG.API_URL) { rendre(normaliser(store.get('ap-demo-stock') || window.STOCK_DEMO), 'demo'); return; }
+    if (!CFG.API_URL) { rendre(normaliser(store.get('ap-demo-stock-v' + window.STOCK_DEMO_VERSION) || window.STOCK_DEMO), 'demo'); return; }
     var cache = store.get(CLE_CACHE);
     if (cache && cache.items) rendre(normaliser(cache.items), 'cache');
     var ctrl = window.AbortController ? new AbortController() : null;

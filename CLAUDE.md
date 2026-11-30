@@ -57,6 +57,7 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 - Bandeau « Version de démonstration » + `noindex` + `robots.txt` bloquant : **à retirer seulement au lancement**.
 - Hébergé sur GitHub Pages (dépôt public `Malakit51/accord-parfait`). **Ne jamais committer de secret** (clés, identifiants, adresses e-mail privées).
 - Maquette de référence (canevas Claude) : https://claude.ai/artifact/W3fEb8i7p7HMWW7jTz5VHX
+- Ancien site : http://www.accord-parfait.fr (Joomla, HTTPS cassé : le lire dans un navigateur en http). Source des tarifs lutherie/studio, des conditions de dépôt-vente, des mentions légales de la SARL (RCS Reims 494 394 901) et des accessoires livrés avec les instruments. Tout ce qui en vient est marqué « À CONFIRMER » sur le site.
 
 ## Architecture cible
 
@@ -72,12 +73,12 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 
 ## Feuille de route
 
-1. [ ] Validation de la démo par Mathieu, et collecte des infos manquantes : tarifs de lutherie, studio (encore proposé ? tarif ?), moyens de paiement, durée de réservation, 2 avis Google à citer, date de reprise officielle.
+1. [ ] Validation de la démo par Mathieu. À lui faire confirmer : tarifs de lutherie et du studio repris de l'ancien site (studio encore proposé ?), « réglages et entretien offerts » sur les guitares achetées, moyens de paiement, durée de réservation, 2 avis Google à citer (sinon le bouton « Lire les avis » suffit), date de reprise officielle et société qui éditera le site (mentions légales), adresse e-mail du magasin, durée de conservation des données (12 mois proposés).
 2. [ ] Accès : identifiants Ikoula + titulaire du domaine (doit être Mathieu ou le magasin) ; adresse du compte Google du magasin.
 3. [~] Tableur + Espace Mathieu + Apps Script : code prêt, reste à déployer (voir `apps-script/INSTALLATION.md`) et à renseigner `API_URL`.
 4. [ ] Formulaires réels via `doPost` (réservation, partition, contact) + e-mails.
 5. [ ] Séance photo au magasin + saisie du stock initial (100 à 200 instruments) avec Mathieu.
-6. [ ] Pages légales (mentions légales, confidentialité), bandeau cookies si la carte Google Maps l'exige.
+6. [~] Pages légales rédigées (`mentions-legales.html`, `confidentialite.html`), repères « À CONFIRMER » à lever. Pas de bandeau cookies : la carte Google Maps ne se charge qu'au clic.
 7. [ ] SEO local : titres et descriptions par page, données structurées `MusicStore` (adresse, horaires, téléphone), cohérence nom/adresse/téléphone avec la fiche Google, Google Search Console.
 8. [ ] Lancement : retirer le bandeau démo, `noindex` et `robots.txt` bloquant ; DNS Ikoula ; HTTPS ; lien du site sur la fiche Google.
 9. [ ] Fiche mémo pour Mathieu (ajouter un instrument, le marquer vendu, traiter une réservation, répondre à un avis) + séance de prise en main.
