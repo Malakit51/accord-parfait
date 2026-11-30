@@ -33,7 +33,8 @@ var SITE_DEMO = 'https://malakit51.github.io/accord-parfait/';
 var ESSAIS_MAX = 8;          // codes faux tolérés…
 var BLOCAGE_SECONDES = 900;  // …avant 15 minutes de blocage
 var DEMANDES = 'Demandes';
-var COLONNES_DEMANDES = ['date', 'type', 'instrument', 'nom', 'contact', 'message', 'traitée'];
+// « id_instrument » : ajouté ensuite (réservations), pour remettre l’instrument en vente depuis l’Espace
+var COLONNES_DEMANDES = ['date', 'type', 'instrument', 'nom', 'contact', 'message', 'traitée', 'id_instrument'];
 var DEMANDES_MAX_HEURE = 30;  // au-delà, on suppose un robot
 
 // ───────────────────────────── Installation ─────────────────────────────
@@ -196,6 +197,8 @@ function doPost(e) {
       case 'ajouterPhoto': return json_(ajouterPhoto_(d));
       case 'retirerPhoto': return json_(retirerPhoto_(d));
       case 'photoPrincipale': return json_(photoPrincipale_(d));
+      case 'demandes': return json_(listeDemandes_());
+      case 'traiter': return json_(traiter_(d));
       default:          return json_({ ok: false, erreur: 'Action inconnue' });
     }
   } catch (x) {
@@ -336,7 +339,7 @@ function demande_(d) {
   var verrou = LockService.getScriptLock();
   try {
     verrou.waitLock(20000);
-    var ligne, sujet, corps, repondreA = '';
+    var ligne, sujet, corps, repondreA = '', idInstrument = '';
     if (d.action === 'reserver') {
       if (!tel) return { ok: false, erreur: 'Indiquez votre téléphone.' };
       var n0 = ligneDe_(String(c.id || ''));
@@ -347,6 +350,7 @@ function demande_(d) {
       f.getRange(n0, COLONNES.indexOf('statut') + 1).setValue('réservé');
       viderCache_();
       ligne = ['réservation', it.nom + ' (' + it.prix + ' €)', nom, tel, ''];
+      idInstrument = it.id;
       sujet = 'Réservation : ' + it.nom + ' — ' + nom;
       corps = 'Nouvelle réservation depuis le site.\n\n' +
         'Instrument : ' + it.nom + ' — ' + it.prix + ' €\n' +
@@ -372,7 +376,7 @@ function demande_(d) {
         (repondreA ? '\n\n(Répondre à cet e-mail écrit directement au client.)' : '');
     }
     var fd = feuilleDemandes_();
-    fd.appendRow([Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm')].concat(ligne).concat([false]));
+    fd.appendRow([Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm')].concat(ligne).concat([false, idInstrument]));
     fd.getRange(fd.getLastRow(), 7).insertCheckboxes();
     cache.put('demandes-heure', String(n + 1), 3600);
     var mail = { to: destinataire_(), subject: '[Site] ' + sujet, body: corps, name: 'Site L’Accord Parfait' };
@@ -384,9 +388,39 @@ function demande_(d) {
   }
 }
 
+// Espace Mathieu : les 150 dernières demandes, les plus récentes d’abord
+function listeDemandes_() {
+  var f = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DEMANDES);
+  if (!f || f.getLastRow() < 2) return { ok: true, items: [] };
+  var n = f.getLastRow() - 1, debut = Math.max(2, f.getLastRow() - 149);
+  var v = f.getRange(debut, 1, f.getLastRow() - debut + 1, COLONNES_DEMANDES.length).getValues();
+  var items = v.map(function (l, i) {
+    var it = { ligne: debut + i };
+    COLONNES_DEMANDES.forEach(function (c, k) {
+      var x = l[k];
+      it[c === 'traitée' ? 'traitee' : c] = c === 'traitée' ? x === true : (x instanceof Date ? Utilities.formatDate(x, 'Europe/Paris', 'dd/MM/yyyy HH:mm') : String(x == null ? '' : x));
+    });
+    return it;
+  }).filter(function (it) { return it.date || it.nom; }).reverse();
+  return { ok: true, items: items };
+}
+
+// Coche ou décoche « traitée » ; la date sert de contrôle (la ligne n’a pas bougé entre-temps)
+function traiter_(d) {
+  var f = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DEMANDES), n = Number(d.ligne);
+  if (!f || !(n >= 2) || n > f.getLastRow()) return { ok: false, erreur: 'Demande introuvable.' };
+  var date = f.getRange(n, 1).getValue();
+  if (date instanceof Date) date = Utilities.formatDate(date, 'Europe/Paris', 'dd/MM/yyyy HH:mm');
+  if (String(date) !== String(d.date)) return { ok: false, erreur: 'La liste a changé : rechargez-la.' };
+  var c = f.getRange(n, COLONNES_DEMANDES.indexOf('traitée') + 1);
+  c.insertCheckboxes(); c.setValue(!!d.traitee);
+  return { ok: true };
+}
+
 function feuilleDemandes_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var f = ss.getSheetByName(DEMANDES);
+  if (f && f.getLastColumn() < COLONNES_DEMANDES.length) f.getRange(1, 1, 1, COLONNES_DEMANDES.length).setValues([COLONNES_DEMANDES]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
   if (!f) {
     f = ss.insertSheet(DEMANDES);
     f.getRange(1, 1, 1, COLONNES_DEMANDES.length).setValues([COLONNES_DEMANDES]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
