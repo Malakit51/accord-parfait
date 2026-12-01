@@ -24,9 +24,17 @@
 
 var FEUILLE = 'Catalogue';
 // « photos » : photos supplémentaires facultatives (une adresse par ligne), après la photo principale.
-var COLONNES = ['id', 'nom', 'marque', 'type', 'etat', 'prix', 'statut', 'photo', 'description', 'date_ajout', 'photos'];
+// « categorie » (une des 7) et « sous_type » (facultatif) remplacent l’ancienne colonne « type » (conversion automatique : migrer_).
+// « date_vendu » : remplie quand un instrument passe en « vendu » ; le site le montre encore 30 jours.
+var COLONNES = ['id', 'nom', 'marque', 'categorie', 'etat', 'prix', 'statut', 'photo', 'description', 'date_ajout', 'photos', 'sous_type', 'date_vendu'];
 var PHOTOS_MAX = 15;
-var TYPES = ['Électrique', 'Folk', 'Basse', 'Ampli', 'Clavier', 'Pédales'];
+var CATEGORIES = ['Guitares électriques', 'Guitares acoustiques', 'Basses', 'Amplis', 'Claviers', 'Pédales et effets', 'Autres instruments'];
+var SOUS_TYPES = { 'Guitares acoustiques': ['Folk', 'Électro-acoustique', 'Classique'], 'Amplis': ['Guitare', 'Basse'] };
+// Anciens types → catégorie (+ sous-type). Sert aussi pour un téléphone qui aurait encore l’ancien Espace en mémoire.
+var ANCIENS_TYPES = { 'Électrique': ['Guitares électriques', ''], 'Folk': ['Guitares acoustiques', 'Folk'], 'Basse': ['Basses', ''],
+  'Ampli': ['Amplis', 'Guitare'], 'Clavier': ['Claviers', ''], 'Pédales': ['Pédales et effets', ''] };
+var JOURS_VENDU = 30;
+var MARQUES = 'Marques sur commande';
 var ETATS = ['Neuf', 'Occasion'];
 var STATUTS = ['disponible', 'réservé', 'vendu'];
 var SITE_DEMO = 'https://malakit51.github.io/accord-parfait/';
@@ -48,7 +56,8 @@ function installer() {
   f.getRange('J:J').setNumberFormat('@');
   f.getRange('F:F').setNumberFormat('#,##0 "€"');
   var liste = function (valeurs) { return SpreadsheetApp.newDataValidation().requireValueInList(valeurs, true).setAllowInvalid(false).build(); };
-  f.getRange(2, 4, 999, 1).setDataValidation(liste(TYPES));
+  f.getRange(2, 4, 999, 1).setDataValidation(liste(CATEGORIES));
+  f.getRange(2, 12, 999, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Folk', 'Électro-acoustique', 'Classique', 'Guitare', 'Basse'], true).setAllowInvalid(true).build());
   f.getRange(2, 5, 999, 1).setDataValidation(liste(ETATS));
   f.getRange(2, 7, 999, 1).setDataValidation(liste(STATUTS));
   f.setColumnWidth(2, 260); f.setColumnWidth(8, 220); f.setColumnWidth(9, 300);
@@ -59,6 +68,7 @@ function installer() {
     dossier.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
     props.setProperty('DOSSIER_PHOTOS', dossier.getId());
   }
+  feuilleMarques_();
   if (!props.getProperty('CODE')) nouveauCode();
   else Logger.log('Installation terminée. Le code de l’Espace Mathieu reste inchangé (lancer nouveauCode() pour en créer un autre).');
 }
@@ -105,8 +115,11 @@ function importerDemo() {
   var lignes = demo.map(function (d, i) {
     var date = Utilities.formatDate(new Date(t0 - i * 2 * 864e5), 'Europe/Paris', 'yyyy-MM-dd');
     var ph = PHOTOS_DEMO[d[0]] || [];
-    return [d[0], d[1], d[2], d[3], d[4], d[5], d[6], ph.length ? SITE_DEMO + ph[0] : '', d[7], date,
-      ph.slice(1).map(function (p) { return SITE_DEMO + p; }).join('\n')];
+    var cat = ANCIENS_TYPES[d[3]] || [d[3], ''];
+    var it = { id: d[0], nom: d[1], marque: d[2], categorie: cat[0], sous_type: cat[1], etat: d[4], prix: d[5], statut: d[6],
+      photo: ph.length ? SITE_DEMO + ph[0] : '', description: d[7], date_ajout: date, date_vendu: '',
+      photos: ph.slice(1).map(function (p) { return SITE_DEMO + p; }).join('\n') };
+    return COLONNES.map(function (c) { return it[c] == null ? '' : it[c]; });
   });
   var f = feuille_();
   f.getRange(f.getLastRow() + 1, 1, lignes.length, COLONNES.length).setValues(lignes);
@@ -170,8 +183,11 @@ function doGet(e) {
   var cache = CacheService.getScriptCache();
   var enCache = cache.get('catalogue');
   if (enCache) return ContentService.createTextOutput(enCache).setMimeType(ContentService.MimeType.JSON);
-  var items = lire_().filter(function (it) { return it.statut === 'disponible' || it.statut === 'réservé'; });
-  var sortie = JSON.stringify({ ok: true, items: items });
+  var limite = Utilities.formatDate(new Date(Date.now() - JOURS_VENDU * 864e5), 'Europe/Paris', 'yyyy-MM-dd');
+  var items = lire_().filter(function (it) {
+    return it.statut === 'disponible' || it.statut === 'réservé' || (it.statut === 'vendu' && it.date_vendu && it.date_vendu >= limite);
+  });
+  var sortie = JSON.stringify({ ok: true, items: items, marques: lireMarques_() });
   if (sortie.length < 90000) cache.put('catalogue', sortie, 60);
   return ContentService.createTextOutput(sortie).setMimeType(ContentService.MimeType.JSON);
 }
@@ -181,7 +197,7 @@ function doGet(e) {
 function doPost(e) {
   var d;
   try { d = JSON.parse(e.postData.contents); } catch (x) { return json_({ ok: false, erreur: 'Requête illisible' }); }
-  if (d.action === 'reserver' || d.action === 'partition' || d.action === 'contact') return json_(demande_(d));
+  if (d.action === 'reserver' || d.action === 'partition' || d.action === 'contact' || d.action === 'commande') return json_(demande_(d));
   var verif = verifierCode_(d.code);
   if (verif) return json_({ ok: false, erreur: verif, code: 'refuse' });
 
@@ -224,7 +240,7 @@ function verifierCode_(code) {
 function ajouter_(d) {
   var it = nettoyer_(d.item || {});
   if (!it.nom) return { ok: false, erreur: 'Il manque le nom.' };
-  if (TYPES.indexOf(it.type) === -1) return { ok: false, erreur: 'Type inconnu.' };
+  if (CATEGORIES.indexOf(it.categorie) === -1) return { ok: false, erreur: 'Choisissez une catégorie.' };
   if (ETATS.indexOf(it.etat) === -1) return { ok: false, erreur: 'Choisissez Neuf ou Occasion.' };
   if (!(it.prix > 0)) return { ok: false, erreur: 'Prix invalide.' };
   it.id = identifiant_(it.nom);
@@ -240,11 +256,14 @@ function modifier_(d) {
   var f = feuille_(), n = ligneDe_(d.id);
   if (!n) return { ok: false, erreur: 'Instrument introuvable.' };
   var champs = nettoyer_(d.champs || {});
-  var permis = ['nom', 'marque', 'type', 'etat', 'prix', 'statut', 'description'];
+  var permis = ['nom', 'marque', 'categorie', 'sous_type', 'etat', 'prix', 'statut', 'description'];
+  if (champs.statut && STATUTS.indexOf(champs.statut) !== -1)
+    champs.date_vendu = champs.statut === 'vendu' ? Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd') : '';
+  if (champs.date_vendu != null) permis.push('date_vendu');
   Object.keys(champs).forEach(function (k) {
     if (permis.indexOf(k) === -1) return;
     if (k === 'statut' && STATUTS.indexOf(champs[k]) === -1) return;
-    if (k === 'type' && TYPES.indexOf(champs[k]) === -1) return;
+    if (k === 'categorie' && CATEGORIES.indexOf(champs[k]) === -1) return;
     if (k === 'etat' && ETATS.indexOf(champs[k]) === -1) return;
     if (k === 'prix' && !(champs[k] > 0)) return;
     if (k === 'nom' && !champs[k]) return;
@@ -358,6 +377,18 @@ function demande_(d) {
         'L’instrument est passé en « réservé » sur le site.\n' +
         'Rappelez le client pour confirmer. S’il ne vient pas, remettez l’instrument en « disponible » dans l’Espace Mathieu.\n\n' +
         'Fiche : ' + SITE_DEMO + 'instrument.html?id=' + encodeURIComponent(it.id);
+    } else if (d.action === 'commande') {
+      var modele = t('modele', 200), budget = t('budget', 60), rayon = t('categorie', 60), precisions = t('message', 1000);
+      if (!modele || !contact) return { ok: false, erreur: 'Indiquez le modèle recherché et un moyen de vous joindre.' };
+      if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact)) repondreA = contact;
+      ligne = ['commande', modele + (budget ? ' (budget : ' + budget + ')' : ''), nom, contact,
+        [rayon ? 'Rayon : ' + rayon : '', precisions].filter(String).join('\n')];
+      sujet = 'Demande de commande : ' + modele + ' — ' + nom;
+      corps = 'Nouvelle demande de commande depuis le site.\n\n' +
+        'Modèle recherché : ' + modele + '\nBudget : ' + (budget || '—') + '\nRayon : ' + (rayon || '—') + '\n' +
+        (precisions ? 'Précisions : ' + precisions + '\n' : '') +
+        'Client : ' + nom + '\nContact : ' + contact + '\n\nRappelez le client avec un prix et un délai.' +
+        (repondreA ? '\n\n(Répondre à cet e-mail écrit directement au client.)' : '');
     } else if (d.action === 'partition') {
       var titre = t('titre', 200), instr = t('instrument', 80);
       if (!titre || !tel) return { ok: false, erreur: 'Indiquez la partition et votre téléphone.' };
@@ -451,11 +482,55 @@ function texte_(v, max) {
 function feuille_() {
   var f = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(FEUILLE);
   if (!f) throw new Error('Onglet « ' + FEUILLE + ' » introuvable : lancer installer().');
+  if (String(f.getRange(1, 4).getValue()) === 'type') migrer_(f);
   if (f.getLastColumn() < COLONNES.length) {
     f.getRange(1, 1, 1, COLONNES.length).setValues([COLONNES]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
     f.setColumnWidth(COLONNES.length, 220);
   }
   return f;
+}
+
+// Une seule fois, automatiquement : « type » devient « categorie » (+ « sous_type »), et la colonne « date_vendu » apparaît.
+// Rien n’est demandé à Mathieu. Les instruments déjà vendus reçoivent la date du jour (ils restent visibles 30 jours).
+function migrer_(f) {
+  var n = f.getLastRow();
+  f.getRange(1, 1, 1, COLONNES.length).setValues([COLONNES]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+  if (n >= 2) {
+    var cCat = 4, cSous = COLONNES.indexOf('sous_type') + 1, cVendu = COLONNES.indexOf('date_vendu') + 1, cStatut = COLONNES.indexOf('statut') + 1;
+    var types = f.getRange(2, cCat, n - 1, 1).getValues(), statuts = f.getRange(2, cStatut, n - 1, 1).getValues();
+    var aujourdhui = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');
+    f.getRange(2, cCat, n - 1, 1).clearDataValidations();
+    f.getRange(2, cCat, n - 1, 1).setValues(types.map(function (l) { return [(ANCIENS_TYPES[l[0]] || [l[0]])[0]]; }));
+    f.getRange(2, cSous, n - 1, 1).setValues(types.map(function (l) { return [(ANCIENS_TYPES[l[0]] || ['', ''])[1]]; }));
+    f.getRange(2, cVendu, n - 1, 1).setNumberFormat('@').setValues(statuts.map(function (l) { return [l[0] === 'vendu' ? aujourdhui : '']; }));
+  }
+  var liste = SpreadsheetApp.newDataValidation().requireValueInList(CATEGORIES, true).setAllowInvalid(false).build();
+  f.getRange(2, 4, 999, 1).setDataValidation(liste);
+  f.getRange(2, COLONNES.indexOf('sous_type') + 1, 999, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Folk', 'Électro-acoustique', 'Classique', 'Guitare', 'Basse'], true).setAllowInvalid(true).build());
+  f.getRange(1, COLONNES.indexOf('date_vendu') + 1, 1000, 1).setNumberFormat('@');
+  feuilleMarques_();
+  viderCache_();
+}
+
+// Onglet « Marques sur commande » : une ligne par catégorie, les marques séparées par des virgules.
+// Vide = le site propose les marques déjà vues en rayon dans cette catégorie.
+function feuilleMarques_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), f = ss.getSheetByName(MARQUES);
+  if (f) return f;
+  f = ss.insertSheet(MARQUES);
+  f.getRange(1, 1, 1, 2).setValues([['categorie', 'marques']]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+  f.getRange(2, 1, CATEGORIES.length, 1).setValues(CATEGORIES.map(function (c) { return [c]; }));
+  f.setColumnWidth(1, 200); f.setColumnWidth(2, 520); f.setFrozenRows(1);
+  return f;
+}
+function lireMarques_() {
+  var f = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(MARQUES), r = {};
+  if (!f || f.getLastRow() < 2) return r;
+  f.getRange(2, 1, f.getLastRow() - 1, 2).getValues().forEach(function (l) {
+    var m = String(l[1] || '').split(/\s*[,;\n]\s*/).filter(String);
+    if (l[0] && m.length) r[String(l[0]).trim()] = m;
+  });
+  return r;
 }
 
 function lire_() {
@@ -481,7 +556,9 @@ function ligneDe_(id) {
 
 function nettoyer_(o) {
   var r = {};
-  ['nom', 'marque', 'type', 'etat', 'statut', 'description'].forEach(function (k) {
+  if (o.type && !o.categorie && ANCIENS_TYPES[o.type]) { o.categorie = ANCIENS_TYPES[o.type][0]; if (o.sous_type == null) o.sous_type = ANCIENS_TYPES[o.type][1]; }
+  if (o.categorie && o.sous_type && (SOUS_TYPES[o.categorie] || []).indexOf(o.sous_type) === -1) o.sous_type = '';
+  ['nom', 'marque', 'categorie', 'sous_type', 'etat', 'statut', 'description'].forEach(function (k) {
     if (o[k] != null) r[k] = String(o[k]).replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, k === 'description' ? 1500 : 120);
   });
   // Une cellule qui commence par = + - @ serait lue comme une formule : l’apostrophe force du texte (invisible dans le tableur)

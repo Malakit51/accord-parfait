@@ -4,7 +4,9 @@
   'use strict';
   var CFG = window.CONFIG || {};
   var DEMO = !CFG.API_URL;
-  var TYPES = ['Électrique', 'Folk', 'Basse', 'Ampli', 'Clavier', 'Pédales'];
+  var RAYONS = window.RAYONS || [];
+  var rayon = function (nom) { return RAYONS.filter(function (r) { return r.nom === nom; })[0] || null; };
+  var court = function (it) { var r = rayon(it.categorie); return it.sous_type || (r ? r.court : it.categorie || ''); };
   var ETATS = ['Neuf', 'Occasion'];
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -44,7 +46,7 @@
         }
         for (i = 0; i < s.length; i++) if (s[i].id === d.id) break;
         if (i === s.length) return ok({ ok: false, erreur: 'Instrument introuvable.' });
-        if (action === 'modifier') { Object.keys(d.champs || {}).forEach(function (k) { s[i][k] = d.champs[k]; }); if (d.photo) s[i].photo = d.photo; ls.set(CLE_DEMO, s); return ok({ ok: true, photo: s[i].photo }); }
+        if (action === 'modifier') { if (d.champs && d.champs.statut) d.champs.date_vendu = d.champs.statut === 'vendu' ? new Date().toISOString().slice(0, 10) : ''; Object.keys(d.champs || {}).forEach(function (k) { s[i][k] = d.champs[k]; }); if (d.photo) s[i].photo = d.photo; ls.set(CLE_DEMO, s); return ok({ ok: true, photo: s[i].photo }); }
         if (action === 'photoPrincipale') { var l2 = photosDe(s[i]), k2 = l2.indexOf(d.url); if (k2 < 0) return ok({ ok: false, erreur: 'Photo introuvable.' }); l2[k2] = s[i].photo; s[i].photo = d.url; s[i].photos = l2.join('\n'); ls.set(CLE_DEMO, s); return ok({ ok: true, photo: d.url, photos: l2 }); }
         if (action === 'supprimer') { s.splice(i, 1); ls.set(CLE_DEMO, s); return ok({ ok: true }); }
         if (action === 'ajouterPhoto') { var l = photosDe(s[i]).concat([d.photo]); s[i].photos = l.join('\n'); if (!ls.set(CLE_DEMO, s)) return ok({ ok: false, erreur: 'Mémoire du téléphone pleine (mode démo).' }); return ok({ ok: true, url: d.photo, photos: l }); }
@@ -161,7 +163,7 @@
     api('stock').then(function (r) {
       $('#chargement').hidden = true;
       if (!r.ok) { if (code) toast(r.erreur); return; }
-      STOCK = r.items; charge = true; chargerDemandes(true);
+      STOCK = r.items.map(window.categoriser); charge = true; chargerDemandes(true);
       if (suite) suite(); else afficherListe();
     });
   }
@@ -170,9 +172,9 @@
     var q = sansAccents($('#cherche').value).trim(), etat = $('#f-etat').value, tri = $('#f-tri').value;
     function filtre(it, sauf) {
       return (sauf === 'statut' || it.statut === onglet) &&
-        (sauf === 'type' || !filtreType || it.type === filtreType) &&
+        (sauf === 'type' || !filtreType || it.categorie === filtreType) &&
         (!etat || it.etat === etat) &&
-        (!q || sansAccents(it.nom + ' ' + it.marque + ' ' + it.type).indexOf(q) !== -1);
+        (!q || sansAccents(it.nom + ' ' + it.marque + ' ' + it.categorie + ' ' + it.sous_type).indexOf(q) !== -1);
     }
     // Onglets de statut, avec le nombre d’instruments selon les autres filtres
     $$('#onglets button').forEach(function (b) {
@@ -180,10 +182,11 @@
       $('.n', b).textContent = STOCK.filter(function (it) { return filtre(it, 'statut') && it.statut === b.dataset.v; }).length;
     });
     // Rayons : seulement ceux qui ont des instruments
-    var types = TYPES.filter(function (t) { return STOCK.some(function (it) { return it.type === t; }); });
-    $('#f-types').innerHTML = [''].concat(types).map(function (t) {
-      var n = STOCK.filter(function (it) { return filtre(it, 'type') && (!t || it.type === t); }).length;
-      return '<button type="button" data-v="' + esc(t) + '" aria-pressed="' + (filtreType === t) + '">' + (t ? esc(t) : 'Tous') + ' <span class="n">' + n + '</span></button>';
+    var types = RAYONS.filter(function (r) { return STOCK.some(function (it) { return it.categorie === r.nom; }); });
+    $('#f-types').innerHTML = [null].concat(types).map(function (r) {
+      var t = r ? r.nom : '';
+      var n = STOCK.filter(function (it) { return filtre(it, 'type') && (!t || it.categorie === t); }).length;
+      return '<button type="button" data-v="' + esc(t) + '" aria-pressed="' + (filtreType === t) + '">' + (r ? esc(r.court) : 'Tous') + ' <span class="n">' + n + '</span></button>';
     }).join('');
     var l = STOCK.filter(function (it) { return filtre(it); });
     l.sort(tri === 'asc' ? function (a, b) { return a.prix - b.prix; } :
@@ -194,7 +197,7 @@
     $('#liste').innerHTML = l.map(function (it) {
       return '<li><button type="button" class="ligne" data-id="' + esc(it.id) + '">' +
         '<span class="mini' + (it.photo ? '' : ' sans-photo') + '">' + (it.photo ? '<img src="' + esc(String(it.photo).replace(/(\/1)\.jpg$/, '$1-640.jpg').replace(/([?&]sz=)w\d+/, '$1w320')) + '" alt="" loading="lazy">' : '') + '</span>' +
-        '<span class="txt"><strong>' + esc(it.nom) + '</strong><span>' + euros(it.prix) + ' · ' + esc(it.type) + ' · ' + esc(it.etat) +
+        '<span class="txt"><strong>' + esc(it.nom) + '</strong><span>' + euros(it.prix) + ' · ' + esc(court(it)) + ' · ' + esc(it.etat) +
         (photosDe(it).length ? ' · ' + (photosDe(it).length + 1) + ' photos' : '') + '</span></span>' +
         '<span class="pastille s-' + sansAccents(it.statut) + '">' + esc(it.statut) + '</span></button></li>';
     }).join('');
@@ -209,7 +212,7 @@
 
   // ───────────── Demandes des clients ─────────────
   var DEMANDES = [], ongletDemandes = 'a-traiter';
-  var NOMS_TYPES = { 'réservation': 'Réservation', 'partition': 'Partition', 'message': 'Message' };
+  var NOMS_TYPES = { 'réservation': 'Réservation', 'commande': 'Commande', 'partition': 'Partition', 'message': 'Message' };
   function chargerDemandes(silencieux) {
     if (!silencieux) { $('#chargement-demandes').hidden = false; }
     api('demandes').then(function (r) {
@@ -273,14 +276,14 @@
   var AIDES = {
     'disponible': 'Visible sur le site, les clients peuvent le réserver.',
     'réservé': 'Visible sur le site avec la mention « Réservé ». Repassez-le en « Disponible » si le client ne vient pas.',
-    'vendu': 'Retiré du site. Il reste dans l’onglet « Vendus », d’où on peut le remettre en rayon.'
+    'vendu': 'Affiché encore 30 jours sur le site avec la mention « Vendu » (un client peut demander le même), puis retiré tout seul. Il reste dans l’onglet « Vendus ».'
   };
   function trouver(id) { return STOCK.filter(function (x) { return x.id === id; })[0]; }
   function ouvrirPanneau(id) {
     courant = trouver(id); if (!courant) return;
     var img = $('#p-img'); img.hidden = !courant.photo; if (courant.photo) img.src = courant.photo;
     $('#p-nom').textContent = courant.nom;
-    $('#p-infos').textContent = courant.type + ' · ' + courant.etat + ' · ajouté le ' + courant.date_ajout.split('-').reverse().join('/');
+    $('#p-infos').textContent = courant.categorie + (courant.sous_type ? ' (' + courant.sous_type + ')' : '') + ' · ' + courant.etat + ' · ajouté le ' + courant.date_ajout.split('-').reverse().join('/');
     $('#p-prix-champ').value = courant.prix;
     $('#p-voir').href = 'instrument.html?id=' + encodeURIComponent(courant.id);
     $('#p-modifier').href = '#modifier/' + encodeURIComponent(courant.id);
@@ -308,7 +311,7 @@
     it.statut = apres; majStatut(); afficherListe();
     api('modifier', { id: it.id, champs: { statut: apres } }).then(function (r) {
       if (!r.ok) { it.statut = avant; if (courant === it) majStatut(); afficherListe(); toast(r.erreur); return; }
-      toast(apres === 'vendu' ? 'Vendu : retiré du site.' : apres === 'réservé' ? 'Marqué réservé.' : 'De nouveau disponible.');
+      toast(apres === 'vendu' ? 'Vendu : affiché « Vendu » 30 jours, puis retiré.' : apres === 'réservé' ? 'Marqué réservé.' : 'De nouveau disponible.');
     });
   });
   $('#f-prix').addEventListener('submit', function (e) {
@@ -338,7 +341,23 @@
       return '<label><input type="radio" name="' + nom + '" value="' + esc(v) + '"><span>' + esc(v) + '</span></label>';
     }).join('');
   }
-  choix('#choix-type', TYPES, 'type');
+  $('#choix-type').innerHTML = RAYONS.map(function (r) {
+    return '<label><input type="radio" name="categorie" value="' + esc(r.nom) + '"><span>' + esc(r.court) + '</span></label>';
+  }).join('');
+  // Sous-type : seulement pour les rayons qui en ont (acoustiques, amplis). Facultatif : un second appui le retire.
+  function majSous(valeur) {
+    var cat = ($('#f-ajout input[name=categorie]:checked') || {}).value, r = rayon(cat), opts = r && r.sous ? r.sous : [];
+    $('#f-sous').hidden = !opts.length;
+    $('#lib-sous').textContent = r && r.sousNom ? r.sousNom : 'Type';
+    $('#choix-sous').className = 'choix' + (opts.length === 2 ? ' choix-2' : '');
+    $('#choix-sous').innerHTML = opts.map(function (o) {
+      return '<label><input type="radio" name="sous_type" value="' + esc(o) + '"' + (o === valeur ? ' checked' : '') + '><span>' + esc(o) + '</span></label>';
+    }).join('');
+  }
+  $('#choix-type').addEventListener('change', function () { majSous(''); });
+  var sousAvant = null;
+  $('#choix-sous').addEventListener('pointerdown', function (e) { var i = e.target.closest('label') && $('input', e.target.closest('label')); sousAvant = i && i.checked ? i : null; });
+  $('#choix-sous').addEventListener('click', function (e) { var i = e.target.closest('input'); if (i && i === sousAvant) { i.checked = false; sousAvant = null; } });
   choix('#choix-etat', ETATS, 'etat');
   function marques() {
     var marques = {};
@@ -361,7 +380,8 @@
     $('#lib-modele').textContent = 'Nom de l’annonce *';
     $('#btn-ajout').textContent = 'Enregistrer les modifications';
     $('#a-photos-aide').textContent = '★ : en faire la photo principale. × : retirer. Les changements de photos sont enregistrés tout de suite.';
-    var t = $('#f-ajout input[name=type][value="' + it.type + '"]'); if (t) t.checked = true;
+    $$('#f-ajout input[name=categorie]').forEach(function (x) { x.checked = x.value === it.categorie; });
+    majSous(it.sous_type || '');
     var e = $('#f-ajout input[name=etat][value="' + it.etat + '"]'); if (e) e.checked = true;
     $('#marque').value = it.marque || ''; $('#modele').value = it.nom || '';
     $('#prix').value = it.prix || ''; $('#desc').value = it.description || '';
@@ -370,7 +390,7 @@
     majExtras();
   }
   function viderAjout() {
-    $('#f-ajout').reset(); aPhoto = false; recadreur.vider(); extras = []; majExtras();
+    $('#f-ajout').reset(); majSous(''); aPhoto = false; recadreur.vider(); extras = []; majExtras();
     $('#toile').hidden = true; $('#outils-photo').hidden = true; $('#photo-vide').hidden = false;
     $('#photo-actuelle').hidden = true; $('#photo-actuelle').removeAttribute('src'); $('#a-progression').hidden = true;
     $('#lib-camera').textContent = 'Photographier';
@@ -452,16 +472,17 @@
   $('#f-ajout').addEventListener('submit', function (e) {
     e.preventDefault();
     var f = this, err = $('.erreur', f), b = $('#btn-ajout');
-    var type = ($('input[name=type]:checked', f) || {}).value;
+    var categorie = ($('input[name=categorie]:checked', f) || {}).value;
+    var sous = ($('input[name=sous_type]:checked', f) || {}).value || '';
     var etat = ($('input[name=etat]:checked', f) || {}).value;
     var marque = $('#marque').value.trim(), modele = $('#modele').value.trim(), prix = prixSaisi($('#prix').value);
-    var manque = !aPhoto && !(edition && edition.photo) ? 'Ajoutez une photo.' : !type ? 'Choisissez le type.' : !etat ? 'Neuf ou occasion ?' :
+    var manque = !aPhoto && !(edition && edition.photo) ? 'Ajoutez une photo.' : !categorie ? 'Choisissez la catégorie.' : !etat ? 'Neuf ou occasion ?' :
       !marque ? 'Indiquez la marque.' : !modele ? (edition ? 'Indiquez le nom de l’annonce.' : 'Indiquez le modèle.') : !(prix > 0) ? 'Indiquez le prix.' : '';
     if (manque) { err.hidden = false; err.textContent = manque; return; }
     err.hidden = true;
-    if (edition) return enregistrerEdition(edition, { nom: modele, marque: marque, type: type, etat: etat, prix: prix, description: $('#desc').value.trim() }, err, b);
+    if (edition) return enregistrerEdition(edition, { nom: modele, marque: marque, categorie: categorie, sous_type: sous, etat: etat, prix: prix, description: $('#desc').value.trim() }, err, b);
     var nom = sansAccents(modele).indexOf(sansAccents(marque)) === 0 ? modele : marque + ' ' + modele;
-    var item = { nom: nom, marque: marque, type: type, etat: etat, prix: prix, description: $('#desc').value.trim() };
+    var item = { nom: nom, marque: marque, categorie: categorie, sous_type: sous, etat: etat, prix: prix, description: $('#desc').value.trim() };
     b.disabled = true; b.textContent = 'Envoi en cours…';
     api('ajouter', { item: item, photo: photoEnvoyee() }).then(function (r) {
       b.disabled = false; b.textContent = 'Mettre en rayon';

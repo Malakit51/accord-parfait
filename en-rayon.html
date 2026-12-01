@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>En rayon — L’Accord Parfait, Reims</title>
-<meta name="description" content="Guitares, basses, amplis et claviers neufs et d’occasion à Reims. Réservez en ligne, essayez et payez au magasin.">
+<meta name="description" content="Guitares électriques et acoustiques, basses, amplis, claviers, pédales : neufs et d’occasion à Reims. Réservez en ligne, essayez et payez au magasin. Ce qui n’est pas en rayon, Mathieu le commande.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="stylesheet" href="css/style.css?v=15">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
@@ -22,30 +22,79 @@
     <nav class="nav" id="nav" aria-label="Navigation principale"><a href="index.html">Accueil</a><a href="en-rayon.html" aria-current="page">En rayon</a><a href="partitions.html">Partitions</a><a href="services.html">Services</a><a href="infos.html">Infos pratiques</a><a class="btn btn-rouge" href="tel:+33326473368">03 26 47 33 68</a></nav>
   </div>
 </header>
-<main>
+<main id="page-rayon">
 
 <div class="wrap">
-  <div class="page-head"><p class="kicker">Neuf et occasion</p><h1>En rayon</h1><p>Réservez en ligne, essayez et payez au magasin : l’instrument vous attend <span data-config="DUREE_RESERVATION">48 h</span>.</p></div>
+  <nav class="fil-ariane" id="fil" aria-label="Fil d’Ariane" hidden><a href="en-rayon.html">En rayon</a> <span aria-hidden="true">›</span> <span id="fil-ici" aria-current="page"></span></nav>
+  <div class="page-head"><h1 id="titre">En rayon</h1><p id="intro-rayon">Réservez en ligne, essayez et payez au magasin : l’instrument vous attend <span data-config="DUREE_RESERVATION">48 h</span>.</p></div>
   <p class="demo-note" id="source-demo" hidden>Catalogue de démonstration : prix et disponibilités à titre d’exemple.</p>
-  <div class="tabs" id="tabs-etat" role="group" aria-label="Neuf ou occasion"><button type="button" data-v="tout">Tout <span class="n"></span></button><button type="button" data-v="neuf">Neuf <span class="n"></span></button><button type="button" data-v="occasion">Occasions <span class="n"></span></button></div>
-  <div class="field recherche"><label for="recherche" class="sr-only">Rechercher un modèle ou une marque</label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="recherche" type="search" placeholder="Marque, modèle…" autocomplete="off" enterkeyhint="search"></div>
-  <div class="chips defile" id="chips-type" role="group" aria-label="Type d’instrument"></div>
-  <div class="barre-tri">
-    <div class="compteur"><strong id="compte" aria-live="polite"></strong><p class="fraicheur">Stock mis à jour par le magasin. Un doute avant de vous déplacer ? Appelez le <a href="tel:+33326473368">03 26 47 33 68</a>.</p></div>
-    <div class="selects">
-      <label class="select"><span class="sr-only">Prix maximum</span><select id="prix-max"></select></label>
-      <label class="select"><span class="sr-only">Trier</span><select id="tri"></select></label>
+
+  <!-- Niveau 1 : les rayons -->
+  <div id="niveau1">
+    <form class="field recherche" id="form-recherche" role="search"><label for="recherche">Vous savez ce que vous cherchez ?</label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="recherche" type="search" placeholder="Gretsch, Telecaster, Taylor…" autocomplete="off" enterkeyhint="search"></form>
+    <section id="res-recherche" class="resultats" aria-label="Résultats de la recherche" hidden>
+      <p id="compte-recherche" aria-live="polite"></p>
+      <div class="grid grid-prod" id="grille-recherche"></div>
+    </section>
+    <div id="accueil-rayon">
+      <div class="tuiles" id="tuiles"></div>
+      <a class="bandeau-occasions" href="en-rayon.html?etat=occasion"><img src="img/occasions.webp" alt="" loading="lazy"><span class="bo-txt"><span class="bo-titre">Toutes les occasions</span><span id="nb-occasions">Contrôlées et réglées par Mathieu avant la vente.</span><span class="btn btn-or">Voir les occasions →</span></span></a>
+      <div class="duo">
+        <div class="card"><img src="img/cordes.webp" alt="Le présentoir de cordes et d’accessoires" style="width:100%;height:200px;object-fit:cover" loading="lazy"><div class="bloc-txt"><h2>Cordes et accessoires</h2><p>Cordes, médiators, câbles, sangles, accordeurs : des centaines de références en magasin. Marques suivies : Elixir, DR, GHS, Dean Markley, Augustine… <span class="a-completer">[À CONFIRMER : liste des marques avec Mathieu]</span></p><p>Votre référence n’est pas en rayon ? On la commande : appelez le <a href="tel:+33326473368">03 26 47 33 68</a>.</p></div></div>
+        <div class="card dark"><div class="bloc-txt"><h2 style="color:var(--or)">Micros</h2><p style="color:var(--clair)">Changement de micros : Mathieu vous conseille selon le son recherché, puis les pose lui-même à l’atelier.</p><a class="btn btn-or" style="align-self:flex-start" href="services.html">Voir la lutherie →</a></div></div>
+      </div>
     </div>
   </div>
-  <button type="button" class="lien-bouton" id="reset" hidden>Effacer les filtres</button>
-  <section class="resultats" aria-label="Résultats">
-    <div class="card vide" id="vide" hidden><p>Aucun instrument ne correspond pour l’instant.</p><p>Mathieu en a peut-être en réserve : appelez le <a href="tel:+33326473368">03 26 47 33 68</a>.</p><button type="button" class="btn btn-noir" id="vide-reset">Voir tout le rayon</button></div>
-    <div class="grid grid-prod" id="catalogue"></div>
-  </section>
-  <div class="duo">
-    <div class="card dark" style="padding:32px;display:flex;flex-direction:column;gap:12px"><h2 style="font-size:34px;color:var(--or)">Pédales et effets</h2><p style="color:var(--clair)">Overdrive, fuzz, delay, reverb, multi-effets… Boss, Mooer et d’autres marques à essayer sur place, branchées sur l’ampli de votre choix.</p><a class="btn btn-or" style="align-self:flex-start" href="tel:+33326473368">Demander à Mathieu</a></div>
-    <div class="card"><img src="img/cordes.webp" alt="Le présentoir de cordes et d’accessoires" style="width:100%;height:220px;object-fit:cover" loading="lazy"><div style="padding:26px 30px;display:flex;flex-direction:column;gap:10px"><h2 style="font-size:32px;color:var(--rouge)">Cordes et accessoires</h2><p style="color:var(--texte)">Cordes, médiators, câbles, housses, accordeurs… Plusieurs centaines de références en magasin. Une question ? Appelez Mathieu au <a href="tel:+33326473368">03 26 47 33 68</a>.</p></div></div>
+
+  <!-- Niveau 2 : un rayon -->
+  <div id="niveau2" hidden>
+    <nav class="raccourcis" id="raccourcis" aria-label="Autres rayons"></nav>
+    <div class="barre-cat" id="barre-cat">
+      <div class="tabs" id="tabs-etat" role="group" aria-label="Neuf ou occasion"><button type="button" data-v="neuf">Neuf <span class="n"></span></button><button type="button" data-v="occasion">Occasions <span class="n"></span></button><button type="button" data-v="tout">Tout <span class="n"></span></button></div>
+      <div class="barre-cat-droite">
+        <button type="button" class="btn btn-noir" id="btn-filtrer" aria-expanded="false" aria-controls="filtres">Filtrer</button>
+        <label class="select"><span class="sr-only">Trier</span><select id="tri"></select></label>
+      </div>
+    </div>
+    <div class="corps-rayon" id="corps-rayon">
+      <aside class="filtres" id="filtres" aria-label="Filtres">
+        <div class="filtres-tete"><h2>Filtrer</h2><button type="button" id="fermer-filtres" aria-label="Fermer les filtres">✕</button></div>
+        <div class="filtres-corps">
+          <fieldset id="f-marques"><legend>Marque</legend><div id="liste-marques" class="cases"></div></fieldset>
+          <fieldset><legend>Prix</legend><div id="liste-prix" class="chips"></div></fieldset>
+          <fieldset id="f-sous" hidden><legend id="titre-sous">Type</legend><div id="liste-sous" class="chips"></div></fieldset>
+          <button type="button" class="lien-bouton" id="effacer" hidden>Tout effacer</button>
+        </div>
+        <div class="filtres-pied"><button type="button" class="btn btn-rouge" id="voir-n">Voir les résultats</button></div>
+      </aside>
+      <section class="resultats" aria-label="Résultats">
+        <div class="barre-res"><strong id="compte" aria-live="polite"></strong><div class="etiquettes" id="actifs"></div></div>
+        <p class="fraicheur">Stock mis à jour par le magasin. Un doute avant de vous déplacer ? Appelez le <a href="tel:+33326473368">03 26 47 33 68</a>.</p>
+        <div id="zone-commande"></div>
+        <div class="grid grid-prod" id="catalogue"></div>
+      </section>
+    </div>
   </div>
+
+  <!-- Demande de commande : affichée quand rien ne correspond (déplacée par le script) -->
+  <section class="card commande" id="bloc-commande" hidden>
+    <div class="commande-txt"><p class="kicker">Sur commande</p><h2 id="cmd-titre">Pas en rayon en ce moment ?</h2><p id="cmd-texte"></p><p id="cmd-marques" class="cmd-marques" hidden></p><button type="button" class="btn btn-noir" id="cmd-effacer" style="align-self:flex-start" hidden>Retirer les filtres</button></div>
+    <form class="form" data-action="commande" novalidate>
+      <div class="avant" style="display:flex;flex-direction:column;gap:14px">
+        <input type="hidden" name="categorie" id="cmd-categorie"><div class="piege" aria-hidden="true"><label>Site web <input name="site_web" type="text" tabindex="-1" autocomplete="off"></label></div>
+        <div class="fields">
+          <div class="field" style="flex-basis:100%"><label for="cmd-modele">Modèle recherché *</label><input id="cmd-modele" name="modele" type="text" required placeholder="Gibson SG, basse 5 cordes…"></div>
+          <div class="field"><label for="cmd-budget">Budget</label><input id="cmd-budget" name="budget" type="text" inputmode="numeric" placeholder="1 500 €"></div>
+          <div class="field"><label for="cmd-nom">Nom *</label><input id="cmd-nom" name="nom" type="text" autocomplete="name" required></div>
+          <div class="field" style="flex-basis:100%"><label for="cmd-contact">Téléphone ou e-mail *</label><input id="cmd-contact" name="contact" type="text" autocomplete="tel" required></div>
+        </div>
+        <label class="rgpd"><input type="checkbox" name="consentement" required> <span>J’accepte que mes coordonnées servent à traiter ma demande (<a href="confidentialite.html">politique de confidentialité</a>).</span></label>
+        <p class="erreur" role="alert" hidden></p>
+        <button class="btn btn-rouge" type="submit" style="align-self:flex-start">Demander à Mathieu</button>
+      </div>
+      <div class="ok"><p>C’est noté ! Mathieu vous rappelle avec un prix et un délai.</p><button type="button" class="lien-bouton recommencer">Nouvelle demande</button></div>
+    </form>
+  </section>
 </div>
 
 </main>
@@ -57,8 +106,8 @@
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
-<script src="js/config.js?v=14"></script>
-<script src="js/data.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/config.js?v=15"></script>
+<script src="js/data.js?v=15"></script>
+<script src="js/app.js?v=15"></script>
 </body>
 </html>

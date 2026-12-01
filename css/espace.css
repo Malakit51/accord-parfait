@@ -118,3 +118,6 @@ body.fige{overflow:hidden}
 .d-reservation{background:var(--noir);color:var(--or)}
 .d-partition{background:#F3E3B8;color:#5C4410}
 .pastille.d-message{background:var(--sable);color:var(--texte)}
+.facultatif{font-weight:400;color:var(--muted);font-size:13px}
+#choix-type span{font-size:14px}
+.pastille.d-commande{background:var(--rouge);color:#fff}

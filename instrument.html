@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="stylesheet" href="css/style.css?v=15">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
@@ -25,7 +25,7 @@
 <main>
 
 <div class="wrap">
-  <p class="fil"><a class="retour" href="en-rayon.html" onclick="if(document.referrer.indexOf('en-rayon.html')!==-1){history.back();return false;}">← Retour au rayon</a></p>
+  <p class="fil"><a class="retour" id="f-retour" href="en-rayon.html" onclick="if(document.referrer.indexOf('en-rayon.html')!==-1){history.back();return false;}">← Retour au rayon</a></p>
   <div class="card introuvable" id="introuvable" hidden><h1>Cet instrument n’est plus en rayon</h1><p>Il a sans doute trouvé preneur. Jetez un œil aux derniers arrivages, ou appelez Mathieu au <a href="tel:+33326473368">03 26 47 33 68</a> : il a peut-être l’équivalent.</p><a class="btn btn-noir" href="en-rayon.html">Voir tout le rayon</a></div>
   <div class="fiche" id="fiche" hidden>
     <div class="galerie"><button type="button" class="photo" id="f-agrandir" aria-label="Agrandir la photo"><img id="f-img" src="data:," alt="" width="480" height="360"><span class="loupe" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg></span></button><div class="miniatures" id="f-miniatures" hidden></div></div>
@@ -47,6 +47,18 @@
   </div>
   <div class="ok"><p>C’est noté ! Mathieu vous rappelle pour confirmer. L’instrument vous attend <span data-config="DUREE_RESERVATION">48 h</span> au 5 rue Gambetta.</p><button type="button" class="lien-bouton recommencer">Nouvelle demande</button></div>
 </form></div>
+      <div class="card commande-fiche" id="f-vendu" hidden><form class="form" data-action="commande" novalidate>
+  <h2>Vendu. Vous voulez le même&nbsp;?</h2>
+  <div class="avant" style="display:flex;flex-direction:column;gap:14px">
+    <p style="color:var(--texte)">Cet instrument a trouvé preneur. Mathieu peut vous commander le même, ou vous proposer un modèle proche : il vous rappelle avec un prix et un délai.</p>
+    <input type="hidden" name="categorie" id="cmd-categorie"><div class="piege" aria-hidden="true"><label>Site web <input name="site_web" type="text" tabindex="-1" autocomplete="off"></label></div>
+    <div class="fields"><div class="field" style="flex-basis:100%"><label for="cmd-modele">Modèle recherché *</label><input id="cmd-modele" name="modele" type="text" required></div><div class="field"><label for="cmd-nom">Nom *</label><input id="cmd-nom" name="nom" type="text" autocomplete="name" required></div><div class="field"><label for="cmd-contact">Téléphone ou e-mail *</label><input id="cmd-contact" name="contact" type="text" autocomplete="tel" required></div><div class="field" style="flex-basis:100%"><label for="cmd-budget">Budget</label><input id="cmd-budget" name="budget" type="text" inputmode="numeric"></div></div>
+    <label class="rgpd"><input type="checkbox" name="consentement" required> <span>J’accepte que mes coordonnées servent à traiter ma demande (<a href="confidentialite.html">politique de confidentialité</a>).</span></label>
+    <p class="erreur" role="alert" hidden></p>
+    <button class="btn btn-rouge" type="submit">Je veux le même ou un modèle proche</button>
+  </div>
+  <div class="ok"><p>C’est noté ! Mathieu vous rappelle avec un prix et un délai.</p><button type="button" class="lien-bouton recommencer">Nouvelle demande</button></div>
+</form></div>
       <div class="card" id="f-reserve" hidden style="padding:20px"><strong>Déjà réservé.</strong> Appelez le <a href="tel:+33326473368">03 26 47 33 68</a> : il sera peut-être de nouveau disponible.</div>
     </div>
   </div>
@@ -62,8 +74,8 @@
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
-<script src="js/config.js?v=14"></script>
-<script src="js/data.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/config.js?v=15"></script>
+<script src="js/data.js?v=15"></script>
+<script src="js/app.js?v=15"></script>
 </body>
 </html>
