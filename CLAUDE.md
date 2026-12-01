@@ -24,17 +24,59 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 ## Décisions prises (ne pas remettre en cause sans demander)
 
 - **5 rubriques** : Accueil · En rayon · Partitions · Services · Infos pratiques.
-- **En rayon** = catalogue filtrable (Tout / Neuf / Occasions, type, prix max, tri, recherche par nom ou marque). Lien direct vers les occasions : `en-rayon.html?etat=occasion`.
-- Types : Électrique, Folk, Basse, Ampli, Clavier (+ Pédales quand il y aura du stock).
+- **En rayon** : navigation à **deux niveaux** (décidé le 01/12/2026, **pas encore codé**, voir la section « Rayon : catégories, filtres et commande »). Le site actuel a encore un seul niveau : catalogue filtrable (Tout / Neuf / Occasions, type, prix max, tri, recherche), types Électrique, Folk, Basse, Ampli, Clavier. Lien direct vers les occasions : `en-rayon.html?etat=occasion`.
 - **Réservation en ligne, paiement en magasin** : l'instrument est gardé 48 h (durée à confirmer). Pas de paiement en ligne pour l'instant, pas d'envoi postal.
-- Cordes et accessoires : **non catalogués**, simple bloc « en magasin ». Pédales : bloc dédié, à cataloguer plus tard.
-- Partitions : présentation (plus de 5000 en stock, styles, instruments) + formulaire « Commander une partition ». Pas de catalogue de partitions.
+- **Règle de catalogage** : on ne catalogue en ligne que ce qui coûte cher et existe en un ou quelques exemplaires (instruments, amplis, pédales, éventuellement beaux étuis). Le reste (petit prix, nombreux, rotation rapide) est présenté en blocs, sans fiche produit.
+- **Ne jamais masquer une catégorie ni laisser le client sur une impasse** : tout ce qui est vide mène vers « Mathieu peut vous le commander » (voir plus bas).
+- Cordes, médiators, câbles, sangles, accordeurs : **non catalogués**. Bloc « Cordes et accessoires » avec la **liste des marques suivies** (vues sur le présentoir : Elixir, DR, GHS, Dean Markley, Augustine… à confirmer avec Mathieu) + « votre référence n'est pas en rayon ? on la commande ».
+- Micros : présentés comme un **service de lutherie** (« changement de micros, conseil et pose par Mathieu »), pas comme des produits.
+- Partitions : **pas de catalogue complet** (5000 titres, rotation, petit prix : ingérable). La page présente l'ampleur du rayon (styles, instruments), une **sélection fixe d'environ 30 « incontournables »** (4 ou 5 par instrument, méthodes et recueils toujours en stock, saisis une seule fois) et le formulaire « Commander une partition ». Plus tard seulement : une liste texte « est-ce que vous l'avez ? » générée depuis un export du logiciel de stock, si les partitions y sont enregistrées avec ISBN ou code-barres.
 - Services : lutherie (tarifs à venir), reprise et dépôt-vente, studio de répétition (**à confirmer**), Pass Culture.
 - Infos pratiques : horaires, téléphone, parking, moyens de paiement, carte, formulaire de contact.
 - Les e-mails du site (réservations, partitions, contact) partent vers l’**adresse du magasin**, pas vers celle de Mathieu. Le domaine est payé par le compte du magasin.
 - Infos éditables par Mathieu (horaires, annonce de fermeture, tarifs) : **pas dans un premier temps**, mais l’architecture doit le permettre plus tard (ex. un onglet « Infos du site » dans le tableur). Ne rien coder qui ferme cette porte.
 - **Photos** (décidé le 30/11/2026) : un **coin photo fixe** au magasin (fond uni gris moyen ou mur clair, même pied de guitare, repère au sol, lumière du jour sans flash, instrument entier avec de l’air autour). Les occasions sont toujours photographiées en vrai. Photos du fabricant : seulement pour les neufs, et seulement si la marque ou le distributeur l’autorise (à demander par Mathieu), avec la mention « Photo fabricant, non contractuelle ». Le détourage automatique (photo détourée par le téléphone, posée sur un fond neutre) a été essayé puis retiré : contours ratés quand le fond est peu contrasté. Mathieu pourra en reparler ; le code est récupérable avec `git revert 832221c`.
 - Tous les formulaires ont une case de consentement RGPD. Mentions légales et politique de confidentialité obligatoires avant la mise en ligne réelle.
+
+## Rayon : catégories, filtres et commande
+
+Décidé le 01/12/2026, **à coder** (étape 4 bis de la feuille de route). Maquette : https://claude.ai/artifact/W3fEb8i7p7HMWW7jTz5VHX (écrans « En rayon », « Catégorie » et leurs versions iPhone ; peut-être accessible seulement avec le compte de Maxime : en cas de doute, se fier à ce fichier).
+
+**Catégories** (chacune en neuf et en occasion) :
+1. Guitares électriques
+2. Guitares acoustiques (folk, électro-acoustiques, classiques : étiquette « classique »)
+3. Basses
+4. Amplis (un seul rayon, étiquette « guitare » ou « basse » sur chaque fiche)
+5. Claviers
+6. Pédales et effets
+7. Autres instruments (violons, ukulélés, percussions : cajón, djembé, handpans… à confirmer)
+
+Les guitares classiques deviendront une catégorie à part si elles pèsent dans les ventes.
+
+**Niveau 1 : page « En rayon »**
+- Une tuile photo par catégorie, avec compteur (« 13 en rayon · dont 3 d'occasion »). Une catégorie sans stock reste visible avec l'étiquette **« Sur commande »**.
+- Bandeau « Toutes les occasions ».
+- Recherche par modèle ou marque, résultats immédiats.
+- Blocs « Cordes et accessoires » et « Micros ».
+
+**Niveau 2 : page d'une catégorie** (une URL par catégorie, ex. `/en-rayon/basses`, pour le référencement et le partage ; sur GitHub Pages sans build, prévoir un fichier par catégorie ou `en-rayon.html?cat=basses`)
+- Fil d'Ariane + raccourcis vers les autres catégories.
+- Onglets **Neuf / Occasions / Tout** + tri (nouveautés par défaut, prix croissant, prix décroissant).
+- Filtres, dans cet ordre, **3 ou 4 au maximum** :
+  1. **Marque** : cases à cocher avec compteur ; seules les marques présentes dans la catégorie apparaissent.
+  2. **Prix** en tranches : moins de 300 €, 300 à 800 €, 800 à 1 500 €, plus de 1 500 €.
+  3. **Filtre propre à la catégorie**, seulement s'il est utile : acoustiques → folk / électro-acoustique / classique ; amplis → guitare / basse ; électriques → éventuellement « gaucher ».
+- Compteurs calculés à la volée ; une option qui donnerait 0 résultat est masquée ou grisée.
+- Filtres actifs affichés en étiquettes retirables au-dessus des résultats.
+- **Mobile** : bouton « Filtrer (n) » ouvrant un panneau plein écran, terminé par « Voir les N résultats ».
+
+**Jamais d'impasse : la commande comme filet**
+- **Catégorie vide** : page « Sur commande » avec les marques que Mathieu peut commander + formulaire « Demande de commande » (modèle recherché, budget, nom, téléphone/e-mail, consentement RGPD).
+- **Recherche ou filtres sans résultat** : « Pas en rayon en ce moment, mais Mathieu peut vous le commander » + le même formulaire, **pré-rempli** avec la recherche et les filtres (ex. « Gibson SG, moins de 1 500 € »).
+- **Instrument vendu** : reste affiché **30 jours** avec la mention « Vendu » et un bouton « Je veux le même ou un modèle proche » (même formulaire), puis disparaît automatiquement. Les vendus sont placés après les disponibles.
+- **Pas de catalogue fournisseur** (milliers de références, concurrence frontale avec les grands sites) : liste des marques par catégorie + « toute la gamme sur commande ».
+
+**Impact sur l'existant** (à prévoir en codant) : dans le tableur et l'Espace Mathieu, la colonne `type` devient `categorie` (une des 7) + `sous_type` facultatif ; ajouter `date_vendu` (remplie automatiquement quand Mathieu passe un instrument en « vendu » ; sert aussi à l'idée 5 « Petit bilan ») ; un onglet « Marques sur commande » par catégorie ; une action `doPost` « commande » qui arrive dans les Demandes de l'Espace. Reprendre les instruments déjà saisis (conversion `type` → `categorie`), sans rien demander à Mathieu.
 
 ## Identité visuelle (reprise de la devanture)
 
@@ -51,7 +93,7 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 - `css/style.css` (responsive, menu burger < 820 px, barre « Appeler / Itinéraire » collante sur mobile).
 - `js/config.js` : **seul réglage** — `API_URL` de l'Apps Script. Vide = mode démo.
 - `js/data.js` : catalogue de démonstration (`STOCK_DEMO`, 28 instruments repris de l'ancien site, prix probablement périmés), mêmes colonnes que le tableur. Sert si `API_URL` est vide, ou en secours si le tableur ne répond pas et qu'aucune copie n'est en mémoire.
-- `js/app.js` : chargement du catalogue (copie locale affichée tout de suite, puis tableur), filtres en rayon (état, type, prix, tri, recherche sans accents, état dans l'URL), fiche, formulaires encore **factices** (étape 4).
+- `js/app.js` : chargement du catalogue (copie locale affichée tout de suite, puis tableur), filtres en rayon (état, type, prix, tri, recherche sans accents, état dans l'URL), fiche, formulaires réels (`data-action` reserver / partition / contact, envoyés à l'Apps Script).
 - `espace.html` + `js/espace.js` + `css/espace.css` : Espace Mathieu (photo principale cadrée avec `js/recadrage.js`, jusqu’à 15 photos supplémentaires facultatives, colonne `photos` du tableur, une adresse par ligne). En mode démo, il travaille dans le `localStorage` du navigateur (code `123456`) et le catalogue public de ce même navigateur reflète les changements.
 - **Mise à jour du script avec clasp** (installé le 30/11/2026 sur le PC de Maxime, connecté au Gmail de démo, 3 accès seulement : projets, déploiements, application web). `apps-script/.clasp.json` relie le dossier au script. Depuis `apps-script/` : `clasp push --force` puis `clasp redeploy AKfycbz1Y9VaWmdGmrtTLbFV1CGx7p3Sbj3Rn8cYn5qa8AzVuNnexzCh9ZOTdyjkkSTOhHkU --description "…"` (même URL, nouvelle version). Toujours déployer le script **avant** de publier un site qui en dépend. Un nouveau déploiement (au lieu de redeploy) changerait l’URL. Au lancement sur le compte du magasin : nouveau `scriptId`, nouvelle connexion clasp, nouvel ID de déploiement.
 - `apps-script/Code.gs` : API (`doGet` catalogue public, `doPost` actions protégées par code). `apps-script/INSTALLATION.md` : pas-à-pas de déploiement.
@@ -59,27 +101,33 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 - `img/` : photos de l'ancien site, en basse définition (les instruments sont recadrés depuis des captures d'écran). À remplacer.
 - Bandeau « Version de démonstration » + `noindex` + `robots.txt` bloquant : **à retirer seulement au lancement**.
 - Hébergé sur GitHub Pages (dépôt public `Malakit51/accord-parfait`). **Ne jamais committer de secret** (clés, identifiants, adresses e-mail privées).
-- Maquette de référence (canevas Claude) : https://claude.ai/artifact/W3fEb8i7p7HMWW7jTz5VHX
+- Maquette de référence (canevas Claude) : https://claude.ai/artifact/W3fEb8i7p7HMWW7jTz5VHX (contient aussi la nouvelle organisation du rayon).
 - Ancien site : http://www.accord-parfait.fr (Joomla, HTTPS cassé : le lire dans un navigateur en http). Source des tarifs lutherie/studio, des conditions de dépôt-vente, des mentions légales de la SARL (RCS Reims 494 394 901) et des accessoires livrés avec les instruments. Tout ce qui en vient est marqué « À CONFIRMER » sur le site.
 
 ## Architecture cible
 
 1. **Site statique** (garder du HTML/CSS/JS simple, sans framework ni étape de build, pour qu'il reste maintenable).
-2. **Catalogue dans un Google Sheets** du compte Google du magasin. Colonnes proposées : `id`, `nom`, `marque`, `type`, `etat` (Neuf/Occasion), `prix`, `statut` (disponible/réservé/vendu), `photo`, `description`, `date_ajout`. Le site affiche les instruments « disponible » et « réservé », triés par date d'ajout (les plus récents alimentent « Derniers arrivages »).
+2. **Catalogue dans un Google Sheets** du compte Google du magasin. Colonnes actuelles : `id`, `nom`, `marque`, `type`, `etat` (Neuf/Occasion), `prix`, `statut` (disponible/réservé/vendu), `photo`, `description`, `date_ajout`, `photos`. Cible (refonte du rayon) : `type` remplacé par `categorie` (une des 7) + `sous_type` (folk/électro/classique, guitare/basse… facultatif), et `date_vendu` en plus. Le site affiche les « disponible » et « réservé », puis (cible) les « vendu » de moins de 30 jours ; tri par date d'ajout (les plus récents alimentent « Derniers arrivages »). Compteurs, marques disponibles et tranches de prix sont **calculés**, jamais saisis. Une seconde feuille liste, par catégorie, les marques disponibles sur commande.
 3. **Page « Espace Mathieu »** (`espace.html`, décidé le 30/11/2026 à la place du Formulaire Google) : page du site, aux couleurs du magasin, protégée par un code à 6 chiffres. Depuis l'iPhone : ajouter un instrument (photo prise sur place, redimensionnée dans le navigateur), le passer disponible / réservé / vendu d'un bouton, corriger un prix. Les données vont dans le tableur via l'Apps Script ; les photos dans un dossier Drive partagé en lecture. Le code n'est jamais dans le dépôt (stocké dans les propriétés du script).
 4. **Google Apps Script** (déployé en application web, compte du magasin) :
    - `doGet` : renvoie le catalogue en JSON pour le site (avec URL d'image publique utilisable) ;
-   - `doPost` : reçoit réservations, commandes de partitions et messages de contact → ligne dans le tableur + e-mail à Mathieu. Protection anti-spam simple (champ piège, contrôle de longueur).
+   - `doPost` : reçoit réservations, **demandes de commande d'instrument** (à ajouter avec la refonte du rayon), commandes de partitions et messages de contact → ligne dans le tableur + e-mail à Mathieu. Protection anti-spam simple (champ piège, contrôle de longueur).
    - Une réservation passe l'instrument en « réservé » ; Mathieu le remet en « disponible » si le client ne vient pas.
 5. **Domaine** : `accord-parfait.fr`, chez **Ikoula** (environ 30 €/an avec l'hébergement actuel, un site Joomla en http). Au lancement : pointer le DNS vers GitHub Pages, forcer le HTTPS, puis résilier l'hébergement Ikoula en **gardant le domaine**.
 6. **Propriété** : à terme, domaine, compte Google, tableur et idéalement le dépôt doivent appartenir à Mathieu/au magasin, pas à Maxime. Prévoir le transfert.
 
 ## Feuille de route
 
-1. [ ] Validation de la démo par Mathieu. À lui faire confirmer : tarifs de lutherie et du studio repris de l'ancien site (studio encore proposé ?), « réglages et entretien offerts » sur les guitares achetées, moyens de paiement, durée de réservation, 2 avis Google à citer (sinon le bouton « Lire les avis » suffit), date de reprise officielle et société qui éditera le site (mentions légales), adresse e-mail du magasin, durée de conservation des données (12 mois proposés).
+1. [ ] Validation de la démo par Mathieu. À lui faire confirmer : tarifs de lutherie et du studio repris de l'ancien site (studio encore proposé ?), « réglages et entretien offerts » sur les guitares achetées, moyens de paiement, durée de réservation, 2 avis Google à citer (sinon le bouton « Lire les avis » suffit), date de reprise officielle et société qui éditera le site (mentions légales), adresse e-mail du magasin, durée de conservation des données (12 mois proposés). Et aussi :
+   - tarif de la pose de micros ;
+   - place des guitares classiques, violons, ukulélés et percussions dans ses ventes ;
+   - **commandes** : marques et fournisseurs avec lesquels il commande, délais habituels, acompte ou non ;
+   - marques de cordes et d'accessoires suivies ;
+   - partitions : ses ~30 meilleures ventes stables, et si ses partitions sont enregistrées une par une (ISBN / code-barres) dans son logiciel de stock.
 2. [ ] Accès : identifiants Ikoula + titulaire du domaine (doit être Mathieu ou le magasin) ; adresse du compte Google du magasin.
 3. [x] Tableur + Espace Mathieu + Apps Script : déployés le 30/11/2026 sur le Gmail de démo (`API_URL` dans `js/config.js`). À refaire sur le compte du magasin au lancement (nouveau tableur, nouveau déploiement, nouvelle URL).
 4. [x] Formulaires réels (réservation, partition, contact) : onglet « Demandes » + e-mail (Gmail de démo pour l’instant ; au lancement, propriété `EMAIL_MAGASIN` ou script déployé par le compte du magasin).
+4 bis. [ ] Refonte du rayon en deux niveaux (catégories, page catégorie avec filtres, règles « jamais d'impasse », formulaire « Demande de commande », bloc « Micros », partitions « incontournables »), d'après la maquette et la section « Rayon ». À faire **avant** la saisie du stock réel, pour que Mathieu saisisse directement la bonne catégorie.
 5. [ ] Séance photo au magasin + saisie du stock initial (100 à 200 instruments) avec Mathieu.
 6. [~] Pages légales rédigées (`mentions-legales.html`, `confidentialite.html`), repères « À CONFIRMER » à lever. Pas de bandeau cookies : la carte Google Maps ne se charge qu'au clic.
 7. [ ] SEO local : titres et descriptions par page, données structurées `MusicStore` (adresse, horaires, téléphone), cohérence nom/adresse/téléphone avec la fiche Google, Google Search Console.
@@ -96,7 +144,7 @@ Proposées le 30/11/2026, appréciées par Maxime, **à trancher avant le déplo
 2. **Réservations qui traînent** : afficher « réservé depuis N jours » dans l’onglet Réservés ; option : remise en « disponible » automatique après la durée de réservation, avec e-mail de rappel la veille (déclencheur horaire Apps Script). Nécessite d’enregistrer la date de réservation.
 3. **Dupliquer une annonce** : pour les neufs en plusieurs exemplaires ou modèles proches ; seuls la photo et le prix changent.
 4. **Badge « Nouveau »** automatique sur le site pour les instruments ajoutés depuis moins de 15 jours (calculé à partir de `date_ajout`, ne demande rien à Mathieu).
-5. **Petit bilan** : nombre de ventes et chiffre du mois, à partir des instruments passés en « vendu ». Nécessite une colonne `date_vente`.
+5. **Petit bilan** : nombre de ventes et chiffre du mois, à partir des instruments passés en « vendu ». Utilise la colonne `date_vendu` prévue par la refonte du rayon.
 
 ## Façon de travailler
 
