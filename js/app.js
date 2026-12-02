@@ -496,29 +496,26 @@
       }
       fiche.hidden = false; $('#introuvable').hidden = true;
       document.title = it.nom + ' — L’Accord Parfait, Reims';
-      var img = $('#f-img'), photos = toutesPhotos(it), courante = 0;
-      img.onerror = function () { img.parentNode.classList.add('sans-photo'); img.hidden = true; };
-      function montrer(i) {
-        courante = i; img.hidden = false; img.parentNode.classList.remove('sans-photo');
-        img.src = photos[i] || ''; img.alt = it.nom + (photos.length > 1 ? ', photo ' + (i + 1) + ' sur ' + photos.length : '');
-        $$('#f-miniatures button').forEach(function (b, j) { b.setAttribute('aria-current', j === i ? 'true' : 'false'); });
-      }
-      var mini = $('#f-miniatures');
-      mini.hidden = photos.length < 2;
-      mini.innerHTML = photos.length < 2 ? '' : photos.map(function (u, i) {
-        return '<button type="button" aria-label="Photo ' + (i + 1) + '"><img src="' + esc(u) + '" alt="" loading="lazy"></button>';
-      }).join('');
-      mini.onclick = function (e) { var b = e.target.closest('button'); if (b) montrer($$('#f-miniatures button').indexOf(b)); };
-      $('#f-agrandir').onclick = function () { if (photos.length) visionneuse(photos, courante, it.nom); };
-      montrer(0);
+      // Photos en grand : on les fait défiler au doigt sur téléphone, empilées sur ordinateur ; un appui ouvre la visionneuse.
+      var photos = toutesPhotos(it), bloc = $('#f-photos'), compte = $('#f-compte');
+      bloc.innerHTML = photos.length ? photos.map(function (u, i) {
+        return '<button type="button" class="f-photo" data-i="' + i + '" aria-label="Agrandir la photo ' + (i + 1) + (photos.length > 1 ? ' sur ' + photos.length : '') + '">' +
+          '<img src="' + esc(u) + '" alt="' + (i ? '' : esc(it.nom)) + '"' + (i > 1 ? ' loading="lazy"' : '') + ' onerror="this.parentNode.classList.add(\'sans-photo\');this.remove()"></button>';
+      }).join('') : '<div class="f-photo sans-photo"></div>';
+      bloc.onclick = function (e) { var b = e.target.closest('.f-photo[data-i]'); if (b) visionneuse(photos, +b.dataset.i, it.nom); };
+      compte.hidden = photos.length < 2;
+      function majCompte() { compte.textContent = (Math.round(bloc.scrollLeft / (bloc.clientWidth || 1)) + 1) + ' / ' + photos.length; }
+      bloc.onscroll = majCompte; majCompte();
       $('#f-marque').textContent = it.marque;
       $('#f-nom').textContent = it.nom;
       $('#f-prix').textContent = euros(it.prix);
       var r = rayonParNom(it.categorie);
       $('#f-badges').innerHTML = badgeEtat(it) + badgeRayon(it) + badgeGaucher(it);
       if (r) { var rt = $('#f-retour'); rt.href = 'en-rayon.html?cat=' + r.slug; rt.textContent = '← ' + r.nom; }
-      var desc = $('#f-desc'); desc.textContent = it.description || ''; desc.hidden = !it.description;
+      $('#f-desc').textContent = it.description || ''; $('#f-savoir').hidden = !it.description;
       var res = it.statut === 'réservé', vendu = it.statut === 'vendu';
+      var st = $('#f-statut'); st.className = 'fv-statut ' + (vendu ? 'vendu' : res ? 'reserve' : 'dispo');
+      st.textContent = vendu ? 'Vendu' : res ? 'Réservé en ce moment' : 'Disponible au magasin, 5 rue Gambetta';
       $('#f-form').hidden = res || vendu; $('#f-reserve').hidden = !res; $('#f-vendu').hidden = !vendu;
       if (vendu) {
         $('#f-prix').classList.add('barre');
