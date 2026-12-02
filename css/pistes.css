@@ -1,13 +1,8 @@
-/* Refonte (prototype, branche « refonte ») : 4 pistes graphiques de l’accueil.
+/* Refonte (prototype, branche « refonte ») : 2 thèmes aux couleurs de la devanture (Enseigne par défaut, Origine).
    Chaque piste ne change que des variables ; quelques règles propres à une piste en fin de fichier. */
 :root[data-piste]{--rayon:4px;--titre-casse:none;--titre-espace:0;--titre-graisse:400;--titre-hauteur:1.05;--nom-espace:1px}
 :root[data-piste=enseigne]{--fond:#F7F3EC;--fond-2:#EEE6D8;--carte:#fff;--encre:#161413;--encre-2:#554D47;--accent:#A51E27;--accent-fonce:#7F151C;--accent-encre:#fff;--vif:#D9A93F;--sombre:#161413;--sombre-encre:#F3EEE6;--sombre-2:#B5ACA0;--ligne:#D9CEBE;--f-titre:'Big Shoulders Display',Impact,sans-serif;--f-texte:'Libre Franklin',system-ui,sans-serif;--f-citation:'Libre Franklin',system-ui,sans-serif;--titre-casse:uppercase;--titre-graisse:800;--titre-espace:.5px;--titre-hauteur:.95;--rayon:0}
-:root[data-piste=nuit]{--fond:#131211;--fond-2:#1C1A18;--carte:#1F1C1A;--encre:#EEE7DB;--encre-2:#ABA194;--accent:#C9A24B;--accent-fonce:#B08A36;--accent-encre:#131211;--vif:#C9A24B;--sombre:#0B0A09;--sombre-encre:#EEE7DB;--sombre-2:#ABA194;--ligne:#36312C;--f-titre:'Instrument Serif',Georgia,serif;--f-texte:'Instrument Sans',system-ui,sans-serif;--f-citation:'Instrument Serif',Georgia,serif;--titre-hauteur:1;--rayon:0;--nom-espace:2px}
 :root[data-piste=origine]{--fond:#F6F2EA;--fond-2:#EDE6DA;--carte:#fff;--encre:#1C1A19;--encre-2:#4A4440;--accent:#B3202A;--accent-fonce:#8A1820;--accent-encre:#fff;--vif:#E8B84A;--sombre:#1C1A19;--sombre-encre:#F4EFE6;--sombre-2:#D9D2C7;--ligne:#CFC6B8;--f-titre:'Anton',Impact,sans-serif;--f-texte:'Inter',system-ui,sans-serif;--f-citation:'Inter',system-ui,sans-serif;--titre-casse:uppercase;--titre-espace:.5px;--rayon:6px}
-
-/* Bordeaux : direction proposée par ChatGPT (charbon, ivoire, bordeaux, laiton ; Playfair Display + DM Sans).
-   Gris chaud foncé (#827D74 → #67625A) et laiton réservé aux fonds sombres, pour rester lisible (contraste AA). */
-:root[data-piste=bordeaux]{--fond:#F3EFE6;--fond-2:#E9E3D7;--carte:#FAF8F3;--encre:#242321;--encre-2:#67625A;--accent:#783D42;--accent-fonce:#5E2E33;--accent-encre:#F3EFE6;--vif:#B49A72;--sombre:#242321;--sombre-encre:#F3EFE6;--sombre-2:#BDB6AA;--ligne:#D6CEBF;--f-titre:'Playfair Display',Georgia,serif;--f-texte:'DM Sans',system-ui,sans-serif;--f-citation:'Playfair Display',Georgia,serif;--titre-graisse:500;--rayon:2px;--nom-espace:2px}
 
 /* ----- Bases ----- */
 :root[data-piste] body{background:var(--fond);color:var(--encre);font-family:var(--f-texte)}
@@ -24,7 +19,7 @@
 /* Bandeau démo et choix de la piste (prototype seulement) */
 .r-pistes{display:inline-flex;flex-wrap:wrap;gap:4px 10px;margin-left:12px;align-items:center}
 .r-pistes a{padding:2px 8px;border-radius:3px}
-:root[data-piste=enseigne] .r-pistes a[data-p=enseigne],:root[data-piste=nuit] .r-pistes a[data-p=nuit],:root[data-piste=origine] .r-pistes a[data-p=origine],:root[data-piste=bordeaux] .r-pistes a[data-p=bordeaux]{background:#5C4410;color:#F3E3B8}
+:root[data-piste=enseigne] .r-pistes a[data-p=enseigne],:root[data-piste=origine] .r-pistes a[data-p=origine]{background:#5C4410;color:#F3E3B8}
 
 /* ----- En-tête ----- */
 :root[data-piste] .site-header{background:var(--fond);border-bottom:1px solid var(--ligne)}
@@ -157,16 +152,6 @@
 :root[data-piste=enseigne] .r-avis .btn-second:hover{color:var(--vif);border-color:var(--vif)}
 :root[data-piste=enseigne] .site-footer{border-top:4px solid var(--accent)}
 
-/* Nuit : tout en sombre, or, grande photo d’ouverture */
-:root[data-piste=nuit] .r-tete h2,:root[data-piste=nuit] .r-histoire h2{letter-spacing:-.5px}
-:root[data-piste=nuit] .r-avis-liste blockquote{font-size:22px}
-:root[data-piste=nuit] .r-liste h3{font-size:clamp(28px,6vw,34px)}
-:root[data-piste=nuit] .r-histoire{background:var(--fond-2)}
-:root[data-piste=nuit] .r-pratique{background:var(--fond)}
-:root[data-piste=nuit] .prod:hover{box-shadow:0 10px 28px rgba(0,0,0,.5)}
-:root[data-piste=nuit] .demo{background:#2A2418;color:#E9D9AE}
-:root[data-piste=nuit] .demo a{color:#F3E3B8}
-
 /* Origine : couleurs et polices actuelles, nouvelle mise en page */
 :root[data-piste=origine] .site-header{background:var(--sombre);border-bottom:6px solid var(--accent)}
 :root[data-piste=origine] .brand .nom{color:var(--vif)}
@@ -179,15 +164,6 @@
 :root[data-piste=origine] .site-footer{border-top:6px solid var(--accent)}
 :root[data-piste=origine] .callbar{border-top:3px solid var(--accent)}
 :root[data-piste=origine] .r-avis-liste blockquote{font-size:17px}
-
-/* Bordeaux : clair et éditorial, photo encadrée, histoire en charbon et laiton */
-:root[data-piste=bordeaux] .r-avis-liste blockquote{font-style:italic}
-:root[data-piste=bordeaux] .r-pratique{background:var(--sombre);border:none}
-:root[data-piste=bordeaux] .r-pratique .wrap>div{color:var(--sombre-2)}
-:root[data-piste=bordeaux] .r-pratique strong{color:var(--sombre-encre)}
-:root[data-piste=bordeaux] .r-k{color:var(--vif)}
-:root[data-piste=bordeaux] .r-avis-liste figure{border-top:1px solid var(--vif)}
-:root[data-piste=bordeaux] .site-footer{border-top:3px solid var(--accent)}
 
 /* =========================================================
    Pages intérieures : les anciennes variables suivent la piste,
@@ -232,8 +208,6 @@
 :root[data-piste] .hero img.hero-img{border-radius:var(--rayon)}
 :root[data-piste] .hero .btn-ligne{color:var(--encre);border-color:var(--encre)}
 :root[data-piste] .hero .btn-ligne:hover{color:var(--accent);border-color:var(--accent)}
-:root[data-piste=bordeaux] .hero img.hero-img{box-shadow:12px 12px 0 var(--vif)}
-:root[data-piste=bordeaux] .hero h1{font-weight:400}
 
 /* Fiche instrument */
 :root[data-piste] .fiche h1{font-size:clamp(28px,5vw,40px);line-height:1.15}
@@ -252,7 +226,7 @@
 :root[data-piste] .fil-ariane[hidden]+.page-head{padding-top:44px}
 @media (max-width:820px){:root[data-piste] .fil-ariane[hidden]+.page-head{padding-top:28px}}
 @media (min-width:821px){:root[data-piste] .svc-row img{height:auto;min-height:340px;align-self:stretch}}
-@media (max-width:820px){:root[data-piste] .hero img.hero-img{height:230px!important}:root[data-piste=bordeaux] .hero img.hero-img{box-shadow:8px 8px 0 var(--vif);width:calc(100% - 8px)}}
+@media (max-width:820px){:root[data-piste] .hero img.hero-img{height:230px!important}}
 
 /* =========================================================
    Fiche instrument « vitrine »
@@ -291,8 +265,6 @@
   .fv-compte{display:none}
   .fv-info{position:sticky;top:100px}
 }
-:root[data-piste=bordeaux] .fv-tete h1,:root[data-piste=nuit] .fv-tete h1{font-weight:400}
-:root[data-piste=bordeaux] .fv-savoir h2{font-style:italic}
 :root[data-piste] .field input,:root[data-piste] .field textarea,:root[data-piste] .field select,:root[data-piste] .select select{color:var(--encre)}
 :root[data-piste] .select::after{border-color:var(--encre)}
 
@@ -317,7 +289,6 @@
 
 /* Cartes : marque, nom, puis prix et état sur une ligne */
 .prod .p-marque,.une .p-marque{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin:0}
-:root[data-piste=nuit] .prod .p-marque,:root[data-piste=bordeaux] .prod .p-marque{color:var(--encre-2)}
 :root[data-piste] .prod .body{padding:16px 16px 18px;gap:6px}
 :root[data-piste] .prod h3{font-size:17px}
 .p-pied{margin-top:auto;padding-top:10px;display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -342,8 +313,6 @@
 @media (min-width:1100px){:root[data-piste] .grille-rayon{grid-template-columns:repeat(3,minmax(0,1fr))}}
 :root[data-piste] .tabs button,:root[data-piste] .chips button,:root[data-piste] .sous-tuile,:root[data-piste] .raccourcis a,:root[data-piste] .case{color:var(--encre)}
 :root[data-piste] .tabs button[aria-pressed=true],:root[data-piste] .chips button[aria-pressed=true],:root[data-piste] .sous-tuile[aria-pressed=true],:root[data-piste] .raccourcis a[aria-current=page]{color:var(--sombre-encre)}
-:root[data-piste=nuit] .tabs button[aria-pressed=true],:root[data-piste=nuit] .chips button[aria-pressed=true],:root[data-piste=nuit] .sous-tuile[aria-pressed=true],:root[data-piste=nuit] .raccourcis a[aria-current=page],:root[data-piste=nuit] .etiquettes button{background:var(--accent);color:var(--accent-encre);border-color:var(--accent)}
-:root[data-piste=nuit] .sous-tuile[aria-pressed=true] .st-n{color:var(--accent-encre)}
 
 /* =========================================================
    Accueil : ouverture plein écran (commune aux 4 thèmes),
@@ -359,8 +328,6 @@
 .r-hero .kicker{color:var(--vif)}
 :root[data-piste] .r-hero h1{font-size:clamp(46px,12.5vw,124px);line-height:.98;color:#fff;max-width:11em}
 .r-hero h1 em{font-style:normal;color:var(--vif)}
-:root[data-piste=bordeaux] .r-hero h1 em,:root[data-piste=nuit] .r-hero h1 em{font-style:italic}
-:root[data-piste=bordeaux] .r-hero h1,:root[data-piste=nuit] .r-hero h1{font-weight:400;letter-spacing:-1px}
 .r-lead{font-size:17px;line-height:1.6;color:rgba(255,255,255,.86);max-width:34em}
 :root[data-piste] .r-hero .btn-second{color:#fff;border-color:#fff}
 :root[data-piste] .r-hero .btn-second:hover{color:var(--vif);border-color:var(--vif)}
@@ -376,7 +343,6 @@
 .une-txt{padding:22px 20px 24px;display:flex;flex-direction:column;gap:10px;justify-content:center}
 .une-txt .kicker{margin:0}
 .une-txt h3{font-size:clamp(30px,7vw,52px);line-height:1.02}
-:root[data-piste=bordeaux] .une-txt h3,:root[data-piste=nuit] .une-txt h3{font-weight:400}
 .une-infos{color:var(--encre-2);font-size:15px}
 :root[data-piste] .une .prix{font-size:clamp(34px,7vw,46px);line-height:1;margin:6px 0 8px}
 .une .btn{align-self:flex-start}
@@ -385,7 +351,7 @@
 
 /* Histoire : deux photos superposées */
 .r-histoire{--bord-photo:var(--sombre)}
-:root[data-piste=enseigne] .r-histoire,:root[data-piste=nuit] .r-histoire{--bord-photo:var(--fond-2)}
+:root[data-piste=enseigne] .r-histoire{--bord-photo:var(--fond-2)}
 .r-histoire-img{position:relative;padding:0 14% 16% 0}
 .r-histoire-img .r-histoire-2{position:absolute;right:0;bottom:0;width:50%;aspect-ratio:4/3;object-fit:cover;border:6px solid var(--bord-photo);border-radius:var(--rayon)}
 .r-histoire-img figcaption{position:absolute;left:0;bottom:0;width:46%;margin:0}
@@ -406,7 +372,6 @@
 .rd-num{font-family:var(--f-titre);font-size:18px;color:var(--accent);margin:0}
 .rd-num span{color:var(--encre-2)}
 .rd-texte h3{font-size:clamp(34px,7vw,64px);line-height:1;margin:6px 0 14px}
-:root[data-piste=bordeaux] .rd-texte h3,:root[data-piste=nuit] .rd-texte h3{font-weight:400;letter-spacing:-.5px}
 .rd-texte p:not(.rd-num){color:var(--encre-2);font-size:17px;line-height:1.65;max-width:30em;margin:0 0 14px}
 .rd-texte a{font-weight:600;display:inline-flex;align-items:center;min-height:44px}
 @media (min-width:821px){.rd-textes{padding:0 24px 72px;grid-template-columns:1fr 1fr}}
@@ -431,3 +396,15 @@
   .rd-on .rd-texte{min-height:calc(100svh - var(--rd-entete,80px));padding:64px 0;border-bottom:none}
   .rd-on .rd-texte p:not(.rd-num){font-size:18px}
 }
+
+/* =========================================================
+   La grenouille, logo du magasin, mise en valeur
+   ========================================================= */
+:root[data-piste] .brand img{height:62px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+@media (max-width:820px){:root[data-piste] .brand img{height:46px}}
+.r-sceau{width:120px;height:auto;margin-bottom:-4px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.55));transform:rotate(-4deg)}
+@media (min-width:821px){.r-sceau{width:170px}}
+.r-grenouille{display:flex;align-items:center;gap:16px;margin:4px 0 0;padding:14px 16px;border:1px solid rgba(255,255,255,.16);border-radius:var(--rayon);font-size:15px;color:var(--sombre-2)}
+.r-grenouille img{width:74px;height:auto;flex-shrink:0;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+:root[data-piste=enseigne] .r-grenouille{border-color:var(--ligne);color:var(--encre-2)}
+.r-pied-logo{display:block;width:120px;height:auto;margin-bottom:14px}

@@ -88,6 +88,14 @@ Décidé le 01/12/2026, **à coder** (étape 4 bis de la feuille de route). Maqu
 - Badges : Neuf = fond `#F3E3B8` texte `#5C4410` ; Occasion = fond noir texte or.
 - Contrastes AA, cibles tactiles ≥ 44 px, vrais `<button>`/`<a>`/`<label>`.
 - Textes en français, apostrophes typographiques (’), espaces insécables avant € et dans les prix (`1 950 €`).
+- **Décidé par Mathieu le 02/12/2026** : on **garde les couleurs de la devanture** (rouge, or, noir) **et la grenouille**, qui est le logo du magasin. Ne pas proposer d’autre palette.
+
+### Refonte graphique (en cours, branche `refonte`)
+
+- Commencée le 02/12/2026 avec Maxime. Le site en ligne (`main`) n’est pas touché. Essai visible sur https://malakit51.github.io/accord-parfait-essai/ (dépôt `Malakit51/accord-parfait-essai`, remote git `essai` ; mise à jour : `git push essai refonte:main`). Le site d’essai lit le vrai tableur : ses formulaires sont réels.
+- `css/pistes.css` : 2 thèmes par variables, **Enseigne** (par défaut : couleurs de la devanture raffinées, Big Shoulders Display + Libre Franklin) et **Origine** (couleurs et polices actuelles). Sélecteur « Thème » dans le bandeau démo (`?piste=…`, retenu dans le navigateur). Atelier, Nuit et Bordeaux ont été essayés puis retirés (historique git).
+- Fait : accueil (ouverture plein écran, dernier arrivé en vitrine, services en photo fixe + textes qui défilent, histoire en bas), page rayon (bandeau photo, nouvelles cartes), fiche instrument « vitrine ». Photos du site agrandies par IA (Real-ESRGAN), sauf `luthier.webp` (visage lissé) ; à remplacer par de vraies photos haute définition.
+- À la fin : choisir le thème, fusionner `refonte` dans `main`, supprimer le dépôt d’essai, polices hébergées avec le site.
 
 ## État actuel du dépôt
 
