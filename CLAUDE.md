@@ -42,16 +42,18 @@ Le dépôt contient déjà un site de démonstration statique (HTML/CSS/JS) issu
 
 Décidé le 01/12/2026, **à coder** (étape 4 bis de la feuille de route). Maquette : https://claude.ai/artifact/W3fEb8i7p7HMWW7jTz5VHX (écrans « En rayon », « Catégorie » et leurs versions iPhone ; peut-être accessible seulement avec le compte de Maxime : en cas de doute, se fier à ce fichier).
 
-**Catégories** (chacune en neuf et en occasion) :
+**Rayons** (liste donnée par Mathieu le 02/12/2026, remplace les 7 catégories du 01/12 ; sous-types **obligatoires** à la saisie) :
 1. Guitares électriques
-2. Guitares acoustiques (folk, électro-acoustiques, classiques : étiquette « classique »)
-3. Basses
-4. Amplis (un seul rayon, étiquette « guitare » ou « basse » sur chaque fiche)
-5. Claviers
-6. Pédales et effets
-7. Autres instruments (violons, ukulélés, percussions : cajón, djembé, handpans… à confirmer)
+2. Guitares folk : Voyage, Acoustique, Électro-acoustique
+3. Guitares classiques : Enfant, Classique 4/4, Classique électro-acoustique
+4. Basses
+5. Amplis : Basse, Guitare électrique, Guitare acoustique (titre du filtre « Pour »)
+6. Claviers
+7. Pédales d’effets
+8. Autres instruments (violons, ukulélés, percussions… à confirmer)
+9. Partitions : **vraie catégorie** où Mathieu saisit lui-même ses incontournables (pas de neuf/occasion, toujours « Neuf »), formulaire de commande toujours visible en bas ; ils apparaissent aussi sur `partitions.html` (« Les incontournables »).
 
-Les guitares classiques deviendront une catégorie à part si elles pèsent dans les ventes.
+**La liste vit dans l'onglet « Rayons » du tableur** (nom, adresse, nom_court, titre_sous_types, sous_types, photo_secours), lue par le site et l'Espace : ajouter, retirer, réordonner un rayon ou changer ses sous-types = modifier l'onglet, sans toucher au code. Garde-fous : l'adresse (`?cat=`) se fixe toute seule et ne change plus ; renommer un rayon qui contient des instruments → `renommerRayon('Ancien', 'Nouveau')` dans l'éditeur ; un instrument dont le rayon a disparu s'affiche dans « Autres instruments » ; `verifierRayons()` liste les fiches mal rangées. Pas d'écran d'administration pour Mathieu (décidé le 02/12/2026 : changements rares, faits par Maxime ou Claude). `js/data.js` garde une liste de départ (mode démo, avant la réponse du tableur). Tuile d'un rayon : photo du dernier instrument ajouté, sinon `photo_secours`.
 
 **Niveau 1 : page « En rayon »**
 - Une tuile photo par catégorie, avec compteur (« 13 en rayon · dont 3 d'occasion »). Une catégorie sans stock reste visible avec l'étiquette **« Sur commande »**.
@@ -128,6 +130,7 @@ Les guitares classiques deviendront une catégorie à part si elles pèsent dans
 3. [x] Tableur + Espace Mathieu + Apps Script : déployés le 30/11/2026 sur le Gmail de démo (`API_URL` dans `js/config.js`). À refaire sur le compte du magasin au lancement (nouveau tableur, nouveau déploiement, nouvelle URL).
 4. [x] Formulaires réels (réservation, partition, contact) : onglet « Demandes » + e-mail (Gmail de démo pour l’instant ; au lancement, propriété `EMAIL_MAGASIN` ou script déployé par le compte du magasin).
 4 bis. [~] Refonte du rayon en deux niveaux : **faite le 01/12/2026** (commit 3720740, script @6). Tuiles, page catégorie `en-rayon.html?cat=<slug>` (slugs dans `window.RAYONS`, `js/data.js`), filtres, panneau mobile, « Demande de commande » (action `commande`, visible dans les Demandes de l'Espace), vendus affichés 30 jours, catégorie + sous-type dans l'Espace. Le tableur a été converti automatiquement (`migrer_`) : les électro-acoustiques existantes sont restées en « Folk » et tous les amplis en « Guitare », à corriger par Mathieu si besoin. Reste : onglet « Marques sur commande » à remplir avec Mathieu (repère `[À COMPLÉTER]` affiché sinon), marques de cordes à confirmer, sélection des ~30 partitions « incontournables » (attend la liste de Mathieu).
+4 ter. [~] Rayons du 02/12/2026 (liste de Mathieu, onglet « Rayons », Partitions en catégorie) : **déployé le 02/12/2026** (script @7). Conversion automatique des fiches à la création de l'onglet (`migrerRayons_`) : acoustiques → folk « Acoustique » / « Électro-acoustique » (ou classiques « Classique 4/4 »), amplis « Guitare » → « Guitare électrique », « Pédales et effets » → « Pédales d’effets ». Photos de secours manquantes : classique, pédale, autre instrument (à demander à Mathieu, coin photo).
 5. [ ] Séance photo au magasin + saisie du stock initial (100 à 200 instruments) avec Mathieu.
 6. [~] Pages légales rédigées (`mentions-legales.html`, `confidentialite.html`), repères « À CONFIRMER » à lever. Pas de bandeau cookies : la carte Google Maps ne se charge qu'au clic.
 7. [ ] SEO local : titres et descriptions par page, données structurées `MusicStore` (adresse, horaires, téléphone), cohérence nom/adresse/téléphone avec la fiche Google, Google Search Console.

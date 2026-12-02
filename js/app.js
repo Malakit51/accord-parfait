@@ -72,7 +72,10 @@
   // Sans adresse d’API : catalogue de démonstration.
   var CLE_CACHE = 'ap-catalogue-v2';
   var RAYONS = window.RAYONS || [];
-  function rayonParSlug(slug) { return RAYONS.filter(function (r) { return r.slug === slug; })[0] || null; }
+  function rayonParSlug(slug) { slug = (window.ANCIENS_SLUGS || {})[slug] || slug; return RAYONS.filter(function (r) { return r.slug === slug; })[0] || null; }
+  // Partitions : un rayon à part (pas de neuf / occasion, formulaire de commande toujours visible)
+  function estPartitions(r) { return !!r && r.slug === 'partitions'; }
+  function mot(r, n) { return estPartitions(r) ? (n > 1 ? 'partitions' : 'partition') : (n > 1 ? 'instruments' : 'instrument'); }
   function rayonParNom(nom) { return RAYONS.filter(function (r) { return r.nom === nom; })[0] || null; }
   // Disponibles, réservés, et vendus depuis moins de 30 jours (affichés avec la mention « Vendu »)
   function normaliser(liste) {
@@ -92,7 +95,7 @@
     // Mode démo : on reprend les changements faits dans l’Espace Mathieu de ce navigateur
     if (!CFG.API_URL) { rendre(normaliser(store.get('ap-demo-stock-v' + window.STOCK_DEMO_VERSION) || window.STOCK_DEMO), 'demo'); return; }
     var cache = store.get(CLE_CACHE);
-    if (cache && cache.items) rendre(normaliser(cache.items), 'cache', cache.marques);
+    if (cache && cache.items) { window.appliquerRayons(cache.rayons); rendre(normaliser(cache.items), 'cache', cache.marques); }
     var ctrl = window.AbortController ? new AbortController() : null;
     var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, 10000);
     fetch(CFG.API_URL + '?action=catalogue', ctrl ? { signal: ctrl.signal } : {})
@@ -100,7 +103,8 @@
       .then(function (d) {
         clearTimeout(t);
         if (!d || !d.ok) throw new Error('réponse');
-        store.set(CLE_CACHE, { t: Date.now(), items: d.items, marques: d.marques || {} });
+        store.set(CLE_CACHE, { t: Date.now(), items: d.items, marques: d.marques || {}, rayons: d.rayons || null });
+        window.appliquerRayons(d.rayons);
         rendre(normaliser(d.items), 'direct', d.marques || {});
       })
       .catch(function () {
@@ -125,7 +129,7 @@
       '<div class="vignette">' + (res ? '<span class="ruban">Réservé</span>' : '') + (vendu ? '<span class="ruban ruban-vendu">Vendu</span>' : '') +
       '<img src="' + esc(vignette(photo(it))) + '" alt="" loading="lazy" width="480" height="360" onerror="this.parentNode.classList.add(\'sans-photo\');this.remove()">' +
       (toutesPhotos(it).length > 1 ? '<span class="nb-photos">' + toutesPhotos(it).length + ' photos</span>' : '') + '</div>' +
-      '<div class="body"><div class="badges">' + badgeEtat(it) + badgeRayon(it) + '</div>' +
+      '<div class="body"><div class="badges">' + (estPartitions(rayonParNom(it.categorie)) ? '' : badgeEtat(it)) + badgeRayon(it) + '</div>' +
       '<h3>' + esc(it.nom) + '</h3><span class="prix">' + euros(it.prix) + '</span></div></a>';
   }
   function squelettes(n) { var s = ''; for (var i = 0; i < n; i++) s += '<div class="card prod squelette" aria-hidden="true"><div class="vignette"></div><div class="body"><span></span><span></span></div></div>'; return s; }
@@ -139,12 +143,22 @@
   var arr = $('#arrivages');
   if (arr) {
     arr.innerHTML = squelettes(4);
-    chargerCatalogue(function (l) { arr.innerHTML = l.filter(function (it) { return it.statut !== 'vendu'; }).sort(parDate).slice(0, 4).map(carte).join(''); });
+    chargerCatalogue(function (l) { arr.innerHTML = l.filter(function (it) { return it.statut !== 'vendu' && !estPartitions(rayonParNom(it.categorie)); }).sort(parDate).slice(0, 4).map(carte).join(''); });
+  }
+
+  // ---------- Partitions : les incontournables (rayon « Partitions » du catalogue) ----------
+  var inc = $('#incontournables');
+  if (inc) {
+    chargerCatalogue(function (l) {
+      var p = l.filter(function (it) { return it.statut !== 'vendu' && estPartitions(rayonParNom(it.categorie)); }).sort(parDate);
+      $('#bloc-incontournables').hidden = !p.length;
+      inc.innerHTML = p.map(carte).join('');
+    });
   }
 
   // ---------- En rayon ----------
   // Deux niveaux sur la même page :
-  //   en-rayon.html                 → les 7 rayons en tuiles + recherche
+  //   en-rayon.html                 → les rayons en tuiles + recherche (liste : onglet « Rayons » du tableur)
   //   en-rayon.html?cat=basses      → un rayon : onglets Neuf / Occasions, tri, filtres marque / prix / sous-type
   //   en-rayon.html?etat=occasion   → toutes les occasions (même écran, tous rayons)
   // Jamais d’impasse : rayon vide, recherche ou filtres sans résultat → formulaire « Demande de commande » pré-rempli.
@@ -221,12 +235,16 @@
     function commande(ou, titre, texte, modele, r, effacable) {
       ou.appendChild(blocCmd); blocCmd.hidden = false;
       $('#cmd-effacer').hidden = !effacable;
+      var part = estPartitions(r);
+      $('#cmd-lib-modele').textContent = part ? 'Partition recherchée (titre, auteur, méthode) *' : 'Modèle recherché *';
+      $('#cmd-modele').placeholder = part ? 'Méthode Rose, songbook des Beatles…' : 'Gibson SG, basse 5 cordes…';
+      $('#cmd-budget').parentNode.hidden = part;
       var f = $('form', blocCmd);
       if (f.classList.contains('envoye')) return; // déjà envoyé : on laisse la confirmation
       $('#cmd-titre').textContent = titre;
       $('#cmd-texte').textContent = texte;
       var m = r ? marquesCommande(r) : [];
-      $('#cmd-marques').hidden = !r;
+      $('#cmd-marques').hidden = !r || part;
       $('#cmd-marques').innerHTML = m.length ? '<strong>Marques possibles :</strong> ' + m.map(esc).join(', ') + ', et toute la gamme sur demande.' :
         '<strong>Marques possibles :</strong> <span class="a-completer">[À COMPLÉTER : marques que Mathieu commande pour ce rayon]</span>';
       if (blocCmd.dataset.prerempli !== modele) { $('#cmd-modele').value = modele; blocCmd.dataset.prerempli = modele; }
@@ -250,7 +268,7 @@
         return '<a class="tuile' + (l.length ? '' : ' tuile-vide') + '" href="en-rayon.html?cat=' + r.slug + '">' +
           '<img src="' + esc(img ? vignette(img.photo) : r.image) + '" alt="" loading="lazy" onerror="this.remove()">' +
           '<span class="tuile-txt"><span class="tuile-nom">' + esc(r.nom) + '</span><span class="tuile-sous">' +
-          (l.length ? l.length + ' en rayon' + (occ ? ' · dont ' + occ + ' d’occasion' : '') : 'Sur commande') + '</span></span></a>';
+          (l.length ? (estPartitions(r) ? l.length + ' ' + mot(r, l.length) + ' incontournable' + (l.length > 1 ? 's' : '') + ' · et sur commande' : l.length + ' en rayon' + (occ ? ' · dont ' + occ + ' d’occasion' : '')) : 'Sur commande') + '</span></span></a>';
       }).join('');
       var nbOcc = dispo.filter(function (it) { return it.etat === 'Occasion'; }).length;
       $('#nb-occasions').textContent = nbOcc ? nbOcc + (nbOcc > 1 ? ' instruments d’occasion' : ' instrument d’occasion') + ', contrôlés et réglés par Mathieu avant la vente.' : 'Contrôlées et réglées par Mathieu avant la vente.';
@@ -293,6 +311,8 @@
         b.setAttribute('aria-pressed', String(v === S.etat));
         $('.n', b).textContent = STOCK.length ? n : '';
       });
+      $('#tabs-etat').hidden = estPartitions(r);
+      if (estPartitions(r)) S.etat = 'tout';
       $('#tri').value = S.tri;
       // Marques : seulement celles présentes, avec compteur
       var marques = {};
@@ -309,6 +329,8 @@
         var n = dispo.filter(function (it) { return correspond(it, 'prix') && t.ok(it.prix); }).length, on = S.prix === t.id;
         return '<button type="button" data-v="' + t.id + '" aria-pressed="' + on + '"' + (n || on ? '' : ' disabled') + '>' + t.label + ' <span class="n">' + n + '</span></button>';
       }).join('');
+      var utiles = TRANCHES.filter(function (t) { return dispo.some(function (it) { return correspond(it, 'prix') && t.ok(it.prix); }); }).length;
+      $('#liste-prix').parentNode.hidden = utiles < 2 && !S.prix;
       // Filtre propre au rayon
       var opts = r && r.sous ? r.sous : [];
       $('#f-sous').hidden = !opts.length;
@@ -331,20 +353,24 @@
       // Résultats : disponibles et réservés, puis vendus récents
       var l = trier(STOCK.filter(function (it) { return correspond(it); }));
       var n = l.filter(enStock).length;
-      $('#compte').textContent = n + (n > 1 ? ' instruments' : ' instrument');
+      $('#compte').textContent = n + ' ' + mot(r, n);
       $('#voir-n').textContent = 'Voir ' + (n > 1 ? 'les ' + n + ' résultats' : n === 1 ? 'le résultat' : 'les résultats');
       $('#catalogue').innerHTML = l.map(carte).join('');
       // Jamais d’impasse
       var rayonVide = r && !dispo.some(function (it) { return it.categorie === r.nom; });
       $('#corps-rayon').classList.toggle('sans-filtres', !!rayonVide); $('#barre-cat').hidden = !!rayonVide;
       if (rayonVide) {
-        commande($('#zone-commande'), r.nom + ' : sur commande',
+        commande($('#zone-commande'), r.nom + ' : sur commande', estPartitions(r) ?
+          'Plus de 5000 partitions en magasin, et tout le reste se commande : dites à Mathieu ce que vous cherchez, il vous prévient dès qu’elle arrive.' :
           'Rien en rayon pour l’instant, mais Mathieu peut vous commander ce qu’il vous faut. Dites-lui ce que vous cherchez : il vous rappelle avec un prix et un délai.', '', r);
       } else if (!n) {
         var desc = [S.marques.join(' ou '), S.sous, r ? r.court.toLowerCase() : '', S.etat === 'occasion' ? 'd’occasion' : S.etat === 'neuf' ? 'neuf' : '',
           S.prix ? TRANCHES.filter(function (t) { return t.id === S.prix; })[0].label.toLowerCase() : ''].filter(Boolean).join(', ');
         commande($('#zone-commande'), 'Pas en rayon en ce moment, mais Mathieu peut vous le commander',
           'Aucun instrument ne correspond à ces filtres. Dites à Mathieu ce que vous cherchez : il vous rappelle avec un prix et un délai.', desc.charAt(0).toUpperCase() + desc.slice(1), r, true);
+      } else if (estPartitions(r)) {
+        commande($('#zone-commande-bas'), 'Une partition qui n’est pas dans la sélection ?',
+          'Plus de 5000 partitions en magasin, et tout le reste se commande : dites à Mathieu ce que vous cherchez, il vous prévient dès qu’elle arrive.', '', r);
       } else cacherCommande();
       ecrireUrl();
     }

@@ -19,20 +19,52 @@
  * Il est rangé dans les propriétés du script, jamais dans ce fichier ni dans le dépôt GitHub.
  *
  * Pour changer le code : lancer nouveauCode().
+ *
+ * Rayons (catégories) : onglet « Rayons » du tableur, une ligne par rayon, dans l’ordre d’affichage.
+ * Le site et l’Espace le relisent tout seuls (une minute au plus). Garde-fous :
+ *  - l’« adresse » (en-rayon.html?cat=…) se remplit toute seule et ne change plus, même si on renomme ;
+ *  - pour renommer un rayon qui contient déjà des instruments : renommerRayon('Ancien nom', 'Nouveau nom') ;
+ *  - un instrument dont le rayon a disparu s’affiche dans « Autres instruments » (rien n’est perdu) ;
+ *    verifierRayons() liste ces instruments.
  * Pour remplir le tableur avec les 28 instruments de démonstration : lancer importerDemo().
  */
 
 var FEUILLE = 'Catalogue';
 // « photos » : photos supplémentaires facultatives (une adresse par ligne), après la photo principale.
-// « categorie » (une des 7) et « sous_type » (facultatif) remplacent l’ancienne colonne « type » (conversion automatique : migrer_).
+// « categorie » (un nom de l’onglet « Rayons ») et « sous_type » remplacent l’ancienne colonne « type » (conversion automatique : migrer_).
 // « date_vendu » : remplie quand un instrument passe en « vendu » ; le site le montre encore 30 jours.
 var COLONNES = ['id', 'nom', 'marque', 'categorie', 'etat', 'prix', 'statut', 'photo', 'description', 'date_ajout', 'photos', 'sous_type', 'date_vendu'];
 var PHOTOS_MAX = 15;
-var CATEGORIES = ['Guitares électriques', 'Guitares acoustiques', 'Basses', 'Amplis', 'Claviers', 'Pédales et effets', 'Autres instruments'];
-var SOUS_TYPES = { 'Guitares acoustiques': ['Folk', 'Électro-acoustique', 'Classique'], 'Amplis': ['Guitare', 'Basse'] };
-// Anciens types → catégorie (+ sous-type). Sert aussi pour un téléphone qui aurait encore l’ancien Espace en mémoire.
-var ANCIENS_TYPES = { 'Électrique': ['Guitares électriques', ''], 'Folk': ['Guitares acoustiques', 'Folk'], 'Basse': ['Basses', ''],
-  'Ampli': ['Amplis', 'Guitare'], 'Clavier': ['Claviers', ''], 'Pédales': ['Pédales et effets', ''] };
+var RAYONS = 'Rayons';
+var COLONNES_RAYONS = ['nom', 'adresse', 'nom_court', 'titre_sous_types', 'sous_types', 'photo_secours'];
+// Rayons de départ (décidés avec Mathieu le 02/12/2026). Ensuite, c’est l’onglet « Rayons » qui fait foi.
+var RAYONS_DEFAUT = [
+  ['Guitares électriques', 'electriques', 'Électrique', '', '', 'img/interieur.webp'],
+  ['Guitares folk', 'folk', 'Folk', 'Type', 'Voyage, Acoustique, Électro-acoustique', 'img/interieur.webp'],
+  ['Guitares classiques', 'classiques', 'Classique', 'Type', 'Enfant, Classique 4/4, Classique électro-acoustique', 'img/interieur.webp'],
+  ['Basses', 'basses', 'Basse', '', '', 'img/interieur.webp'],
+  ['Amplis', 'amplis', 'Ampli', 'Pour', 'Basse, Guitare électrique, Guitare acoustique', 'img/interieur.webp'],
+  ['Claviers', 'claviers', 'Clavier', '', '', 'img/interieur.webp'],
+  ['Pédales d’effets', 'pedales', 'Pédale', '', '', 'img/interieur.webp'],
+  ['Autres instruments', 'autres', 'Autre', '', '', 'img/interieur.webp'],
+  ['Partitions', 'partitions', 'Partition', '', '', 'img/librairie.webp']
+];
+var RAYON_SECOURS = 'Autres instruments';
+// Anciens types → catégorie (+ sous-type). Sert aussi pour un téléphone qui aurait encore un ancien Espace en mémoire.
+var ANCIENS_TYPES = { 'Électrique': ['Guitares électriques', ''], 'Folk': ['Guitares folk', 'Acoustique'], 'Basse': ['Basses', ''],
+  'Ampli': ['Amplis', 'Guitare électrique'], 'Clavier': ['Claviers', ''], 'Pédales': ['Pédales d’effets', ''] };
+// Catégories du 01/12/2026 (« catégorie|sous-type », * = n’importe lequel) → rayons du 02/12/2026
+var ANCIENNES_CATEGORIES = {
+  'Guitares acoustiques|Folk': ['Guitares folk', 'Acoustique'], 'Guitares acoustiques|': ['Guitares folk', 'Acoustique'],
+  'Guitares acoustiques|Électro-acoustique': ['Guitares folk', 'Électro-acoustique'],
+  'Guitares acoustiques|Classique': ['Guitares classiques', 'Classique 4/4'],
+  'Amplis|Guitare': ['Amplis', 'Guitare électrique'], 'Pédales et effets|*': ['Pédales d’effets', null]
+};
+function convertirCategorie_(cat, sous) {
+  cat = String(cat || ''); sous = String(sous || '');
+  var c = ANCIENNES_CATEGORIES[cat + '|' + sous] || ANCIENNES_CATEGORIES[cat + '|*'];
+  return c ? [c[0], c[1] == null ? sous : c[1]] : [cat, sous];
+}
 var JOURS_VENDU = 30;
 var MARQUES = 'Marques sur commande';
 var ETATS = ['Neuf', 'Occasion'];
@@ -55,11 +87,8 @@ function installer() {
   f.getRange('A:A').setNumberFormat('@');
   f.getRange('J:J').setNumberFormat('@');
   f.getRange('F:F').setNumberFormat('#,##0 "€"');
-  var liste = function (valeurs) { return SpreadsheetApp.newDataValidation().requireValueInList(valeurs, true).setAllowInvalid(false).build(); };
-  f.getRange(2, 4, 999, 1).setDataValidation(liste(CATEGORIES));
-  f.getRange(2, 12, 999, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Folk', 'Électro-acoustique', 'Classique', 'Guitare', 'Basse'], true).setAllowInvalid(true).build());
-  f.getRange(2, 5, 999, 1).setDataValidation(liste(ETATS));
-  f.getRange(2, 7, 999, 1).setDataValidation(liste(STATUTS));
+  feuilleRayons_();
+  validations_(f);
   f.setColumnWidth(2, 260); f.setColumnWidth(8, 220); f.setColumnWidth(9, 300);
 
   var props = PropertiesService.getScriptProperties();
@@ -116,6 +145,7 @@ function importerDemo() {
     var date = Utilities.formatDate(new Date(t0 - i * 2 * 864e5), 'Europe/Paris', 'yyyy-MM-dd');
     var ph = PHOTOS_DEMO[d[0]] || [];
     var cat = ANCIENS_TYPES[d[3]] || [d[3], ''];
+    if (/électro/.test(d[1]) || /^eastman-ac/.test(d[0])) cat = ['Guitares folk', 'Électro-acoustique'];
     var it = { id: d[0], nom: d[1], marque: d[2], categorie: cat[0], sous_type: cat[1], etat: d[4], prix: d[5], statut: d[6],
       photo: ph.length ? SITE_DEMO + ph[0] : '', description: d[7], date_ajout: date, date_vendu: '',
       photos: ph.slice(1).map(function (p) { return SITE_DEMO + p; }).join('\n') };
@@ -187,7 +217,7 @@ function doGet(e) {
   var items = lire_().filter(function (it) {
     return it.statut === 'disponible' || it.statut === 'réservé' || (it.statut === 'vendu' && it.date_vendu && it.date_vendu >= limite);
   });
-  var sortie = JSON.stringify({ ok: true, items: items, marques: lireMarques_() });
+  var sortie = JSON.stringify({ ok: true, items: items, marques: lireMarques_(), rayons: lireRayons_() });
   if (sortie.length < 90000) cache.put('catalogue', sortie, 60);
   return ContentService.createTextOutput(sortie).setMimeType(ContentService.MimeType.JSON);
 }
@@ -206,7 +236,7 @@ function doPost(e) {
     verrou.waitLock(20000);
     switch (d.action) {
       case 'connexion': return json_({ ok: true });
-      case 'stock':     return json_({ ok: true, items: lire_() });
+      case 'stock':     return json_({ ok: true, items: lire_(), rayons: lireRayons_() });
       case 'ajouter':   return json_(ajouter_(d));
       case 'modifier':  return json_(modifier_(d));
       case 'supprimer': return json_(supprimer_(d));
@@ -240,7 +270,7 @@ function verifierCode_(code) {
 function ajouter_(d) {
   var it = nettoyer_(d.item || {});
   if (!it.nom) return { ok: false, erreur: 'Il manque le nom.' };
-  if (CATEGORIES.indexOf(it.categorie) === -1) return { ok: false, erreur: 'Choisissez une catégorie.' };
+  if (nomsRayons_().indexOf(it.categorie) === -1) return { ok: false, erreur: 'Choisissez une catégorie.' };
   if (ETATS.indexOf(it.etat) === -1) return { ok: false, erreur: 'Choisissez Neuf ou Occasion.' };
   if (!(it.prix > 0)) return { ok: false, erreur: 'Prix invalide.' };
   it.id = identifiant_(it.nom);
@@ -263,7 +293,7 @@ function modifier_(d) {
   Object.keys(champs).forEach(function (k) {
     if (permis.indexOf(k) === -1) return;
     if (k === 'statut' && STATUTS.indexOf(champs[k]) === -1) return;
-    if (k === 'categorie' && CATEGORIES.indexOf(champs[k]) === -1) return;
+    if (k === 'categorie' && nomsRayons_().indexOf(champs[k]) === -1) return;
     if (k === 'etat' && ETATS.indexOf(champs[k]) === -1) return;
     if (k === 'prix' && !(champs[k] > 0)) return;
     if (k === 'nom' && !champs[k]) return;
@@ -487,6 +517,7 @@ function feuille_() {
     f.getRange(1, 1, 1, COLONNES.length).setValues([COLONNES]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
     f.setColumnWidth(COLONNES.length, 220);
   }
+  if (!SpreadsheetApp.getActiveSpreadsheet().getSheetByName(RAYONS)) migrerRayons_(f);
   return f;
 }
 
@@ -504,23 +535,126 @@ function migrer_(f) {
     f.getRange(2, cSous, n - 1, 1).setValues(types.map(function (l) { return [(ANCIENS_TYPES[l[0]] || ['', ''])[1]]; }));
     f.getRange(2, cVendu, n - 1, 1).setNumberFormat('@').setValues(statuts.map(function (l) { return [l[0] === 'vendu' ? aujourdhui : '']; }));
   }
-  var liste = SpreadsheetApp.newDataValidation().requireValueInList(CATEGORIES, true).setAllowInvalid(false).build();
-  f.getRange(2, 4, 999, 1).setDataValidation(liste);
-  f.getRange(2, COLONNES.indexOf('sous_type') + 1, 999, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['Folk', 'Électro-acoustique', 'Classique', 'Guitare', 'Basse'], true).setAllowInvalid(true).build());
   f.getRange(1, COLONNES.indexOf('date_vendu') + 1, 1000, 1).setNumberFormat('@');
+  viderCache_();
+}
+
+// Une seule fois, automatiquement (02/12/2026) : création de l’onglet « Rayons » et passage des fiches aux nouveaux rayons
+// (acoustiques → folk ou classiques, amplis « Guitare » → « Guitare électrique », « Pédales et effets » → « Pédales d’effets »).
+function migrerRayons_(f) {
+  feuilleRayons_();
+  var n = f.getLastRow();
+  if (n >= 2) {
+    var cC = COLONNES.indexOf('categorie') + 1, cS = COLONNES.indexOf('sous_type') + 1;
+    var cats = f.getRange(2, cC, n - 1, 1).getValues(), sous = f.getRange(2, cS, n - 1, 1).getValues();
+    var conv = cats.map(function (l, i) { return convertirCategorie_(l[0], sous[i][0]); });
+    f.getRange(2, cC, n - 1, 1).clearDataValidations().setValues(conv.map(function (c) { return [c[0]]; }));
+    f.getRange(2, cS, n - 1, 1).clearDataValidations().setValues(conv.map(function (c) { return [c[1]]; }));
+  }
+  validations_(f);
+  var fm = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(MARQUES);
+  if (fm && fm.getLastRow() >= 2) {
+    var a = fm.getRange(2, 1, fm.getLastRow() - 1, 1);
+    a.setValues(a.getValues().map(function (l) { return [convertirCategorie_(l[0], '')[0]]; }));
+  }
   feuilleMarques_();
   viderCache_();
+}
+
+// Listes déroulantes du Catalogue. La catégorie suit l’onglet « Rayons » ; le sous-type reste libre (dépend du rayon).
+function validations_(f) {
+  var liste = function (valeurs) { return SpreadsheetApp.newDataValidation().requireValueInList(valeurs, true).setAllowInvalid(false).build(); };
+  var fr = feuilleRayons_();
+  f.getRange(2, COLONNES.indexOf('categorie') + 1, 999, 1).setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInRange(fr.getRange('A2:A60'), true).setAllowInvalid(false).build());
+  f.getRange(2, COLONNES.indexOf('sous_type') + 1, 999, 1).clearDataValidations();
+  f.getRange(2, COLONNES.indexOf('etat') + 1, 999, 1).setDataValidation(liste(ETATS));
+  f.getRange(2, COLONNES.indexOf('statut') + 1, 999, 1).setDataValidation(liste(STATUTS));
+}
+
+// ───────────────────────────── Rayons ─────────────────────────────
+
+function feuilleRayons_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), f = ss.getSheetByName(RAYONS);
+  if (f) return f;
+  f = ss.insertSheet(RAYONS);
+  f.getRange(1, 1, 1, COLONNES_RAYONS.length).setValues([COLONNES_RAYONS]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+  f.getRange(2, 1, RAYONS_DEFAUT.length, COLONNES_RAYONS.length).setValues(RAYONS_DEFAUT);
+  f.setFrozenRows(1);
+  f.setColumnWidth(1, 200); f.setColumnWidth(2, 110); f.setColumnWidth(3, 110); f.setColumnWidth(4, 130); f.setColumnWidth(5, 420); f.setColumnWidth(6, 180);
+  f.getRange('A1').setNote('Une ligne par rayon, dans l’ordre d’affichage sur le site.\n' +
+    'nom : affiché sur le site. Pour renommer un rayon qui contient des instruments, lancer renommerRayon() (sinon ils passent dans « Autres instruments »).\n' +
+    'adresse : se remplit toute seule, ne pas la changer (liens partagés, Google).\n' +
+    'nom_court : étiquette sur les fiches et boutons de l’Espace.\n' +
+    'sous_types : séparés par des virgules ; obligatoires à la saisie s’il y en a. titre_sous_types : titre du filtre (« Type », « Pour »…).\n' +
+    'photo_secours : image de la tuile quand le rayon est vide (sinon : photo du dernier instrument ajouté).');
+  return f;
+}
+
+var rayonsLus_ = null;
+function lireRayons_() {
+  if (rayonsLus_) return rayonsLus_;
+  var f = feuilleRayons_(), n = f.getLastRow(), vus = {}, l = [];
+  if (n >= 2) f.getRange(2, 1, n - 1, COLONNES_RAYONS.length).getValues().forEach(function (v, i) {
+    var nom = String(v[0] || '').trim();
+    if (!nom) return;
+    var slug = String(v[1] || '').trim();
+    if (!slug) { slug = adresse_(nom, vus); f.getRange(i + 2, 2).setValue(slug); } // fixée une fois pour toutes
+    if (vus[slug]) return;
+    vus[slug] = true;
+    l.push({ nom: nom, slug: slug, court: String(v[2] || '').trim() || nom, sousNom: String(v[3] || '').trim() || 'Type',
+      sous: String(v[4] || '').split(/\s*[,;\n]\s*/).map(function (x) { return x.trim(); }).filter(String),
+      image: String(v[5] || '').trim() || 'img/interieur.webp' });
+  });
+  if (!l.length) l = RAYONS_DEFAUT.map(function (v) { // onglet vidé par erreur : on garde les rayons de départ
+    return { nom: v[0], slug: v[1], court: v[2], sousNom: v[3] || 'Type', sous: v[4] ? v[4].split(/\s*,\s*/) : [], image: v[5] };
+  });
+  rayonsLus_ = l;
+  return l;
+}
+function nomsRayons_() { return lireRayons_().map(function (r) { return r.nom; }); }
+function sousTypes_(cat) { var r = lireRayons_().filter(function (x) { return x.nom === cat; })[0]; return r ? r.sous : []; }
+function adresse_(nom, pris) {
+  var b = String(nom).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'rayon', s = b, i = 2;
+  while (pris[s]) s = b + '-' + i++;
+  return s;
+}
+
+// À lancer depuis l’éditeur : renomme un rayon partout (onglet Rayons, instruments, marques). L’adresse de la page ne change pas.
+function renommerRayon(ancien, nouveau) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), n = 0;
+  [[feuilleRayons_(), 1], [ss.getSheetByName(MARQUES), 1], [feuille_(), COLONNES.indexOf('categorie') + 1]].forEach(function (x) {
+    var f = x[0]; if (!f || f.getLastRow() < 2) return;
+    var r = f.getRange(2, x[1], f.getLastRow() - 1, 1), v = r.getValues();
+    v.forEach(function (l) { if (String(l[0]).trim() === ancien) { l[0] = nouveau; n++; } });
+    r.setValues(v);
+  });
+  rayonsLus_ = null; viderCache_();
+  Logger.log(n + ' cellules renommées : « ' + ancien + ' » → « ' + nouveau + ' ».');
+}
+
+// À lancer depuis l’éditeur : instruments dont le rayon n’existe plus, ou sans sous-type alors que leur rayon en demande un.
+function verifierRayons() {
+  var noms = nomsRayons_(), pb = [];
+  lire_().forEach(function (it) {
+    if (noms.indexOf(it.categorie) === -1) pb.push(it.nom + ' : rayon « ' + it.categorie + ' » inconnu (affiché dans « ' + RAYON_SECOURS + ' »)');
+    else if (sousTypes_(it.categorie).length && sousTypes_(it.categorie).indexOf(it.sous_type) === -1) pb.push(it.nom + ' : sous-type « ' + it.sous_type + ' » à choisir parmi ' + sousTypes_(it.categorie).join(', '));
+  });
+  Logger.log(pb.length ? pb.join('\n') : 'Tout est rangé.');
 }
 
 // Onglet « Marques sur commande » : une ligne par catégorie, les marques séparées par des virgules.
 // Vide = le site propose les marques déjà vues en rayon dans cette catégorie.
 function feuilleMarques_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), f = ss.getSheetByName(MARQUES);
-  if (f) return f;
-  f = ss.insertSheet(MARQUES);
-  f.getRange(1, 1, 1, 2).setValues([['categorie', 'marques']]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
-  f.getRange(2, 1, CATEGORIES.length, 1).setValues(CATEGORIES.map(function (c) { return [c]; }));
-  f.setColumnWidth(1, 200); f.setColumnWidth(2, 520); f.setFrozenRows(1);
+  if (!f) {
+    f = ss.insertSheet(MARQUES);
+    f.getRange(1, 1, 1, 2).setValues([['categorie', 'marques']]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+    f.setColumnWidth(1, 200); f.setColumnWidth(2, 520); f.setFrozenRows(1);
+  }
+  var deja = f.getLastRow() >= 2 ? f.getRange(2, 1, f.getLastRow() - 1, 1).getValues().map(function (l) { return String(l[0]).trim(); }) : [];
+  var manque = nomsRayons_().filter(function (c) { return deja.indexOf(c) === -1; });
+  if (manque.length) f.getRange(f.getLastRow() + 1, 1, manque.length, 1).setValues(manque.map(function (c) { return [c]; }));
   return f;
 }
 function lireMarques_() {
@@ -557,7 +691,8 @@ function ligneDe_(id) {
 function nettoyer_(o) {
   var r = {};
   if (o.type && !o.categorie && ANCIENS_TYPES[o.type]) { o.categorie = ANCIENS_TYPES[o.type][0]; if (o.sous_type == null) o.sous_type = ANCIENS_TYPES[o.type][1]; }
-  if (o.categorie && o.sous_type && (SOUS_TYPES[o.categorie] || []).indexOf(o.sous_type) === -1) o.sous_type = '';
+  if (o.categorie && nomsRayons_().indexOf(o.categorie) === -1) { var c = convertirCategorie_(o.categorie, o.sous_type); o.categorie = c[0]; o.sous_type = c[1]; }
+  if (o.categorie && o.sous_type && sousTypes_(o.categorie).indexOf(o.sous_type) === -1) o.sous_type = '';
   ['nom', 'marque', 'categorie', 'sous_type', 'etat', 'statut', 'description'].forEach(function (k) {
     if (o[k] != null) r[k] = String(o[k]).replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, k === 'description' ? 1500 : 120);
   });

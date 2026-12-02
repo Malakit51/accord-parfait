@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=15">
+<link rel="stylesheet" href="css/style.css?v=16">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
@@ -72,6 +72,7 @@
         <p class="fraicheur">Stock mis à jour par le magasin. Un doute avant de vous déplacer ? Appelez le <a href="tel:+33326473368">03 26 47 33 68</a>.</p>
         <div id="zone-commande"></div>
         <div class="grid grid-prod" id="catalogue"></div>
+        <div id="zone-commande-bas"></div>
       </section>
     </div>
   </div>
@@ -83,7 +84,7 @@
       <div class="avant" style="display:flex;flex-direction:column;gap:14px">
         <input type="hidden" name="categorie" id="cmd-categorie"><div class="piege" aria-hidden="true"><label>Site web <input name="site_web" type="text" tabindex="-1" autocomplete="off"></label></div>
         <div class="fields">
-          <div class="field" style="flex-basis:100%"><label for="cmd-modele">Modèle recherché *</label><input id="cmd-modele" name="modele" type="text" required placeholder="Gibson SG, basse 5 cordes…"></div>
+          <div class="field" style="flex-basis:100%"><label for="cmd-modele" id="cmd-lib-modele">Modèle recherché *</label><input id="cmd-modele" name="modele" type="text" required placeholder="Gibson SG, basse 5 cordes…"></div>
           <div class="field"><label for="cmd-budget">Budget</label><input id="cmd-budget" name="budget" type="text" inputmode="numeric" placeholder="1 500 €"></div>
           <div class="field"><label for="cmd-nom">Nom *</label><input id="cmd-nom" name="nom" type="text" autocomplete="name" required></div>
           <div class="field" style="flex-basis:100%"><label for="cmd-contact">Téléphone ou e-mail *</label><input id="cmd-contact" name="contact" type="text" autocomplete="tel" required></div>
@@ -106,8 +107,8 @@
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
-<script src="js/config.js?v=15"></script>
-<script src="js/data.js?v=15"></script>
-<script src="js/app.js?v=15"></script>
+<script src="js/config.js?v=16"></script>
+<script src="js/data.js?v=16"></script>
+<script src="js/app.js?v=16"></script>
 </body>
 </html>

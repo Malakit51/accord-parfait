@@ -163,6 +163,7 @@
     api('stock').then(function (r) {
       $('#chargement').hidden = true;
       if (!r.ok) { if (code) toast(r.erreur); return; }
+      if (window.appliquerRayons(r.rayons)) construireRayons(); // rayons modifiés dans le tableur
       STOCK = r.items.map(window.categoriser); charge = true; chargerDemandes(true);
       if (suite) suite(); else afficherListe();
     });
@@ -341,10 +342,15 @@
       return '<label><input type="radio" name="' + nom + '" value="' + esc(v) + '"><span>' + esc(v) + '</span></label>';
     }).join('');
   }
-  $('#choix-type').innerHTML = RAYONS.map(function (r) {
-    return '<label><input type="radio" name="categorie" value="' + esc(r.nom) + '"><span>' + esc(r.court) + '</span></label>';
-  }).join('');
-  // Sous-type : seulement pour les rayons qui en ont (acoustiques, amplis). Facultatif : un second appui le retire.
+  // Rayons : liste de l’onglet « Rayons » du tableur (reconstruite si elle change, en gardant le choix en cours)
+  function construireRayons() {
+    var avant = ($('#f-ajout input[name=categorie]:checked') || {}).value, sous = ($('#f-ajout input[name=sous_type]:checked') || {}).value;
+    $('#choix-type').innerHTML = RAYONS.map(function (r) {
+      return '<label><input type="radio" name="categorie" value="' + esc(r.nom) + '"' + (r.nom === avant ? ' checked' : '') + '><span>' + esc(r.court) + '</span></label>';
+    }).join('');
+    majSous(sous || '');
+  }
+  // Sous-type : seulement pour les rayons qui en ont (folk, classiques, amplis…). Obligatoire dans ce cas.
   function majSous(valeur) {
     var cat = ($('#f-ajout input[name=categorie]:checked') || {}).value, r = rayon(cat), opts = r && r.sous ? r.sous : [];
     $('#f-sous').hidden = !opts.length;
@@ -354,10 +360,13 @@
       return '<label><input type="radio" name="sous_type" value="' + esc(o) + '"' + (o === valeur ? ' checked' : '') + '><span>' + esc(o) + '</span></label>';
     }).join('');
   }
-  $('#choix-type').addEventListener('change', function () { majSous(''); });
-  var sousAvant = null;
-  $('#choix-sous').addEventListener('pointerdown', function (e) { var i = e.target.closest('label') && $('input', e.target.closest('label')); sousAvant = i && i.checked ? i : null; });
-  $('#choix-sous').addEventListener('click', function (e) { var i = e.target.closest('input'); if (i && i === sousAvant) { i.checked = false; sousAvant = null; } });
+  construireRayons();
+  $('#choix-type').addEventListener('change', function () {
+    majSous('');
+    // Partitions : toujours neuves
+    var r = rayon(($('#f-ajout input[name=categorie]:checked') || {}).value), neuf = $('#f-ajout input[name=etat][value="Neuf"]');
+    if (r && r.slug === 'partitions' && neuf) neuf.checked = true;
+  });
   choix('#choix-etat', ETATS, 'etat');
   function marques() {
     var marques = {};
@@ -476,7 +485,7 @@
     var sous = ($('input[name=sous_type]:checked', f) || {}).value || '';
     var etat = ($('input[name=etat]:checked', f) || {}).value;
     var marque = $('#marque').value.trim(), modele = $('#modele').value.trim(), prix = prixSaisi($('#prix').value);
-    var manque = !aPhoto && !(edition && edition.photo) ? 'Ajoutez une photo.' : !categorie ? 'Choisissez la catégorie.' : !etat ? 'Neuf ou occasion ?' :
+    var manque = !aPhoto && !(edition && edition.photo) ? 'Ajoutez une photo.' : !categorie ? 'Choisissez la catégorie.' : (rayon(categorie) || {}).sous && rayon(categorie).sous.length && !sous ? 'Cochez une case dans « ' + rayon(categorie).sousNom + ' ».' : !etat ? 'Neuf ou occasion ?' :
       !marque ? 'Indiquez la marque.' : !modele ? (edition ? 'Indiquez le nom de l’annonce.' : 'Indiquez le modèle.') : !(prix > 0) ? 'Indiquez le prix.' : '';
     if (manque) { err.hidden = false; err.textContent = manque; return; }
     err.hidden = true;
