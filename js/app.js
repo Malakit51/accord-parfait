@@ -163,41 +163,31 @@
     });
   }
 
-  // ---------- Accueil : services en défilement épinglé ----------
-  // La section reste à l’écran pendant qu’on fait défiler : chaque photo glisse sur la précédente, le texte change.
-  // Sans animation (réglage « réduire les animations ») ou sans script : simple liste.
+  // ---------- Accueil : services, photo fixe et textes qui défilent ----------
+  // La photo reste à l’écran ; les textes défilent normalement. Quand un texte laisse la place au suivant,
+  // la photo suivante glisse par-dessus. Sans animation (réglage « réduire les animations ») ou sans script : simple liste.
   var defile = $('#services-defile');
   if (defile && window.matchMedia && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     defile.classList.add('rd-on');
-    var rdPhotos = $$('.rd-photo', defile), rdTextes = $$('.rd-texte', defile), rdBoutons = $$('.rd-nav button', defile), rdN = rdTextes.length, rdActuel = -1, rdAttente = false;
+    var rdPhotos = $$('.rd-photo', defile), rdTextes = $$('.rd-texte', defile), rdActuel = -1, rdAttente = false;
     var rdMesures = function () {
       var h = $('.site-header'), c = $('.callbar');
       defile.style.setProperty('--rd-entete', (h ? h.offsetHeight : 0) + 'px');
       defile.style.setProperty('--rd-pied', (c && getComputedStyle(c).display !== 'none' ? c.offsetHeight : 0) + 'px');
     };
-    var rdAvancement = function () {
-      var piste = $('.rd-piste', defile), r = piste.getBoundingClientRect(), ecran = $('.rd-ecran', defile).offsetHeight;
-      var haut = parseFloat(getComputedStyle(defile).getPropertyValue('--rd-entete')) || 0;
-      return Math.min(Math.max((haut - r.top) / Math.max(r.height - ecran, 1), 0), 0.9999);
-    };
     var rdMaj = function () {
       rdAttente = false;
-      var p = rdAvancement() * rdN, i = Math.floor(p);
-      rdBoutons.forEach(function (b, j) { $('.rd-barre span', b).style.transform = 'scaleX(' + (j < i ? 1 : j > i ? 0 : p - i) + ')'; });
+      // Ligne de bascule : sur téléphone, un peu sous la photo ; sur ordinateur, au milieu de l’écran
+      var photos = $('.rd-photos', defile).getBoundingClientRect(), pied = parseFloat(getComputedStyle(defile).getPropertyValue('--rd-pied')) || 0;
+      var ligne = photos.width < window.innerWidth * 0.8 ? window.innerHeight * 0.55 : photos.bottom + (window.innerHeight - pied - photos.bottom) * 0.45;
+      var i = 0;
+      rdTextes.forEach(function (t, j) { if (t.getBoundingClientRect().top < ligne) i = j; });
       if (i === rdActuel) return;
       rdActuel = i;
       rdPhotos.forEach(function (f, j) { f.classList.toggle('vu', j <= i); });
-      rdTextes.forEach(function (t, j) { t.classList.toggle('actif', j === i); t.setAttribute('aria-hidden', j === i ? 'false' : 'true'); });
-      rdBoutons.forEach(function (b, j) { b.setAttribute('aria-current', j === i ? 'true' : 'false'); });
+      rdTextes.forEach(function (t, j) { t.classList.toggle('actif', j === i); });
     };
     var rdDemande = function () { if (!rdAttente) { rdAttente = true; requestAnimationFrame(rdMaj); } };
-    $('.rd-nav', defile).addEventListener('click', function (e) {
-      var b = e.target.closest('button'); if (!b) return;
-      var piste = $('.rd-piste', defile), ecran = $('.rd-ecran', defile).offsetHeight;
-      var haut = parseFloat(getComputedStyle(defile).getPropertyValue('--rd-entete')) || 0;
-      var debut = piste.getBoundingClientRect().top + window.scrollY - haut;
-      window.scrollTo({ top: debut + (+b.dataset.i + 0.5) / rdN * (piste.offsetHeight - ecran), behavior: 'smooth' });
-    });
     rdMesures(); rdMaj();
     window.addEventListener('scroll', rdDemande, { passive: true });
     window.addEventListener('resize', function () { rdMesures(); rdDemande(); });
