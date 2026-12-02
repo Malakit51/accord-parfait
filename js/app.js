@@ -135,6 +135,15 @@
       '<div class="p-pied"><span class="prix">' + euros(it.prix) + '</span><span class="p-infos">' +
       [part ? '' : esc(it.etat), esc(it.sous_type || ''), estGaucher(it) ? 'Gaucher' : ''].filter(Boolean).join(' · ') + '</span></div></div></a>';
   }
+  // Accueil : le dernier instrument arrivé, en grand
+  function une(it) {
+    var infos = [it.etat, it.sous_type || (rayonParNom(it.categorie) || {}).court, estGaucher(it) ? 'gaucher' : '', it.statut === 'réservé' ? 'réservé en ce moment' : ''].filter(Boolean).join(' · ');
+    return '<a class="une" href="instrument.html?id=' + encodeURIComponent(it.id) + '"><div class="une-photo">' +
+      '<img src="' + esc(photo(it)) + '" alt="" onerror="this.parentNode.classList.add(\'sans-photo\');this.remove()"></div>' +
+      '<div class="une-txt"><p class="kicker">Dernier arrivé</p>' + (it.marque ? '<p class="p-marque">' + esc(it.marque) + '</p>' : '') +
+      '<h3>' + esc(it.nom) + '</h3><p class="une-infos">' + esc(infos) + '</p><span class="prix">' + euros(it.prix) + '</span>' +
+      '<span class="btn btn-principal">Voir l’instrument</span></div></a>';
+  }
   function squelettes(n) { var s = ''; for (var i = 0; i < n; i++) s += '<div class="card prod squelette" aria-hidden="true"><div class="vignette"></div><div class="body"><span></span><span></span></div></div>'; return s; }
   // Disponibles, puis réservés, puis vendus ; plus récents d’abord.
   function rangStatut(it) { return it.statut === 'vendu' ? 2 : it.statut === 'réservé' ? 1 : 0; }
@@ -146,7 +155,12 @@
   var arr = $('#arrivages');
   if (arr) {
     arr.innerHTML = squelettes(4);
-    chargerCatalogue(function (l) { arr.innerHTML = l.filter(function (it) { return it.statut !== 'vendu' && !estPartitions(rayonParNom(it.categorie)); }).sort(parDate).slice(0, 4).map(carte).join(''); });
+    chargerCatalogue(function (l) {
+      var l2 = l.filter(function (it) { return it.statut !== 'vendu' && !estPartitions(rayonParNom(it.categorie)); }).sort(parDate);
+      var zoneUne = $('#arrivage-une');
+      if (zoneUne) { zoneUne.innerHTML = l2.length ? une(l2[0]) : ''; l2 = l2.slice(1); }
+      arr.innerHTML = l2.slice(0, 4).map(carte).join('');
+    });
   }
 
   // ---------- Partitions : les incontournables (rayon « Partitions » du catalogue) ----------
