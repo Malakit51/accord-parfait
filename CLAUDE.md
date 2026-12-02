@@ -59,7 +59,7 @@ Décidé le 01/12/2026, **à coder** (étape 4 bis de la feuille de route). Maqu
 - Une tuile photo par catégorie, avec compteur (« 13 en rayon · dont 3 d'occasion »). Une catégorie sans stock reste visible avec l'étiquette **« Sur commande »**.
 - Bandeau « Toutes les occasions ».
 - Recherche par modèle ou marque, résultats immédiats.
-- Blocs « Cordes et accessoires » et « Micros ».
+- Bloc « Cordes et accessoires » présenté en liste de marques (cordes ; médiators, câbles, sangles, accordeurs), comme « Les marques du magasin » sur l’accueil. Liste à confirmer avec Mathieu (repère `[À CONFIRMER]` affiché). **Pas de bloc « Micros » ici** (retiré le 02/12/2026 à la demande de Maxime) : les micros n’apparaissent que dans la lutherie (page Services).
 
 **Niveau 2 : page d'une catégorie** (une URL par catégorie, ex. `/en-rayon/basses`, pour le référencement et le partage ; sur GitHub Pages sans build, prévoir un fichier par catégorie ou `en-rayon.html?cat=basses`)
 - Fil d'Ariane + raccourcis vers les autres catégories.

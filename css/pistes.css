@@ -408,3 +408,11 @@
 .r-grenouille img{width:74px;height:auto;flex-shrink:0;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
 :root[data-piste=enseigne] .r-grenouille{border-color:var(--ligne);color:var(--encre-2)}
 .r-pied-logo{display:block;width:120px;height:auto;margin-bottom:14px}
+
+/* En rayon : cordes et accessoires, en liste de marques (comme « Les marques du magasin ») */
+.r-acc{border-top:1px solid var(--ligne);padding:48px 0 72px;text-align:center;display:flex;flex-direction:column;gap:28px}
+.r-acc-tete{display:flex;flex-direction:column;align-items:center;gap:12px}
+.r-acc-tete h2{font-size:clamp(34px,6vw,52px)}
+.r-acc-tete p:not(.kicker){color:var(--encre-2);max-width:36em}
+.r-acc-k{font-size:12px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);margin:0 0 12px}
+.r-acc-note{font-size:13px}

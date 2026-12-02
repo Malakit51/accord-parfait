@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>/* Refonte (prototype) : piste graphique choisie par ?piste=…, retenue dans le navigateur */(function(){var p=(location.search.match(/[?&]piste=(\w+)/)||[])[1];try{if(p)localStorage.setItem('ap-piste',p);else p=localStorage.getItem('ap-piste');}catch(e){}document.documentElement.setAttribute('data-piste',/^(enseigne|origine)$/.test(p)?p:'enseigne');})();</script>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800&family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=27">
-<link rel="stylesheet" href="css/pistes.css?v=27">
+<link rel="stylesheet" href="css/style.css?v=28">
+<link rel="stylesheet" href="css/pistes.css?v=28">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
@@ -46,10 +46,16 @@
     <div id="accueil-rayon">
       <div class="tuiles" id="tuiles"></div>
       <a class="bandeau-occasions" href="en-rayon.html?etat=occasion"><img src="img/occasions.webp?v=2" alt="" loading="lazy"><span class="bo-txt"><span class="bo-titre">Toutes les occasions</span><span id="nb-occasions">Contrôlées et réglées par Mathieu avant la vente.</span><span class="btn btn-or">Voir les occasions →</span></span></a>
-      <div class="duo">
-        <div class="card"><img src="img/cordes.webp?v=2" alt="Le présentoir de cordes et d’accessoires" style="width:100%;height:200px;object-fit:cover" loading="lazy"><div class="bloc-txt"><h2>Cordes et accessoires</h2><p>Cordes, médiators, câbles, sangles, accordeurs : des centaines de références en magasin. Marques suivies : Elixir, DR, GHS, Dean Markley, Augustine… <span class="a-completer">[À CONFIRMER : liste des marques avec Mathieu]</span></p><p>Votre référence n’est pas en rayon ? On la commande : appelez le <a href="tel:+33326473368">03 26 47 33 68</a>.</p></div></div>
-        <div class="card dark"><div class="bloc-txt"><h2 style="color:var(--or)">Micros</h2><p style="color:var(--clair)">Changement de micros : Mathieu vous conseille selon le son recherché, puis les pose lui-même à l’atelier.</p><a class="btn btn-or" style="align-self:flex-start" href="services.html">Voir la lutherie →</a></div></div>
-      </div>
+      <section class="r-acc" aria-labelledby="acc-titre">
+        <div class="r-acc-tete">
+          <p class="kicker">Au comptoir</p>
+          <h2 id="acc-titre">Cordes et accessoires</h2>
+          <p>Cordes, médiators, câbles, sangles, accordeurs : des centaines de références en magasin. Votre référence n’est pas en rayon ? On la commande : appelez le <a href="tel:+33326473368">03&nbsp;26&nbsp;47&nbsp;33&nbsp;68</a>.</p>
+        </div>
+        <div class="r-acc-groupe"><p class="r-acc-k">Cordes</p><div class="marques"><span>Elixir</span><span>D’Addario</span><span>Ernie Ball</span><span>DR</span><span>GHS</span><span>Dean Markley</span><span>Augustine</span><span>Savarez</span></div></div>
+        <div class="r-acc-groupe"><p class="r-acc-k">Médiators, câbles, sangles, accordeurs</p><div class="marques"><span>Dunlop</span><span>Fender</span><span>D’Addario</span><span>Boss</span><span>Korg</span><span>Ernie Ball</span></div></div>
+        <p class="r-acc-note"><span class="a-completer">[À CONFIRMER : marques suivies par Mathieu ; Elixir, DR, GHS, Dean Markley et Augustine vues sur le présentoir, les autres sont une proposition]</span></p>
+      </section>
     </div>
   </div>
 
@@ -116,8 +122,8 @@
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
-<script src="js/config.js?v=27"></script>
-<script src="js/data.js?v=27"></script>
-<script src="js/app.js?v=27"></script>
+<script src="js/config.js?v=28"></script>
+<script src="js/data.js?v=28"></script>
+<script src="js/app.js?v=28"></script>
 </body>
 </html>
