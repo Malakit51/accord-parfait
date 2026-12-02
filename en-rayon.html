@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=16">
+<link rel="stylesheet" href="css/style.css?v=18">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
@@ -49,6 +49,7 @@
   <!-- Niveau 2 : un rayon -->
   <div id="niveau2" hidden>
     <nav class="raccourcis" id="raccourcis" aria-label="Autres rayons"></nav>
+    <div class="sous-tuiles" id="sous-tuiles" role="group" hidden></div>
     <div class="barre-cat" id="barre-cat">
       <div class="tabs" id="tabs-etat" role="group" aria-label="Neuf ou occasion"><button type="button" data-v="neuf">Neuf <span class="n"></span></button><button type="button" data-v="occasion">Occasions <span class="n"></span></button><button type="button" data-v="tout">Tout <span class="n"></span></button></div>
       <div class="barre-cat-droite">
@@ -63,6 +64,7 @@
           <fieldset id="f-marques"><legend>Marque</legend><div id="liste-marques" class="cases"></div></fieldset>
           <fieldset><legend>Prix</legend><div id="liste-prix" class="chips"></div></fieldset>
           <fieldset id="f-sous" hidden><legend id="titre-sous">Type</legend><div id="liste-sous" class="chips"></div></fieldset>
+          <fieldset id="f-gaucher" hidden><legend class="sr-only">Gaucher</legend><label class="case"><input type="checkbox" id="case-gaucher"><span>Gauchers uniquement</span><span class="n" id="n-gaucher"></span></label></fieldset>
           <button type="button" class="lien-bouton" id="effacer" hidden>Tout effacer</button>
         </div>
         <div class="filtres-pied"><button type="button" class="btn btn-rouge" id="voir-n">Voir les résultats</button></div>
@@ -107,8 +109,8 @@
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
-<script src="js/config.js?v=16"></script>
-<script src="js/data.js?v=16"></script>
-<script src="js/app.js?v=16"></script>
+<script src="js/config.js?v=18"></script>
+<script src="js/data.js?v=18"></script>
+<script src="js/app.js?v=18"></script>
 </body>
 </html>

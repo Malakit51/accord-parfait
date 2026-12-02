@@ -33,21 +33,23 @@ var FEUILLE = 'Catalogue';
 // « photos » : photos supplémentaires facultatives (une adresse par ligne), après la photo principale.
 // « categorie » (un nom de l’onglet « Rayons ») et « sous_type » remplacent l’ancienne colonne « type » (conversion automatique : migrer_).
 // « date_vendu » : remplie quand un instrument passe en « vendu » ; le site le montre encore 30 jours.
-var COLONNES = ['id', 'nom', 'marque', 'categorie', 'etat', 'prix', 'statut', 'photo', 'description', 'date_ajout', 'photos', 'sous_type', 'date_vendu'];
+// « gaucher » : « oui » pour un instrument gaucher (vide = droitier). Proposé seulement dans les rayons où la colonne « gaucher » de l’onglet Rayons vaut « oui ».
+var COLONNES = ['id', 'nom', 'marque', 'categorie', 'etat', 'prix', 'statut', 'photo', 'description', 'date_ajout', 'photos', 'sous_type', 'date_vendu', 'gaucher'];
 var PHOTOS_MAX = 15;
 var RAYONS = 'Rayons';
-var COLONNES_RAYONS = ['nom', 'adresse', 'nom_court', 'titre_sous_types', 'sous_types', 'photo_secours'];
+var COLONNES_RAYONS = ['nom', 'adresse', 'nom_court', 'titre_sous_types', 'sous_types', 'photo_secours', 'gaucher'];
+var RAYONS_GAUCHER = ['electriques', 'folk', 'classiques', 'basses'];  // case « Gaucher » proposée (colonne ajoutée le 02/12/2026)
 // Rayons de départ (décidés avec Mathieu le 02/12/2026). Ensuite, c’est l’onglet « Rayons » qui fait foi.
 var RAYONS_DEFAUT = [
-  ['Guitares électriques', 'electriques', 'Électrique', '', '', 'img/interieur.webp'],
-  ['Guitares folk', 'folk', 'Folk', 'Type', 'Voyage, Acoustique, Électro-acoustique', 'img/interieur.webp'],
-  ['Guitares classiques', 'classiques', 'Classique', 'Type', 'Enfant, Classique 4/4, Classique électro-acoustique', 'img/interieur.webp'],
-  ['Basses', 'basses', 'Basse', '', '', 'img/interieur.webp'],
-  ['Amplis', 'amplis', 'Ampli', 'Pour', 'Basse, Guitare électrique, Guitare acoustique', 'img/interieur.webp'],
-  ['Claviers', 'claviers', 'Clavier', '', '', 'img/interieur.webp'],
-  ['Pédales d’effets', 'pedales', 'Pédale', '', '', 'img/interieur.webp'],
-  ['Autres instruments', 'autres', 'Autre', '', '', 'img/interieur.webp'],
-  ['Partitions', 'partitions', 'Partition', '', '', 'img/librairie.webp']
+  ['Guitares électriques', 'electriques', 'Électrique', '', '', 'img/interieur.webp', 'oui'],
+  ['Guitares folk', 'folk', 'Folk', 'Type', 'Voyage, Acoustique, Électro-acoustique', 'img/interieur.webp', 'oui'],
+  ['Guitares classiques', 'classiques', 'Classique', 'Type', 'Enfant, Classique 4/4, Classique électro-acoustique', 'img/interieur.webp', 'oui'],
+  ['Basses', 'basses', 'Basse', '', '', 'img/interieur.webp', 'oui'],
+  ['Amplis', 'amplis', 'Ampli', 'Pour', 'Basse, Guitare électrique, Guitare acoustique', 'img/interieur.webp', ''],
+  ['Claviers', 'claviers', 'Clavier', '', '', 'img/interieur.webp', ''],
+  ['Pédales d’effets', 'pedales', 'Pédale', '', '', 'img/interieur.webp', ''],
+  ['Autres instruments', 'autres', 'Autre', '', '', 'img/interieur.webp', ''],
+  ['Partitions', 'partitions', 'Partition', '', '', 'img/librairie.webp', '']
 ];
 var RAYON_SECOURS = 'Autres instruments';
 // Anciens types → catégorie (+ sous-type). Sert aussi pour un téléphone qui aurait encore un ancien Espace en mémoire.
@@ -286,7 +288,7 @@ function modifier_(d) {
   var f = feuille_(), n = ligneDe_(d.id);
   if (!n) return { ok: false, erreur: 'Instrument introuvable.' };
   var champs = nettoyer_(d.champs || {});
-  var permis = ['nom', 'marque', 'categorie', 'sous_type', 'etat', 'prix', 'statut', 'description'];
+  var permis = ['nom', 'marque', 'categorie', 'sous_type', 'etat', 'prix', 'statut', 'description', 'gaucher'];
   if (champs.statut && STATUTS.indexOf(champs.statut) !== -1)
     champs.date_vendu = champs.statut === 'vendu' ? Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd') : '';
   if (champs.date_vendu != null) permis.push('date_vendu');
@@ -587,14 +589,25 @@ function feuilleRayons_() {
     'adresse : se remplit toute seule, ne pas la changer (liens partagés, Google).\n' +
     'nom_court : étiquette sur les fiches et boutons de l’Espace.\n' +
     'sous_types : séparés par des virgules ; obligatoires à la saisie s’il y en a. titre_sous_types : titre du filtre (« Type », « Pour »…).\n' +
-    'photo_secours : image de la tuile quand le rayon est vide (sinon : photo du dernier instrument ajouté).');
+    'photo_secours : image de la tuile quand le rayon est vide (sinon : photo du dernier instrument ajouté).\n' +
+    'gaucher : « oui » pour proposer la case « Gaucher » (saisie, étiquette et filtre) dans ce rayon.');
   return f;
+}
+// Onglet créé avant la colonne « gaucher » : on l’ajoute une fois, cochée pour guitares et basses
+function colonneGaucher_(f) {
+  if (String(f.getRange(1, 7).getValue()) === 'gaucher') return;
+  f.getRange(1, 7).setValue('gaucher').setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+  var n = f.getLastRow();
+  if (n >= 2) f.getRange(2, 7, n - 1, 1).setValues(f.getRange(2, 2, n - 1, 1).getValues().map(function (l) { return [RAYONS_GAUCHER.indexOf(String(l[0])) !== -1 ? 'oui' : '']; }));
+  f.getRange('A1').setNote(f.getRange('A1').getNote() + '\ngaucher : « oui » pour proposer la case « Gaucher » (saisie, étiquette et filtre) dans ce rayon.');
 }
 
 var rayonsLus_ = null;
 function lireRayons_() {
   if (rayonsLus_) return rayonsLus_;
-  var f = feuilleRayons_(), n = f.getLastRow(), vus = {}, l = [];
+  var f = feuilleRayons_(), vus = {}, l = [];
+  colonneGaucher_(f);
+  var n = f.getLastRow();
   if (n >= 2) f.getRange(2, 1, n - 1, COLONNES_RAYONS.length).getValues().forEach(function (v, i) {
     var nom = String(v[0] || '').trim();
     if (!nom) return;
@@ -604,14 +617,15 @@ function lireRayons_() {
     vus[slug] = true;
     l.push({ nom: nom, slug: slug, court: String(v[2] || '').trim() || nom, sousNom: String(v[3] || '').trim() || 'Type',
       sous: String(v[4] || '').split(/\s*[,;\n]\s*/).map(function (x) { return x.trim(); }).filter(String),
-      image: String(v[5] || '').trim() || 'img/interieur.webp' });
+      image: String(v[5] || '').trim() || 'img/interieur.webp', gaucher: oui_(v[6]) });
   });
   if (!l.length) l = RAYONS_DEFAUT.map(function (v) { // onglet vidé par erreur : on garde les rayons de départ
-    return { nom: v[0], slug: v[1], court: v[2], sousNom: v[3] || 'Type', sous: v[4] ? v[4].split(/\s*,\s*/) : [], image: v[5] };
+    return { nom: v[0], slug: v[1], court: v[2], sousNom: v[3] || 'Type', sous: v[4] ? v[4].split(/\s*,\s*/) : [], image: v[5], gaucher: v[6] === 'oui' };
   });
   rayonsLus_ = l;
   return l;
 }
+function oui_(v) { return /^(oui|x|1|vrai|true)$/i.test(String(v == null ? '' : v).trim()); }
 function nomsRayons_() { return lireRayons_().map(function (r) { return r.nom; }); }
 function sousTypes_(cat) { var r = lireRayons_().filter(function (x) { return x.nom === cat; })[0]; return r ? r.sous : []; }
 function adresse_(nom, pris) {
@@ -698,6 +712,7 @@ function nettoyer_(o) {
   });
   // Une cellule qui commence par = + - @ serait lue comme une formule : l’apostrophe force du texte (invisible dans le tableur)
   ['nom', 'marque', 'description'].forEach(function (k) { if (r[k] && /^[=+\-@]/.test(r[k])) r[k] = "'" + r[k]; });
+  if (o.gaucher != null) r.gaucher = oui_(o.gaucher) ? 'oui' : '';
   if (o.prix != null) r.prix = Math.round(Number(String(o.prix).replace(/[^\d.,]/g, '').replace(',', '.')));
   return r;
 }

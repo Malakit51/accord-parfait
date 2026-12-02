@@ -341,3 +341,17 @@ body.fige{overflow:hidden}
   .commande-txt h2{font-size:24px}
 }
 .badge.vendu{background:var(--rouge);color:#fff}
+.badge.gaucher{background:#fff;color:var(--noir);box-shadow:inset 0 0 0 1.5px var(--noir)}
+/* Sous-rayons : mini-tuiles en haut d’un rayon (folk, classiques, amplis…) */
+.sous-tuiles{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 12px;margin-bottom:6px;scrollbar-width:thin}
+.sous-tuile{flex:0 0 150px;display:flex;flex-direction:column;gap:2px;padding:0 0 10px;border:2px solid var(--bord);border-radius:6px;background:#fff;color:var(--noir);font-family:inherit;text-align:left;cursor:pointer;overflow:hidden}
+.sous-tuile:hover{border-color:var(--noir)}
+.sous-tuile:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.sous-tuile[aria-pressed=true]{border-color:var(--noir);background:var(--noir);color:#fff}
+.sous-tuile[aria-pressed=true] .st-n{color:var(--or)}
+.st-photo{display:block;height:84px;margin-bottom:6px;background:#2A2624 url(../img/logo.webp) center/34% no-repeat}
+.st-photo img{width:100%;height:100%;object-fit:cover}
+.sous-tuile.st-vide .st-photo img{opacity:.4;filter:grayscale(1)}
+.st-nom{padding:0 10px;font-weight:700;font-size:15px;line-height:1.25}
+.st-n{padding:0 10px;font-size:13px;font-weight:600;color:var(--muted)}
+@media (min-width:821px){.sous-tuile{flex-basis:180px}.st-photo{height:100px}}

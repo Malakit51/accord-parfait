@@ -6,7 +6,7 @@
   var DEMO = !CFG.API_URL;
   var RAYONS = window.RAYONS || [];
   var rayon = function (nom) { return RAYONS.filter(function (r) { return r.nom === nom; })[0] || null; };
-  var court = function (it) { var r = rayon(it.categorie); return it.sous_type || (r ? r.court : it.categorie || ''); };
+  var court = function (it) { var r = rayon(it.categorie); return (it.sous_type || (r ? r.court : it.categorie || '')) + (/^oui$/i.test(it.gaucher || '') ? ' · gaucher' : ''); };
   var ETATS = ['Neuf', 'Occasion'];
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -284,7 +284,7 @@
     courant = trouver(id); if (!courant) return;
     var img = $('#p-img'); img.hidden = !courant.photo; if (courant.photo) img.src = courant.photo;
     $('#p-nom').textContent = courant.nom;
-    $('#p-infos').textContent = courant.categorie + (courant.sous_type ? ' (' + courant.sous_type + ')' : '') + ' · ' + courant.etat + ' · ajouté le ' + courant.date_ajout.split('-').reverse().join('/');
+    $('#p-infos').textContent = courant.categorie + (courant.sous_type ? ' (' + courant.sous_type + ')' : '') + (/^oui$/i.test(courant.gaucher || '') ? ' · gaucher' : '') + ' · ' + courant.etat + ' · ajouté le ' + courant.date_ajout.split('-').reverse().join('/');
     $('#p-prix-champ').value = courant.prix;
     $('#p-voir').href = 'instrument.html?id=' + encodeURIComponent(courant.id);
     $('#p-modifier').href = '#modifier/' + encodeURIComponent(courant.id);
@@ -354,6 +354,7 @@
   function majSous(valeur) {
     var cat = ($('#f-ajout input[name=categorie]:checked') || {}).value, r = rayon(cat), opts = r && r.sous ? r.sous : [];
     $('#f-sous').hidden = !opts.length;
+    $('#f-gaucher').hidden = !(r && r.gaucher);
     $('#lib-sous').textContent = r && r.sousNom ? r.sousNom : 'Type';
     $('#choix-sous').className = 'choix' + (opts.length === 2 ? ' choix-2' : '');
     $('#choix-sous').innerHTML = opts.map(function (o) {
@@ -391,6 +392,7 @@
     $('#a-photos-aide').textContent = '★ : en faire la photo principale. × : retirer. Les changements de photos sont enregistrés tout de suite.';
     $$('#f-ajout input[name=categorie]').forEach(function (x) { x.checked = x.value === it.categorie; });
     majSous(it.sous_type || '');
+    $('#gaucher').checked = /^oui$/i.test(it.gaucher || '');
     var e = $('#f-ajout input[name=etat][value="' + it.etat + '"]'); if (e) e.checked = true;
     $('#marque').value = it.marque || ''; $('#modele').value = it.nom || '';
     $('#prix').value = it.prix || ''; $('#desc').value = it.description || '';
@@ -483,15 +485,16 @@
     var f = this, err = $('.erreur', f), b = $('#btn-ajout');
     var categorie = ($('input[name=categorie]:checked', f) || {}).value;
     var sous = ($('input[name=sous_type]:checked', f) || {}).value || '';
+    var gaucher = !$('#f-gaucher').hidden && $('#gaucher').checked ? 'oui' : '';
     var etat = ($('input[name=etat]:checked', f) || {}).value;
     var marque = $('#marque').value.trim(), modele = $('#modele').value.trim(), prix = prixSaisi($('#prix').value);
     var manque = !aPhoto && !(edition && edition.photo) ? 'Ajoutez une photo.' : !categorie ? 'Choisissez la catégorie.' : (rayon(categorie) || {}).sous && rayon(categorie).sous.length && !sous ? 'Cochez une case dans « ' + rayon(categorie).sousNom + ' ».' : !etat ? 'Neuf ou occasion ?' :
       !marque ? 'Indiquez la marque.' : !modele ? (edition ? 'Indiquez le nom de l’annonce.' : 'Indiquez le modèle.') : !(prix > 0) ? 'Indiquez le prix.' : '';
     if (manque) { err.hidden = false; err.textContent = manque; return; }
     err.hidden = true;
-    if (edition) return enregistrerEdition(edition, { nom: modele, marque: marque, categorie: categorie, sous_type: sous, etat: etat, prix: prix, description: $('#desc').value.trim() }, err, b);
+    if (edition) return enregistrerEdition(edition, { nom: modele, marque: marque, categorie: categorie, sous_type: sous, gaucher: gaucher, etat: etat, prix: prix, description: $('#desc').value.trim() }, err, b);
     var nom = sansAccents(modele).indexOf(sansAccents(marque)) === 0 ? modele : marque + ' ' + modele;
-    var item = { nom: nom, marque: marque, categorie: categorie, sous_type: sous, etat: etat, prix: prix, description: $('#desc').value.trim() };
+    var item = { nom: nom, marque: marque, categorie: categorie, sous_type: sous, gaucher: gaucher, etat: etat, prix: prix, description: $('#desc').value.trim() };
     b.disabled = true; b.textContent = 'Envoi en cours…';
     api('ajouter', { item: item, photo: photoEnvoyee() }).then(function (r) {
       b.disabled = false; b.textContent = 'Mettre en rayon';

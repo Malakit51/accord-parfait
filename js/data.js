@@ -39,12 +39,12 @@ window.STOCK_DEMO = [
 // Partagé par le site et l’Espace Mathieu. Valeurs de départ : le tableur (onglet « Rayons ») les remplace dès qu’il répond,
 // et la dernière version reçue est gardée dans le navigateur (affichage juste dès l’ouverture suivante).
 // « slug » : adresse de la page (en-rayon.html?cat=basses). « sous » : sous-types (obligatoires à la saisie s’il y en a).
-// « image » : tuile quand le rayon est vide (sinon, photo du dernier instrument ajouté).
+// « image » : tuile quand le rayon est vide (sinon, photo du dernier instrument ajouté). « gaucher » : case « Gaucher » proposée.
 window.RAYONS = [
-  { nom: 'Guitares électriques', slug: 'electriques', court: 'Électrique', image: 'img/interieur.webp', sousNom: 'Type', sous: [] },
-  { nom: 'Guitares folk', slug: 'folk', court: 'Folk', image: 'img/interieur.webp', sousNom: 'Type', sous: ['Voyage', 'Acoustique', 'Électro-acoustique'] },
-  { nom: 'Guitares classiques', slug: 'classiques', court: 'Classique', image: 'img/interieur.webp', sousNom: 'Type', sous: ['Enfant', 'Classique 4/4', 'Classique électro-acoustique'] },
-  { nom: 'Basses', slug: 'basses', court: 'Basse', image: 'img/interieur.webp', sousNom: 'Type', sous: [] },
+  { nom: 'Guitares électriques', slug: 'electriques', court: 'Électrique', image: 'img/interieur.webp', sousNom: 'Type', sous: [] , gaucher: true },
+  { nom: 'Guitares folk', slug: 'folk', court: 'Folk', image: 'img/interieur.webp', sousNom: 'Type', sous: ['Voyage', 'Acoustique', 'Électro-acoustique'] , gaucher: true },
+  { nom: 'Guitares classiques', slug: 'classiques', court: 'Classique', image: 'img/interieur.webp', sousNom: 'Type', sous: ['Enfant', 'Classique 4/4', 'Classique électro-acoustique'] , gaucher: true },
+  { nom: 'Basses', slug: 'basses', court: 'Basse', image: 'img/interieur.webp', sousNom: 'Type', sous: [] , gaucher: true },
   { nom: 'Amplis', slug: 'amplis', court: 'Ampli', image: 'img/interieur.webp', sousNom: 'Pour', sous: ['Basse', 'Guitare électrique', 'Guitare acoustique'] },
   { nom: 'Claviers', slug: 'claviers', court: 'Clavier', image: 'img/interieur.webp', sousNom: 'Type', sous: [] },
   { nom: 'Pédales d’effets', slug: 'pedales', court: 'Pédale', image: 'img/interieur.webp', sousNom: 'Type', sous: [] },
@@ -57,7 +57,7 @@ window.ANCIENS_SLUGS = { acoustiques: 'folk' };
 // Remplace la liste des rayons sans changer d’objet (les scripts gardent une référence). Garde la copie dans le navigateur.
 window.appliquerRayons = function (liste, garder) {
   if (!Array.isArray(liste) || !liste.length || !liste.every(function (r) { return r && r.nom && r.slug; })) return false;
-  liste.forEach(function (r) { r.court = r.court || r.nom; r.sous = Array.isArray(r.sous) ? r.sous : []; r.sousNom = r.sousNom || 'Type'; r.image = r.image || 'img/interieur.webp'; });
+  liste.forEach(function (r) { r.court = r.court || r.nom; r.sous = Array.isArray(r.sous) ? r.sous : []; r.sousNom = r.sousNom || 'Type'; r.image = r.image || 'img/interieur.webp'; r.gaucher = !!r.gaucher; });
   var avant = JSON.stringify(window.RAYONS), apres = JSON.stringify(liste);
   if (garder !== false) try { localStorage.setItem('ap-rayons', apres); } catch (e) {}
   if (avant === apres) return false;

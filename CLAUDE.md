@@ -53,7 +53,7 @@ Décidé le 01/12/2026, **à coder** (étape 4 bis de la feuille de route). Maqu
 8. Autres instruments (violons, ukulélés, percussions… à confirmer)
 9. Partitions : **vraie catégorie** où Mathieu saisit lui-même ses incontournables (pas de neuf/occasion, toujours « Neuf »), formulaire de commande toujours visible en bas ; ils apparaissent aussi sur `partitions.html` (« Les incontournables »).
 
-**La liste vit dans l'onglet « Rayons » du tableur** (nom, adresse, nom_court, titre_sous_types, sous_types, photo_secours), lue par le site et l'Espace : ajouter, retirer, réordonner un rayon ou changer ses sous-types = modifier l'onglet, sans toucher au code. Garde-fous : l'adresse (`?cat=`) se fixe toute seule et ne change plus ; renommer un rayon qui contient des instruments → `renommerRayon('Ancien', 'Nouveau')` dans l'éditeur ; un instrument dont le rayon a disparu s'affiche dans « Autres instruments » ; `verifierRayons()` liste les fiches mal rangées. Pas d'écran d'administration pour Mathieu (décidé le 02/12/2026 : changements rares, faits par Maxime ou Claude). `js/data.js` garde une liste de départ (mode démo, avant la réponse du tableur). Tuile d'un rayon : photo du dernier instrument ajouté, sinon `photo_secours`.
+**La liste vit dans l'onglet « Rayons » du tableur** (nom, adresse, nom_court, titre_sous_types, sous_types, photo_secours, gaucher), lue par le site et l'Espace : ajouter, retirer, réordonner un rayon ou changer ses sous-types = modifier l'onglet, sans toucher au code. Garde-fous : l'adresse (`?cat=`) se fixe toute seule et ne change plus ; renommer un rayon qui contient des instruments → `renommerRayon('Ancien', 'Nouveau')` dans l'éditeur ; un instrument dont le rayon a disparu s'affiche dans « Autres instruments » ; `verifierRayons()` liste les fiches mal rangées. Pas d'écran d'administration pour Mathieu (décidé le 02/12/2026 : changements rares, faits par Maxime ou Claude). **Gaucher** (décidé le 02/12/2026 avec Mathieu) : pas un sous-type (un instrument peut être « voyage » et gaucher) mais une colonne `gaucher` (« oui » / vide) dans le Catalogue. Case « Gaucher » dans l'Espace seulement pour les rayons dont la colonne `gaucher` de l'onglet Rayons vaut « oui » (électriques, folk, classiques, basses) ; sur le site : petite étiquette « Gaucher » sur la vignette et la fiche, case « Gauchers uniquement » en bas des filtres **seulement si le rayon en contient**, recherche « gaucher », pré-remplissage de la demande de commande. `js/data.js` garde une liste de départ (mode démo, avant la réponse du tableur). Tuile d'un rayon : photo du dernier instrument ajouté, sinon `photo_secours`.
 
 **Niveau 1 : page « En rayon »**
 - Une tuile photo par catégorie, avec compteur (« 13 en rayon · dont 3 d'occasion »). Une catégorie sans stock reste visible avec l'étiquette **« Sur commande »**.
@@ -138,6 +138,25 @@ Décidé le 01/12/2026, **à coder** (étape 4 bis de la feuille de route). Maqu
 9. [ ] Fiche mémo pour Mathieu (ajouter un instrument, le marquer vendu, traiter une réservation, répondre à un avis) + séance de prise en main, pendant laquelle on installe l'Espace sur l'écran d'accueil de son iPhone (Safari › Partager › « Sur l'écran d'accueil »).
 
 - **Démo** : le tableur et le script de démonstration sont montés sur un compte Gmail de Maxime (déjà partagé avec Mathieu sur un autre projet), à transférer au compte du magasin au lancement. Ne jamais écrire cette adresse dans le dépôt. Depuis le 02/12/2026, Mathieu y saisit son vrai stock : tout (lignes et photos) sera recopié sur son compte à la bascule. Les 28 instruments de l'ancien site restent dans le tableur tant que Mathieu n'a pas dit s'ils sont encore en vente (ne pas y toucher). Le site de démo n'est diffusé qu'à qui reçoit le lien (non référencé).
+
+## Travaux à prévoir : code et sécurité
+
+Relecture du 02/12/2026. Rien d'urgent ; à faire **au moment de la bascule** sur le compte de Mathieu (code) et **avant le lancement** (sécurité).
+
+**Sécurité et confidentialité**
+1. **Purge des demandes** : déclencheur Apps Script mensuel qui efface les demandes traitées de plus de 12 mois (durée annoncée dans la politique de confidentialité, à confirmer avec Mathieu). Aujourd'hui l'onglet « Demandes » grossit sans limite.
+2. **Polices hébergées avec le site** (Anton, Inter en `woff2` dans le dépôt) au lieu de Google Fonts, qui transmet l'IP des visiteurs à Google (jugement LG München, 2022). Retirer les `preconnect` vers Google.
+3. **Blocage après 8 codes faux** : il est global, donc quelqu'un qui connaît l'adresse de l'Espace peut bloquer Mathieu. Acceptable tant qu'aucun lien n'est visible ; si ça arrive, envisager un code plus long ou un blocage plus court mais progressif.
+4. **Après la bascule** : supprimer le tableur, le dossier photos et les demandes du Gmail de démo de Maxime ; déconnecter clasp de ce compte.
+5. Rappeler à Mathieu : « rester connecté » garde le code sur l'iPhone (ne pas prêter le téléphone déverrouillé).
+Vérifié et correct : textes des clients échappés dans l'Espace (pas d'injection), formules bloquées dans le tableur, catalogue public sans donnée client, aucun secret dans le dépôt.
+
+**Code (maintenance)**
+1. **Retirer le code de conversion** devenu inutile une fois le tableur recréé sur le compte du magasin : `migrer_`, `migrerRayons_`, `ANCIENS_TYPES`, `ANCIENNES_CATEGORIES`, `ANCIENS_SLUGS`, `colonneGaucher_`, et leurs doublons dans `js/data.js` (`categoriser` ne garde que le repli vers « Autres instruments »).
+2. **Découper `js/app.js`** (≈ 550 lignes) en un fichier par page : `commun.js` (formulaires, menu, chargement du catalogue, cartes), `rayon.js`, `fiche.js`. Chaque page ne charge que ce qu'elle utilise.
+3. **Doublons script / site** : stock de démo et photos de démo existent dans `Code.gs` (`importerDemo`, `PHOTOS_DEMO`) et `js/data.js`. Au lancement, retirer `importerDemo` et `PHOTOS_DEMO` (plus de démo).
+4. **En-tête et pied de page recopiés dans les 9 pages** : accepté (pas d'étape de build). Si le menu change souvent, envisager un petit `entete.js` qui les insère.
+5. **Liste de vérifications avant mise en ligne** (fichier `VERIFIER.md`) : rayons, filtre, fiche, réservation, commande, Espace (ajout, vendu, gaucher), largeur 390 px, numéro `?v=`.
 
 ## Idées pour plus tard (Espace Mathieu)
 
