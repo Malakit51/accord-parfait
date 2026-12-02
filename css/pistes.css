@@ -1,0 +1,315 @@
+/* Refonte (prototype, branche « refonte ») : 4 pistes graphiques de l’accueil.
+   Chaque piste ne change que des variables ; quelques règles propres à une piste en fin de fichier. */
+:root[data-piste]{--rayon:4px;--titre-casse:none;--titre-espace:0;--titre-graisse:400;--titre-hauteur:1.05;--nom-espace:1px}
+:root[data-piste=atelier]{--fond:#F3ECE0;--fond-2:#E9DFCF;--carte:#FBF7F0;--encre:#2B211A;--encre-2:#5F5044;--accent:#7A3E22;--accent-fonce:#5E2E18;--accent-encre:#FFF8EE;--vif:#C79A5B;--sombre:#2B211A;--sombre-encre:#EFE6D8;--sombre-2:#C2B29C;--ligne:#D3C4AE;--f-titre:'Fraunces',Georgia,serif;--f-texte:'Inter',system-ui,sans-serif;--f-citation:'Fraunces',Georgia,serif;--titre-graisse:500;--rayon:2px;--nom-espace:2px}
+:root[data-piste=enseigne]{--fond:#F7F3EC;--fond-2:#EEE6D8;--carte:#fff;--encre:#161413;--encre-2:#554D47;--accent:#A51E27;--accent-fonce:#7F151C;--accent-encre:#fff;--vif:#D9A93F;--sombre:#161413;--sombre-encre:#F3EEE6;--sombre-2:#B5ACA0;--ligne:#D9CEBE;--f-titre:'Big Shoulders Display',Impact,sans-serif;--f-texte:'Libre Franklin',system-ui,sans-serif;--f-citation:'Libre Franklin',system-ui,sans-serif;--titre-casse:uppercase;--titre-graisse:800;--titre-espace:.5px;--titre-hauteur:.95;--rayon:0}
+:root[data-piste=nuit]{--fond:#131211;--fond-2:#1C1A18;--carte:#1F1C1A;--encre:#EEE7DB;--encre-2:#ABA194;--accent:#C9A24B;--accent-fonce:#B08A36;--accent-encre:#131211;--vif:#C9A24B;--sombre:#0B0A09;--sombre-encre:#EEE7DB;--sombre-2:#ABA194;--ligne:#36312C;--f-titre:'Instrument Serif',Georgia,serif;--f-texte:'Instrument Sans',system-ui,sans-serif;--f-citation:'Instrument Serif',Georgia,serif;--titre-hauteur:1;--rayon:0;--nom-espace:2px}
+:root[data-piste=origine]{--fond:#F6F2EA;--fond-2:#EDE6DA;--carte:#fff;--encre:#1C1A19;--encre-2:#4A4440;--accent:#B3202A;--accent-fonce:#8A1820;--accent-encre:#fff;--vif:#E8B84A;--sombre:#1C1A19;--sombre-encre:#F4EFE6;--sombre-2:#D9D2C7;--ligne:#CFC6B8;--f-titre:'Anton',Impact,sans-serif;--f-texte:'Inter',system-ui,sans-serif;--f-citation:'Inter',system-ui,sans-serif;--titre-casse:uppercase;--titre-espace:.5px;--rayon:6px}
+
+/* Bordeaux : direction proposée par ChatGPT (charbon, ivoire, bordeaux, laiton ; Playfair Display + DM Sans).
+   Gris chaud foncé (#827D74 → #67625A) et laiton réservé aux fonds sombres, pour rester lisible (contraste AA). */
+:root[data-piste=bordeaux]{--fond:#F3EFE6;--fond-2:#E9E3D7;--carte:#FAF8F3;--encre:#242321;--encre-2:#67625A;--accent:#783D42;--accent-fonce:#5E2E33;--accent-encre:#F3EFE6;--vif:#B49A72;--sombre:#242321;--sombre-encre:#F3EFE6;--sombre-2:#BDB6AA;--ligne:#D6CEBF;--f-titre:'Playfair Display',Georgia,serif;--f-texte:'DM Sans',system-ui,sans-serif;--f-citation:'Playfair Display',Georgia,serif;--titre-graisse:500;--rayon:2px;--nom-espace:2px}
+
+/* ----- Bases ----- */
+:root[data-piste] body{background:var(--fond);color:var(--encre);font-family:var(--f-texte)}
+:root[data-piste] h1,:root[data-piste] h2,:root[data-piste] h3,:root[data-piste] .display{font-family:var(--f-titre);font-weight:var(--titre-graisse);text-transform:var(--titre-casse);letter-spacing:var(--titre-espace);line-height:var(--titre-hauteur)}
+:root[data-piste] a{color:var(--accent)}
+:root[data-piste] a:hover{color:var(--accent-fonce)}
+:root[data-piste] .kicker{color:var(--accent);font-family:var(--f-texte);font-size:12px;letter-spacing:3px}
+:root[data-piste] .btn{border-radius:var(--rayon);font-family:var(--f-texte)}
+:root[data-piste] .btn-principal,:root[data-piste] .btn-rouge{background:var(--accent);color:var(--accent-encre)}
+:root[data-piste] .btn-principal:hover,:root[data-piste] .btn-rouge:hover{background:var(--accent-fonce);color:var(--accent-encre)}
+:root[data-piste] .btn-second{background:none;border-color:currentColor;color:inherit}
+:root[data-piste] .btn-second:hover{color:var(--accent);border-color:var(--accent)}
+
+/* Bandeau démo et choix de la piste (prototype seulement) */
+.r-pistes{display:inline-flex;flex-wrap:wrap;gap:4px 10px;margin-left:12px;align-items:center}
+.r-pistes a{padding:2px 8px;border-radius:3px}
+:root[data-piste=atelier] .r-pistes a[data-p=atelier],:root[data-piste=enseigne] .r-pistes a[data-p=enseigne],:root[data-piste=nuit] .r-pistes a[data-p=nuit],:root[data-piste=origine] .r-pistes a[data-p=origine],:root[data-piste=bordeaux] .r-pistes a[data-p=bordeaux]{background:#5C4410;color:#F3E3B8}
+
+/* ----- En-tête ----- */
+:root[data-piste] .site-header{background:var(--fond);border-bottom:1px solid var(--ligne)}
+:root[data-piste] .brand img{height:50px}
+:root[data-piste] .brand .nom{font-family:var(--f-titre);font-weight:var(--titre-graisse);color:var(--encre);letter-spacing:var(--nom-espace);font-size:26px}
+:root[data-piste] .brand .sous{color:var(--encre-2);font-family:var(--f-texte)}
+:root[data-piste] .nav a{color:var(--encre)}
+:root[data-piste] .nav a.btn{color:var(--accent-encre)}
+:root[data-piste] .nav a[aria-current=page]{color:var(--accent);border-bottom-color:var(--accent)}
+:root[data-piste] .burger{color:var(--encre)}
+@media (max-width:820px){:root[data-piste] .nav a{border-bottom-color:var(--ligne)}:root[data-piste] .brand .nom{font-size:19px;letter-spacing:.5px}:root[data-piste] .brand img{height:38px}:root[data-piste] .brand{gap:8px}}
+
+/* ----- Ouverture ----- */
+.r-hero{background:var(--fond)}
+.r-hero-in{display:flex;flex-direction:column}
+.r-hero-media{margin:0;position:relative}
+.r-hero-media img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.r-hero-media figcaption{display:none}
+.r-hero-txt{padding:28px 16px 40px;display:flex;flex-direction:column;gap:18px}
+.r-hero h1{font-size:clamp(40px,10.5vw,80px)}
+.r-hero h1 em{font-style:normal}
+.r-lead{font-size:17px;line-height:1.6;color:var(--encre-2);max-width:34em}
+@media (min-width:821px){
+  .r-hero-in{flex-direction:row-reverse;align-items:stretch;min-height:580px}
+  .r-hero-media{flex:1 1 48%}
+  .r-hero-media img{height:100%;aspect-ratio:auto}
+  .r-hero-txt{flex:1 1 52%;justify-content:center;gap:24px;padding:72px 56px 72px max(24px,calc((100vw - 1200px) / 2 + 24px))}
+  .r-lead{font-size:19px}
+}
+
+/* ----- Infos pratiques ----- */
+.r-pratique{background:var(--fond-2);border-top:1px solid var(--ligne);border-bottom:1px solid var(--ligne)}
+.r-pratique .wrap{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px;padding-top:22px;padding-bottom:22px}
+.r-pratique .wrap>div{display:flex;flex-direction:column;font-size:14px;color:var(--encre-2)}
+.r-pratique strong{color:var(--encre);font-size:15px}
+.r-k{font-size:11px;letter-spacing:2.5px;text-transform:uppercase;font-weight:700;color:var(--accent);margin-bottom:2px}
+@media (min-width:821px){.r-pratique .wrap{grid-template-columns:repeat(4,1fr);padding-top:28px;padding-bottom:28px}.r-pratique .wrap>div{font-size:15px}.r-pratique strong{font-size:17px}}
+
+/* ----- Sections ----- */
+.r-section{padding:72px 0}
+.r-tete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 24px;margin-bottom:28px}
+.r-tete h2,.r-histoire h2{font-size:clamp(34px,6vw,56px)}
+:root[data-piste] .links a{font-weight:600}
+@media (max-width:820px){.r-section{padding:48px 0}}
+
+/* Cartes d’instruments */
+:root[data-piste] .card{background:var(--carte);border-radius:var(--rayon);box-shadow:none;border:1px solid var(--ligne)}
+:root[data-piste] .prod{color:var(--encre)}
+:root[data-piste] .prod:hover{color:var(--encre);box-shadow:0 10px 28px rgba(0,0,0,.12)}
+:root[data-piste] .prod h3{font-family:var(--f-texte);text-transform:none;letter-spacing:0;font-weight:600;line-height:1.3}
+:root[data-piste] .prix{font-family:var(--f-titre);font-weight:var(--titre-graisse);color:var(--accent);font-size:26px}
+:root[data-piste] .badge{border-radius:var(--rayon);background:var(--fond-2);color:var(--encre-2)}
+:root[data-piste] .badge.neuf{background:var(--fond-2);color:var(--encre)}
+:root[data-piste] .badge.occasion{background:var(--encre);color:var(--fond)}
+:root[data-piste] .badge.gaucher{background:none;color:var(--encre);box-shadow:inset 0 0 0 1.5px var(--encre)}
+@media (max-width:820px){
+  :root[data-piste] .r-rail{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:70%;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:0 -16px;padding:0 16px 10px;scrollbar-width:none}
+  :root[data-piste] .r-rail>*{scroll-snap-align:start}
+  :root[data-piste] .grid-prod .prix{font-size:22px}
+}
+
+/* Histoire */
+.r-histoire{background:var(--sombre);color:var(--sombre-encre);padding:72px 0}
+.r-histoire .kicker{color:var(--vif)}
+.r-histoire-in{display:flex;flex-direction:column;gap:32px}
+.r-histoire-img{margin:0}
+.r-histoire-img img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:var(--rayon)}
+.r-histoire figcaption,.r-services figcaption{font-size:13px;color:var(--sombre-2);margin-top:8px}
+.r-services figcaption{color:var(--encre-2)}
+.r-histoire-txt{display:flex;flex-direction:column;gap:18px}
+.r-histoire-txt>p:not(.kicker){font-size:17px;line-height:1.7;color:var(--sombre-2);max-width:36em}
+.r-chiffres{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:12px 0 0;padding-top:22px;border-top:1px solid rgba(255,255,255,.16)}
+.r-chiffres dt{font-family:var(--f-titre);font-weight:var(--titre-graisse);font-size:clamp(28px,7vw,44px);line-height:1;color:var(--vif);text-transform:var(--titre-casse)}
+.r-chiffres dd{margin:6px 0 0;font-size:13px;color:var(--sombre-2);line-height:1.4}
+@media (min-width:821px){.r-histoire{padding:96px 0}.r-histoire-in{flex-direction:row;align-items:center;gap:64px}.r-histoire-img{flex:1 1 50%}.r-histoire-txt{flex:1 1 50%}}
+@media (max-width:820px){.r-histoire{padding:52px 0}}
+
+/* Services */
+.r-services{display:flex;flex-direction:column;gap:28px}
+.r-services-img{margin:0}
+.r-services-img img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:var(--rayon)}
+.r-liste{list-style:none;margin:0;padding:0}
+.r-liste li{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:22px 0;border-top:1px solid var(--ligne)}
+.r-liste li:last-child{border-bottom:1px solid var(--ligne)}
+.r-num{font-family:var(--f-titre);font-weight:var(--titre-graisse);font-size:26px;color:var(--accent);line-height:1}
+.r-liste h3{font-size:clamp(24px,5vw,30px);margin-bottom:8px}
+.r-liste p{color:var(--encre-2);font-size:15px;line-height:1.6;margin-bottom:8px}
+.r-liste a{font-weight:600;font-size:15px;display:inline-flex;min-height:44px;align-items:center}
+@media (min-width:821px){.r-services{flex-direction:row;align-items:flex-start;gap:56px}.r-services-img{flex:1 1 44%;position:sticky;top:110px}.r-liste{flex:1 1 56%}}
+
+/* Avis */
+.r-avis{background:var(--fond-2);padding:72px 0}
+.r-avis-in{display:flex;flex-direction:column;gap:32px}
+.r-avis-tete{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.r-note{font-family:var(--f-titre);font-weight:var(--titre-graisse);font-size:28px;color:var(--encre-2);line-height:1}
+.r-note span{font-size:88px;color:var(--encre)}
+.r-avis-source{color:var(--encre-2);margin-bottom:10px}
+.r-avis-liste{display:grid;grid-template-columns:1fr;gap:28px}
+.r-avis-liste figure{margin:0;padding-top:20px;border-top:2px solid var(--accent);display:flex;flex-direction:column;gap:14px}
+.r-avis-liste blockquote{margin:0;font-family:var(--f-citation);font-size:19px;line-height:1.5;color:var(--encre)}
+.r-avis-liste figcaption{font-size:14px;font-weight:600;color:var(--encre-2)}
+:root[data-piste] .etoiles{color:var(--accent);font-size:14px;margin-right:6px}
+:root[data-piste] .avis-mention{color:var(--encre-2);font-size:13px}
+@media (min-width:700px){.r-avis-liste{grid-template-columns:1fr 1fr;gap:36px 40px}}
+@media (min-width:1000px){.r-avis-in{display:grid;grid-template-columns:300px 1fr;gap:56px}.r-avis-in .avis-mention{grid-column:2}}
+@media (max-width:820px){.r-avis{padding:52px 0}}
+
+/* Marques */
+.r-marques{padding:56px 0 72px;text-align:center}
+.r-marques .kicker{color:var(--encre-2)}
+:root[data-piste] .marques span{font-family:var(--f-titre);font-weight:var(--titre-graisse);text-transform:var(--titre-casse);color:var(--encre-2);opacity:.75}
+
+/* Pied de page et barre d’appel */
+:root[data-piste] .site-footer{background:var(--sombre);color:var(--sombre-2);border-top:none}
+:root[data-piste] .site-footer a{color:var(--vif)}
+:root[data-piste] .site-footer .legal a{color:var(--sombre-2)}
+.r-pied-nom{font-size:26px;color:var(--vif);letter-spacing:var(--nom-espace)}
+.r-pied-titre{color:var(--sombre-encre)}
+:root[data-piste] .callbar{background:var(--sombre);border-top:1px solid var(--ligne)}
+:root[data-piste] .callbar .btn-ligne{border-color:var(--vif);color:var(--vif)}
+
+/* =========================================================
+   Particularités de chaque piste
+   ========================================================= */
+
+/* Atelier : papier, bois, serif ; photos encadrées, italiques */
+:root[data-piste=atelier] .r-hero h1 em{font-style:italic;color:var(--accent)}
+:root[data-piste=atelier] .r-hero h1{font-weight:400;letter-spacing:-.5px}
+:root[data-piste=atelier] .r-tete h2,:root[data-piste=atelier] .r-histoire h2{font-weight:400;letter-spacing:-.5px}
+:root[data-piste=atelier] .r-avis-liste blockquote{font-style:italic}
+:root[data-piste=atelier] .r-liste h3{font-weight:500}
+@media (min-width:821px){
+  :root[data-piste=atelier] .r-hero-media{padding:40px max(24px,calc((100vw - 1200px) / 2 + 24px)) 40px 0}
+  :root[data-piste=atelier] .r-hero-media figcaption{display:block;font-family:var(--f-titre);font-style:italic;font-size:15px;color:var(--encre-2);margin-top:10px}
+  :root[data-piste=atelier] .r-hero-media img{height:calc(100% - 30px)}
+}
+
+/* Enseigne : rouge enseigne, capitales condensées, angles droits */
+:root[data-piste=enseigne] .site-header{background:var(--sombre);border-bottom:4px solid var(--accent)}
+:root[data-piste=enseigne] .brand .nom{color:var(--vif)}
+:root[data-piste=enseigne] .brand .sous,:root[data-piste=enseigne] .nav a,:root[data-piste=enseigne] .burger{color:var(--sombre-encre)}
+:root[data-piste=enseigne] .nav a[aria-current=page]{color:var(--vif);border-bottom-color:var(--vif)}
+:root[data-piste=enseigne] .r-hero-txt{background:var(--accent);color:#fff}
+:root[data-piste=enseigne] .r-hero .kicker{color:#F6D4D6}
+:root[data-piste=enseigne] .r-hero h1 em{color:var(--vif)}
+:root[data-piste=enseigne] .r-lead{color:#F9E4E5}
+:root[data-piste=enseigne] .r-hero .btn-principal{background:var(--sombre);color:#fff}
+:root[data-piste=enseigne] .r-hero .btn-principal:hover{background:#000}
+:root[data-piste=enseigne] .r-hero .btn-second:hover{color:var(--vif);border-color:var(--vif)}
+:root[data-piste=enseigne] .r-pratique{background:var(--sombre);border:none}
+:root[data-piste=enseigne] .r-pratique .wrap>div{color:var(--sombre-2)}
+:root[data-piste=enseigne] .r-pratique strong{color:var(--sombre-encre)}
+:root[data-piste=enseigne] .r-k{color:var(--vif)}
+:root[data-piste=enseigne] .r-histoire{background:var(--fond-2);color:var(--encre)}
+:root[data-piste=enseigne] .r-histoire .kicker{color:var(--accent)}
+:root[data-piste=enseigne] .r-histoire-txt>p:not(.kicker),:root[data-piste=enseigne] .r-chiffres dd,:root[data-piste=enseigne] .r-histoire figcaption{color:var(--encre-2)}
+:root[data-piste=enseigne] .r-chiffres{border-top-color:var(--ligne)}
+:root[data-piste=enseigne] .r-chiffres dt{color:var(--accent)}
+:root[data-piste=enseigne] .r-avis{background:var(--sombre);color:var(--sombre-encre)}
+:root[data-piste=enseigne] .r-avis .kicker{color:var(--vif)}
+:root[data-piste=enseigne] .r-note,:root[data-piste=enseigne] .r-avis-source,:root[data-piste=enseigne] .r-avis-liste figcaption,:root[data-piste=enseigne] .r-avis .avis-mention{color:var(--sombre-2)}
+:root[data-piste=enseigne] .r-note span,:root[data-piste=enseigne] .r-avis-liste blockquote{color:var(--sombre-encre)}
+:root[data-piste=enseigne] .r-avis-liste figure{border-top-color:var(--vif)}
+:root[data-piste=enseigne] .r-avis .etoiles{color:var(--vif)}
+:root[data-piste=enseigne] .r-avis .btn-second:hover{color:var(--vif);border-color:var(--vif)}
+:root[data-piste=enseigne] .site-footer{border-top:4px solid var(--accent)}
+
+/* Nuit : tout en sombre, or, grande photo d’ouverture */
+:root[data-piste=nuit] .r-hero h1 em{font-style:italic;color:var(--accent)}
+:root[data-piste=nuit] .r-hero h1,:root[data-piste=nuit] .r-tete h2,:root[data-piste=nuit] .r-histoire h2{letter-spacing:-.5px}
+:root[data-piste=nuit] .r-hero-media::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(transparent,var(--fond))}
+:root[data-piste=nuit] .r-hero-txt{margin-top:-48px;position:relative}
+:root[data-piste=nuit] .r-avis-liste blockquote{font-size:22px}
+:root[data-piste=nuit] .r-liste h3{font-size:clamp(28px,6vw,34px)}
+:root[data-piste=nuit] .r-histoire{background:var(--fond-2)}
+:root[data-piste=nuit] .r-pratique{background:var(--fond)}
+:root[data-piste=nuit] .prod:hover{box-shadow:0 10px 28px rgba(0,0,0,.5)}
+:root[data-piste=nuit] .demo{background:#2A2418;color:#E9D9AE}
+:root[data-piste=nuit] .demo a{color:#F3E3B8}
+@media (min-width:821px){
+  :root[data-piste=nuit] .r-hero-in{position:relative;min-height:640px;flex-direction:row;align-items:flex-end}
+  :root[data-piste=nuit] .r-hero-media{position:absolute;inset:0}
+  :root[data-piste=nuit] .r-hero-media img{height:100%;opacity:.6}
+  :root[data-piste=nuit] .r-hero-media::after{inset:0;height:auto;background:linear-gradient(90deg,rgba(19,18,17,.95) 0%,rgba(19,18,17,.6) 50%,rgba(19,18,17,.1) 100%)}
+  :root[data-piste=nuit] .r-hero-txt{margin-top:0;flex:0 1 auto;max-width:calc(680px + (100vw - 1200px) / 2);padding-bottom:88px}
+  :root[data-piste=nuit] .r-hero h1{font-size:96px}
+}
+
+/* Origine : couleurs et polices actuelles, nouvelle mise en page */
+:root[data-piste=origine] .site-header{background:var(--sombre);border-bottom:6px solid var(--accent)}
+:root[data-piste=origine] .brand .nom{color:var(--vif)}
+:root[data-piste=origine] .brand .sous,:root[data-piste=origine] .nav a,:root[data-piste=origine] .burger{color:var(--sombre-encre)}
+:root[data-piste=origine] .nav a[aria-current=page]{color:var(--vif);border-bottom-color:var(--vif)}
+:root[data-piste=origine] .r-hero-txt{background:var(--sombre);color:var(--sombre-encre)}
+:root[data-piste=origine] .r-hero .kicker{color:var(--vif)}
+:root[data-piste=origine] .r-hero h1 em{color:var(--vif)}
+:root[data-piste=origine] .r-lead{color:var(--sombre-2)}
+:root[data-piste=origine] .r-hero .btn-principal{background:var(--vif);color:var(--sombre)}
+:root[data-piste=origine] .r-hero .btn-second{color:var(--vif)}
+:root[data-piste=origine] .r-hero .btn-second:hover{color:#fff;border-color:#fff}
+:root[data-piste=origine] .r-pratique{background:var(--accent);border:none}
+:root[data-piste=origine] .r-pratique .wrap>div{color:#F7D9DB}
+:root[data-piste=origine] .r-pratique strong{color:#fff}
+:root[data-piste=origine] .r-k{color:#F7D9DB}
+:root[data-piste=origine] .site-footer{border-top:6px solid var(--accent)}
+:root[data-piste=origine] .callbar{border-top:3px solid var(--accent)}
+:root[data-piste=origine] .r-avis-liste blockquote{font-size:17px}
+
+/* Bordeaux : clair et éditorial, photo encadrée, histoire en charbon et laiton */
+:root[data-piste=bordeaux] .r-hero h1 em{font-style:italic;color:var(--accent)}
+:root[data-piste=bordeaux] .r-avis-liste blockquote{font-style:italic}
+:root[data-piste=bordeaux] .r-pratique{background:var(--sombre);border:none}
+:root[data-piste=bordeaux] .r-pratique .wrap>div{color:var(--sombre-2)}
+:root[data-piste=bordeaux] .r-pratique strong{color:var(--sombre-encre)}
+:root[data-piste=bordeaux] .r-k{color:var(--vif)}
+:root[data-piste=bordeaux] .r-avis-liste figure{border-top:1px solid var(--vif)}
+:root[data-piste=bordeaux] .site-footer{border-top:3px solid var(--accent)}
+@media (min-width:821px){
+  :root[data-piste=bordeaux] .r-hero-media{padding:40px max(24px,calc((100vw - 1200px) / 2 + 24px)) 40px 0}
+  :root[data-piste=bordeaux] .r-hero-media img{height:calc(100% - 30px);box-shadow:16px 16px 0 var(--vif)}
+  :root[data-piste=bordeaux] .r-hero-media figcaption{display:block;font-family:var(--f-titre);font-style:italic;font-size:15px;color:var(--encre-2);margin-top:14px}
+}
+
+/* =========================================================
+   Pages intérieures : les anciennes variables suivent la piste,
+   puis quelques composants revus (polices, arrondis, ombres).
+   ========================================================= */
+:root[data-piste]{--noir:var(--sombre);--rouge:var(--accent);--rouge-fonce:var(--accent-fonce);--or:var(--vif);--creme:var(--fond);--sable:var(--fond-2);--texte:var(--encre-2);--muted:var(--encre-2);--bord:var(--ligne);--clair:var(--sombre-2);--gris:var(--ligne)}
+:root[data-piste] .card.dark{background:var(--sombre);color:var(--sombre-encre);border-color:var(--sombre)}
+:root[data-piste] .btn-or{background:var(--accent);color:var(--accent-encre)}
+:root[data-piste] .btn-or:hover{background:var(--accent-fonce);color:var(--accent-encre);filter:none}
+:root[data-piste] .btn-noir{background:var(--sombre);color:var(--sombre-encre)}
+:root[data-piste] .btn-noir:hover{background:var(--accent);color:var(--accent-encre)}
+:root[data-piste] .card.dark .btn-or,:root[data-piste] .bandeau-occasions .btn-or{background:var(--vif);color:var(--sombre)}
+:root[data-piste] .form h2,:root[data-piste] .fiche h1,:root[data-piste] .tuile-nom,:root[data-piste] .bo-titre,:root[data-piste] .note{font-family:var(--f-titre);font-weight:var(--titre-graisse);text-transform:var(--titre-casse)}
+:root[data-piste] .form h2{font-size:26px}
+:root[data-piste] .tarifs h3{font-family:var(--f-texte);text-transform:uppercase;font-weight:700}
+:root[data-piste] .field input,:root[data-piste] .field textarea,:root[data-piste] .field select,:root[data-piste] .select select{border-width:1px;border-radius:var(--rayon);background:var(--carte)}
+:root[data-piste] .chips button,:root[data-piste] .raccourcis a,:root[data-piste] .etiquettes button,:root[data-piste] .tabs,:root[data-piste] .sous-tuile,:root[data-piste] .tuile,:root[data-piste] .bandeau-occasions,:root[data-piste] .filtres,:root[data-piste] .map,:root[data-piste] .fiche .photo,:root[data-piste] .miniatures button{border-radius:var(--rayon)}
+:root[data-piste] .chips button,:root[data-piste] .raccourcis a,:root[data-piste] .sous-tuile{border-width:1px;background:var(--carte)}
+:root[data-piste] .chips button[aria-pressed=true],:root[data-piste] .raccourcis a[aria-current=page]{background:var(--sombre);color:var(--sombre-encre);border-color:var(--sombre)}
+:root[data-piste] .sous-tuile[aria-pressed=true]{background:var(--sombre);color:var(--sombre-encre);border-color:var(--sombre)}
+:root[data-piste] .sous-tuile[aria-pressed=true] .st-n{color:var(--vif)}
+:root[data-piste] .tabs{border-width:1px}
+:root[data-piste] .tabs button{background:var(--carte)}
+:root[data-piste] .tabs button+button{border-left-width:1px}
+:root[data-piste] .tabs button[aria-pressed=true]{background:var(--sombre);color:var(--sombre-encre)}
+:root[data-piste] .etiquettes button{background:var(--sombre);color:var(--sombre-encre)}
+:root[data-piste] .filtres{background:var(--carte);box-shadow:none;border:1px solid var(--ligne)}
+:root[data-piste] .case input,:root[data-piste] .rgpd input{accent-color:var(--accent)}
+:root[data-piste] .tuile-txt{background:linear-gradient(transparent,rgba(20,19,18,.9) 45%)}
+:root[data-piste] .tuile-sous{color:var(--vif)}
+:root[data-piste] .bandeau-occasions{background:var(--sombre);color:var(--sombre-2)}
+
+/* En-tête des pages intérieures : titre éditorial */
+:root[data-piste] .page-head h1{font-size:clamp(40px,8vw,64px)}
+:root[data-piste] .page-head p{color:var(--encre-2)}
+:root[data-piste] .fil-ariane{color:var(--encre-2)}
+
+/* Ouverture des pages Partitions et Infos : claire, photo à droite */
+:root[data-piste] .hero{background:var(--fond);color:var(--encre);border-bottom:1px solid var(--ligne)}
+:root[data-piste] .hero .kicker{color:var(--accent)}
+:root[data-piste] .hero p.lead{color:var(--encre-2)}
+:root[data-piste] .hero img.hero-img{border-radius:var(--rayon)}
+:root[data-piste] .hero .btn-ligne{color:var(--encre);border-color:var(--encre)}
+:root[data-piste] .hero .btn-ligne:hover{color:var(--accent);border-color:var(--accent)}
+:root[data-piste=bordeaux] .hero img.hero-img{box-shadow:12px 12px 0 var(--vif)}
+:root[data-piste=bordeaux] .hero h1,:root[data-piste=atelier] .hero h1{font-weight:400}
+
+/* Fiche instrument */
+:root[data-piste] .fiche h1{font-size:clamp(28px,5vw,40px);line-height:1.15}
+:root[data-piste] .fiche .prix{font-size:40px}
+:root[data-piste] .atouts{font-weight:500}
+:root[data-piste] .atouts svg{color:var(--accent);stroke:var(--accent)}
+:root[data-piste] .miniatures button[aria-current=true]{border-color:var(--accent)}
+
+/* Services */
+:root[data-piste] .svc-row h2{color:var(--encre);font-size:clamp(30px,5vw,42px)}
+:root[data-piste] .offert{background:var(--fond-2);color:var(--accent-fonce);border-left-color:var(--accent)}
+:root[data-piste] .chips-static span{background:var(--carte);box-shadow:none;border:1px solid var(--ligne);border-radius:var(--rayon);font-weight:500}
+
+/* Pages légales */
+:root[data-piste] .texte-legal h2{font-size:30px}
+:root[data-piste] .fil-ariane[hidden]+.page-head{padding-top:44px}
+@media (max-width:820px){:root[data-piste] .fil-ariane[hidden]+.page-head{padding-top:28px}}
+@media (min-width:821px){:root[data-piste] .svc-row img{height:auto;min-height:340px;align-self:stretch}}
+@media (max-width:820px){:root[data-piste] .hero img.hero-img{height:230px!important}:root[data-piste=bordeaux] .hero img.hero-img{box-shadow:8px 8px 0 var(--vif);width:calc(100% - 8px)}}

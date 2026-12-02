@@ -6,15 +6,19 @@
 <meta name="robots" content="noindex, nofollow">
 <title>L’Accord Parfait — magasin de guitares et luthier à Reims</title>
 <meta name="description" content="Magasin de musique à Reims depuis 1946 : guitares, basses, amplis neufs et d’occasion, luthier sur place, plus de 5000 partitions.">
+<script>/* Refonte (prototype) : piste graphique choisie par ?piste=…, retenue dans le navigateur */(function(){var p=(location.search.match(/[?&]piste=(\w+)/)||[])[1];try{if(p)localStorage.setItem('ap-piste',p);else p=localStorage.getItem('ap-piste');}catch(e){}document.documentElement.setAttribute('data-piste',/^(atelier|enseigne|nuit|origine|bordeaux)$/.test(p)?p:'bordeaux');})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Big+Shoulders+Display:wght@700;800&family=Libre+Franklin:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=18">
+<link rel="stylesheet" href="css/pistes.css?v=18">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
 <body>
-<div class="demo">Version de démonstration du futur site. <a href="espace.html">Essayer l’Espace Mathieu →</a></div>
+<div class="demo">Version de démonstration du futur site. <a href="espace.html">Essayer l’Espace Mathieu →</a>
+  <nav class="r-pistes" aria-label="Pistes graphiques">Piste : <a href="?piste=atelier" data-p="atelier">Atelier</a><a href="?piste=enseigne" data-p="enseigne">Enseigne</a><a href="?piste=nuit" data-p="nuit">Nuit</a><a href="?piste=origine" data-p="origine">Origine</a><a href="?piste=bordeaux" data-p="bordeaux">Bordeaux</a></nav><script>document.querySelectorAll('.r-pistes a').forEach(function(a){var u=new URLSearchParams(location.search);u.set('piste',a.dataset.p);a.href='?'+u.toString();});</script>
+</div>
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="index.html"><img src="img/logo.webp" alt="" width="300" height="236"><span><span class="nom">L’ACCORD PARFAIT</span><span class="sous">Reims · depuis 1946</span></span></a>
@@ -24,51 +28,81 @@
 </header>
 <main>
 
-<section class="hero"><div class="wrap">
-  <div class="hero-txt">
-    <p class="kicker">Magasin de musique · 5 rue Gambetta, Reims</p>
-    <h1>Le spécialiste guitare de Reims, depuis 1946.</h1>
-    <p class="lead">Guitares, basses, amplis, claviers et pédales, neufs et d’occasion. Un luthier diplômé sur place et plus de 5000 partitions en stock.</p>
-    <div class="actions"><a class="btn btn-or" href="en-rayon.html">Voir ce qu’il y a en rayon</a><a class="btn btn-ligne" href="infos.html">Nous trouver</a></div>
-  </div>
-  <img class="hero-img" src="img/devanture.webp" alt="La devanture de L’Accord Parfait, rue Gambetta" width="800" height="531">
-</div></section>
-<section class="infobar"><div class="wrap">
-  <div><span class="k">Horaires</span><strong>Du mardi au samedi</strong>10h – 12h et 14h – 19h</div>
-  <div><span class="k">Adresse</span><strong>5 rue Gambetta, Reims</strong>Face au conservatoire</div>
-  <div><span class="k">Stationnement</span><strong>Parking Gambetta</strong>1re heure gratuite</div>
-  <div><span class="k">Pass Culture</span><strong>Accepté</strong>Sur tous les instruments</div>
-</div></section>
-<section class="block"><div class="wrap">
-  <div class="head-row"><div><p class="kicker">En rayon</p><h2>Derniers arrivages</h2></div><div class="links"><a href="en-rayon.html?etat=occasion">Voir les occasions →</a><a href="en-rayon.html">Tout voir →</a></div></div>
-  <div class="grid grid-prod" id="arrivages"></div>
-</div></section>
-<section class="block" style="padding-top:0"><div class="wrap">
-  <div class="head-row"><div><p class="kicker">Au magasin</p><h2>Nos services</h2></div></div>
-  <div class="grid-svc">
-    <article class="card svc"><img src="img/luthier.webp" alt="Mathieu, le luthier, à l’établi" loading="lazy"><div class="body"><h3>Lutherie</h3><p>Luthier diplômé, Mathieu règle et répare lui-même votre instrument, même s’il ne vient pas de chez nous. Réglage à partir de 40 €.</p><a class="more" href="services.html#lutherie">Prendre rendez-vous →</a></div></article>
-    <article class="card svc"><img src="img/librairie.webp" alt="Les bacs de partitions" loading="lazy"><div class="body"><h3>Librairie musicale</h3><p>Plus de 5000 partitions et méthodes, pour tous les instruments, du classique au rock. Ce qui manque se commande.</p><a class="more" href="partitions.html">Voir la librairie →</a></div></article>
-    <article class="card svc"><img src="img/occasions.webp" alt="Le rayon occasions" loading="lazy"><div class="body"><h3>Reprise et dépôt-vente</h3><p>Vous changez d’instrument ? Passez avec votre guitare, on parle reprise ou dépôt-vente.</p><a class="more" href="services.html#depot">En savoir plus →</a></div></article>
-    <article class="card svc"><img src="img/studio.webp" alt="Le studio de répétition" loading="lazy"><div class="body"><h3>Studio de répétition</h3><p>Sono, batterie et amplis sur place. À partir de 15 € de l’heure, forfaits 10 et 20 heures.</p><a class="more" href="services.html#studio">En savoir plus →</a></div></article>
+<section class="r-hero"><div class="r-hero-in">
+  <figure class="r-hero-media"><img src="img/devanture.webp" alt="La devanture de L’Accord Parfait, rue Gambetta" width="800" height="531"><figcaption>La devanture, 5 rue Gambetta</figcaption></figure>
+  <div class="r-hero-txt">
+    <p class="kicker">Magasin de musique · Reims</p>
+    <h1>Le spécialiste guitare de Reims, <em>depuis 1946.</em></h1>
+    <p class="r-lead">Guitares, basses, amplis, claviers et pédales, neufs et d’occasion. Un luthier diplômé sur place et plus de 5000 partitions en stock.</p>
+    <div class="actions"><a class="btn btn-principal" href="en-rayon.html">Voir ce qu’il y a en rayon</a><a class="btn btn-second" href="infos.html">Nous trouver</a></div>
   </div>
 </div></section>
-<section class="dark histoire block"><div class="wrap">
-  <img src="img/rideau.webp" alt="Le rideau de fer du magasin, peint avec la grenouille guitariste" loading="lazy" width="800" height="530">
-  <div class="txt"><p class="kicker">Notre histoire</p><h2>Rue Gambetta depuis 1946</h2>
-  <p>Ouvert en 1946, L’Accord Parfait a connu plusieurs propriétaires et des générations de musiciens rémois. Mathieu y travaille depuis plus de 20 ans et reprend aujourd’hui le flambeau : l’accueil, les conseils et la lutherie, c’est lui.</p></div>
+
+<section class="r-pratique"><div class="wrap">
+  <div><span class="r-k">Horaires</span><strong>Du mardi au samedi</strong><span>10h – 12h et 14h – 19h</span></div>
+  <div><span class="r-k">Adresse</span><strong>5 rue Gambetta, Reims</strong><span>Face au conservatoire</span></div>
+  <div><span class="r-k">Stationnement</span><strong>Parking Gambetta</strong><span>1re heure gratuite</span></div>
+  <div><span class="r-k">Pass Culture</span><strong>Accepté</strong><span>Sur tous les instruments</span></div>
 </div></section>
-<section class="avis"><div class="wrap">
-  <div class="avis-tete"><div><p class="kicker">Ils en parlent</p><div class="note">4,7 / 5</div><p class="avis-source">sur Google · 100 avis clients</p></div><a class="btn btn-noir" href="https://www.google.com/maps/search/?api=1&amp;query=L%27Accord+Parfait+5+rue+Gambetta+Reims">Lire tous les avis sur Google</a></div>
-  <div class="grid-avis"><figure class="card avis-carte"><span class="etoiles" role="img" aria-label="5 étoiles sur 5">★★★★★</span><blockquote>Très bon magasin. Mathieu m’a réglé une guitare électrique et réparé une guitare électro qui était cassée au niveau de la tête. Je ne peux que conseiller.</blockquote><figcaption>Christ R. <span>· avis Google, 2026</span></figcaption></figure><figure class="card avis-carte"><span class="etoiles" role="img" aria-label="5 étoiles sur 5">★★★★★</span><blockquote>J’y ai emmené une Ibanez et une Gibson pour des réglages divers. Un accueil au top et un travail de qualité. Je recommande vraiment.</blockquote><figcaption>David B. <span>· avis Google, 2025</span></figcaption></figure><figure class="card avis-carte"><span class="etoiles" role="img" aria-label="5 étoiles sur 5">★★★★★</span><blockquote>Une très belle collection de guitares […] Un magasin incontournable de Reims. Je recommande particulièrement.</blockquote><figcaption>Salvador B. <span>· avis Google, 2025</span></figcaption></figure><figure class="card avis-carte"><span class="etoiles" role="img" aria-label="5 étoiles sur 5">★★★★★</span><blockquote>Avoir affaire à quelqu’un d’aimable qui connaît son travail, c’est parfait comme l’accord !</blockquote><figcaption>Al D. <span>· avis Google, 2023</span></figcaption></figure></div>
+
+<section class="r-section"><div class="wrap">
+  <div class="r-tete"><div><p class="kicker">En rayon</p><h2>Derniers arrivages</h2></div><div class="links"><a href="en-rayon.html?etat=occasion">Les occasions →</a><a href="en-rayon.html">Tout le rayon →</a></div></div>
+  <div class="grid grid-prod r-rail" id="arrivages"></div>
+</div></section>
+
+<section class="r-histoire"><div class="wrap r-histoire-in">
+  <figure class="r-histoire-img"><img src="img/rideau.webp" alt="Le rideau de fer du magasin, peint avec la grenouille guitariste" loading="lazy" width="800" height="530"><figcaption>Le rideau de fer, peint avec la grenouille guitariste.</figcaption></figure>
+  <div class="r-histoire-txt">
+    <p class="kicker">Notre histoire</p>
+    <h2>Rue Gambetta depuis 1946</h2>
+    <p>Ouvert en 1946, L’Accord Parfait a connu plusieurs propriétaires et des générations de musiciens rémois. Mathieu y travaille depuis plus de 20 ans et reprend aujourd’hui le flambeau : l’accueil, les conseils et la lutherie, c’est lui.</p>
+    <dl class="r-chiffres">
+      <div><dt>1946</dt><dd>ouverture rue Gambetta</dd></div>
+      <div><dt>20 ans</dt><dd>et plus : Mathieu au magasin</dd></div>
+      <div><dt>4,7/5</dt><dd>sur Google, environ 100 avis</dd></div>
+    </dl>
+  </div>
+</div></section>
+
+<section class="r-section"><div class="wrap">
+  <div class="r-tete"><div><p class="kicker">Au magasin</p><h2>Les services</h2></div><div class="links"><a href="services.html">Tous les services →</a></div></div>
+  <div class="r-services">
+    <figure class="r-services-img"><img src="img/luthier.webp" alt="Mathieu, le luthier, à l’établi" loading="lazy" width="800" height="530"><figcaption>Mathieu à l’établi.</figcaption></figure>
+    <ol class="r-liste">
+      <li><span class="r-num">01</span><div><h3>Lutherie</h3><p>Luthier diplômé, Mathieu règle et répare lui-même votre instrument, même s’il ne vient pas de chez nous. Réglage à partir de 40 €.</p><a href="services.html#lutherie">Prendre rendez-vous →</a></div></li>
+      <li><span class="r-num">02</span><div><h3>Librairie musicale</h3><p>Plus de 5000 partitions et méthodes, pour tous les instruments, du classique au rock. Ce qui manque se commande.</p><a href="partitions.html">Voir la librairie →</a></div></li>
+      <li><span class="r-num">03</span><div><h3>Reprise et dépôt-vente</h3><p>Vous changez d’instrument ? Passez avec votre guitare, on parle reprise ou dépôt-vente.</p><a href="services.html#depot">En savoir plus →</a></div></li>
+      <li><span class="r-num">04</span><div><h3>Studio de répétition</h3><p>Sono, batterie et amplis sur place. À partir de 15 € de l’heure, forfaits 10 et 20 heures.</p><a href="services.html#studio">En savoir plus →</a></div></li>
+    </ol>
+  </div>
+</div></section>
+
+<section class="r-avis"><div class="wrap r-avis-in">
+  <div class="r-avis-tete">
+    <p class="kicker">Ils en parlent</p>
+    <p class="r-note"><span>4,7</span> / 5</p>
+    <p class="r-avis-source">sur Google · environ 100 avis clients</p>
+    <a class="btn btn-second" href="https://www.google.com/maps/search/?api=1&amp;query=L%27Accord+Parfait+5+rue+Gambetta+Reims">Lire tous les avis sur Google</a>
+  </div>
+  <div class="r-avis-liste">
+    <figure><blockquote>Très bon magasin. Mathieu m’a réglé une guitare électrique et réparé une guitare électro qui était cassée au niveau de la tête. Je ne peux que conseiller.</blockquote><figcaption><span class="etoiles" role="img" aria-label="5 étoiles sur 5">★★★★★</span> Christ R. · 2026</figcaption></figure>
+    <figure><blockquote>J’y ai emmené une Ibanez et une Gibson pour des réglages divers. Un accueil au top et un travail de qualité. Je recommande vraiment.</blockquote><figcaption><span class="etoiles" role="img" aria-label="5 étoiles sur 5">★★★★★</span> David B. · 2025</figcaption></figure>
+    <figure><blockquote>Une très belle collection de guitares […] Un magasin incontournable de Reims. Je recommande particulièrement.</blockquote><figcaption><span class="etoiles" role="img" aria-label="5 étoiles sur 5">★★★★★</span> Salvador B. · 2025</figcaption></figure>
+    <figure><blockquote>Avoir affaire à quelqu’un d’aimable qui connaît son travail, c’est parfait comme l’accord !</blockquote><figcaption><span class="etoiles" role="img" aria-label="5 étoiles sur 5">★★★★★</span> Al D. · 2023</figcaption></figure>
+  </div>
   <p class="avis-mention">Extraits choisis parmi les avis Google du magasin. Tous les avis sont lisibles sur Google.</p>
 </div></section>
-<section class="block"><div class="wrap" style="text-align:center"><p class="kicker" style="color:var(--muted)">Les marques du magasin</p><div class="marques"><span>Eastman</span><span>Fender</span><span>Gibson</span><span>Gretsch</span><span>Furch</span><span>G&amp;L</span><span>Maybach</span><span>Magneto</span><span>Mesa/Boogie</span><span>Marshall</span><span>Vox</span><span>Boss</span></div></div></section>
+
+<section class="r-marques"><div class="wrap">
+  <p class="kicker">Les marques du magasin</p>
+  <div class="marques"><span>Eastman</span><span>Fender</span><span>Gibson</span><span>Gretsch</span><span>Furch</span><span>G&amp;L</span><span>Maybach</span><span>Magneto</span><span>Mesa/Boogie</span><span>Marshall</span><span>Vox</span><span>Boss</span></div>
+</div></section>
 
 </main>
 <footer class="site-footer">
   <div class="wrap">
-    <div><span class="display" style="font-size:26px;color:var(--or)">L’ACCORD PARFAIT</span><br>5 rue Gambetta, 51100 Reims<br><a href="tel:+33326473368">03 26 47 33 68</a></div>
-    <div><strong style="color:#F4EFE6">Horaires</strong><br>Mardi au samedi<br>10h – 12h et 14h – 19h</div>
+    <div><span class="display r-pied-nom">L’ACCORD PARFAIT</span><br>5 rue Gambetta, 51100 Reims<br><a href="tel:+33326473368">03 26 47 33 68</a></div>
+    <div><strong class="r-pied-titre">Horaires</strong><br>Mardi au samedi<br>10h – 12h et 14h – 19h</div>
     <div class="legal" style="align-self:flex-end"><a href="mentions-legales.html">Mentions légales</a><a href="confidentialite.html">Politique de confidentialité</a><a href="espace.html" rel="nofollow">Espace Mathieu</a></div>
   </div>
 </footer>
