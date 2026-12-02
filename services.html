@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>/* Refonte (prototype) : piste graphique choisie par ?piste=…, retenue dans le navigateur */(function(){var p=(location.search.match(/[?&]piste=(\w+)/)||[])[1];try{if(p)localStorage.setItem('ap-piste',p);else p=localStorage.getItem('ap-piste');}catch(e){}document.documentElement.setAttribute('data-piste',/^(enseigne|origine)$/.test(p)?p:'enseigne');})();</script>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800&family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=28">
-<link rel="stylesheet" href="css/pistes.css?v=28">
+<link rel="stylesheet" href="css/style.css?v=29">
+<link rel="stylesheet" href="css/pistes.css?v=29">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
@@ -28,13 +28,70 @@
 </header>
 <main>
 
-<div class="wrap"><div class="page-head"><p class="kicker">Au magasin</p><h1>Nos services</h1><p>Bien plus qu’un magasin : un atelier de lutherie, une librairie musicale et des conseils de passionné.</p></div></div>
-<div class="wrap" style="display:flex;flex-direction:column;gap:28px;padding-top:16px;padding-bottom:80px">
-  <article class="card svc-row" id="lutherie"><img src="img/luthier.webp" alt="Mathieu, le luthier, à l’établi" loading="lazy"><div class="body svc-col"><h2>Lutherie</h2><p class="svc-txt">Luthier diplômé et à la tête du magasin, Mathieu règle et répare lui-même votre instrument dans l’atelier, même s’il ne vient pas de chez nous. Plus de 20 ans de métier rue Gambetta.</p><p class="svc-txt">Changement de micros : Mathieu vous conseille selon le son recherché, puis les pose lui-même à l’atelier.</p><p class="offert">Réglages et entretien offerts sur les guitares achetées au magasin.</p><div class="tarifs"><div><h3>Réglages</h3><ul><li><span>Guitare acoustique</span><strong>40 €</strong></li><li><span>Guitare électrique</span><strong>45 €</strong></li><li><span>Basse</span><strong>45 €</strong></li><li><span>Guitare avec Floyd Rose</span><strong>50 €</strong></li></ul></div><div><h3>Cordes</h3><ul><li><span>Cordes + pose</span><strong>20 €</strong></li></ul></div><div><h3>Réparations</h3><ul><li><span>Sillet en os</span><strong>50 €</strong></li><li><span>Sillet en ébène</span><strong>60 €</strong></li><li><span>Fissure de table</span><strong>60 €</strong></li><li><span>Recollage de chevalet</span><strong>70 €</strong></li><li><span>Tête cassée</span><strong>70 à 100 €</strong></li><li><span>Planification de frettes</span><strong>110 €</strong></li><li><span>Refrettage</span><strong>220 €</strong></li></ul></div><div><h3>Électronique</h3><ul><li><span>Prise jack, potentiomètre</span><strong>20 €</strong></li><li><span>Pose d’un split</span><strong>30 €</strong></li><li><span>Pose de micros</span><strong>50 à 70 €</strong></li></ul></div></div><p class="a-confirmer"><span class="a-completer">[À CONFIRMER : tarifs repris de l’ancien site, à valider par Mathieu]</span></p><a class="btn btn-noir" href="tel:+33326473368">Prendre rendez-vous</a></div></article>
-  <article class="card svc-row" id="depot"><img src="img/occasions.webp?v=2" alt="Le rayon occasions" loading="lazy"><div class="body svc-col"><h2>Reprise et dépôt-vente</h2><p class="svc-txt">Vous changez d’instrument ? Apportez votre guitare, votre basse ou votre ampli : on l’estime ensemble.</p><ul><li>Reprise de votre ancien matériel contre un nouvel achat</li><li>Dépôt-vente : on le vend pour vous, en vitrine et sur le site</li><li>Toutes les occasions sont réglées, révisées et garanties par le magasin</li></ul><a class="btn btn-noir" href="en-rayon.html?etat=occasion">Voir les occasions</a></div></article>
-  <article class="card svc-row" id="studio"><img src="img/studio.webp?v=2" alt="Le studio de répétition" loading="lazy"><div class="body svc-col"><h2>Studio de répétition</h2><p class="svc-txt">Un studio tout équipé au magasin : sono, batterie, amplis. Venez avec vos instruments, branchez, jouez.</p><div class="tarifs tarifs-1"><div><ul><li><span>1 heure</span><strong>15 €</strong></li><li><span>Forfait 10 heures</span><strong>120 €</strong></li><li><span>Forfait 20 heures</span><strong>200 €</strong></li></ul></div></div><p class="a-confirmer"><span class="a-completer">[À CONFIRMER : studio toujours proposé ? tarifs repris de l’ancien site]</span></p><a class="btn btn-noir" href="tel:+33326473368">Réserver un créneau</a></div></article>
-  <article class="card" style="background:var(--rouge);color:#fff;padding:32px;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between"><div style="flex:1 1 420px"><h2 style="font-size:34px">Pass Culture accepté</h2><p style="color:#FBE9EA">Valable sur tous les instruments, les partitions et les accessoires du magasin.</p></div><a class="btn" style="background:#fff;color:var(--rouge)" href="en-rayon.html">Choisir un instrument</a></article>
+<section class="rv-tete avec-photo"><img class="rv-fond" src="img/luthier.webp" alt=""><div class="wrap">
+  <div class="page-head"><p class="kicker">Au magasin</p><h1>Les services</h1></div>
+  <p class="rv-compte">Un atelier de lutherie, une librairie musicale et des conseils de passionné, rue Gambetta.</p>
+</div></section>
+
+<div class="wrap">
+  <nav class="raccourcis sv-sommaire" aria-label="Services"><a href="#lutherie">Lutherie</a><a href="#depot">Reprise et dépôt-vente</a><a href="#studio">Studio de répétition</a><a href="#librairie">Librairie musicale</a><a href="#pass">Pass Culture</a></nav>
 </div>
+
+<section class="sv" id="lutherie"><div class="wrap sv-in">
+  <figure class="sv-photo"><img src="img/luthier.webp" alt="Mathieu, le luthier, à l’établi" loading="lazy" width="800" height="530"><figcaption>Mathieu à l’établi.</figcaption></figure>
+  <div class="sv-txt">
+    <p class="sv-num">01</p>
+    <h2>Lutherie</h2>
+    <p class="sv-intro">Luthier diplômé et à la tête du magasin, Mathieu règle et répare lui-même votre instrument dans l’atelier, même s’il ne vient pas de chez nous. Plus de 20 ans de métier rue Gambetta.</p>
+    <p>Changement de micros : Mathieu vous conseille selon le son recherché, puis les pose lui-même à l’atelier.</p>
+    <p class="offert">Réglages et entretien offerts sur les guitares achetées au magasin.</p>
+    <div class="sv-tarifs"><div class="sv-groupe"><h3>Réglages</h3><ul><li><span>Guitare acoustique</span><strong>40 €</strong></li><li><span>Guitare électrique</span><strong>45 €</strong></li><li><span>Basse</span><strong>45 €</strong></li><li><span>Guitare avec Floyd Rose</span><strong>50 €</strong></li></ul></div><div class="sv-groupe"><h3>Cordes</h3><ul><li><span>Cordes + pose</span><strong>20 €</strong></li></ul></div><div class="sv-groupe"><h3>Réparations</h3><ul><li><span>Sillet en os</span><strong>50 €</strong></li><li><span>Sillet en ébène</span><strong>60 €</strong></li><li><span>Fissure de table</span><strong>60 €</strong></li><li><span>Recollage de chevalet</span><strong>70 €</strong></li><li><span>Tête cassée</span><strong>70 à 100 €</strong></li><li><span>Planification de frettes</span><strong>110 €</strong></li><li><span>Refrettage</span><strong>220 €</strong></li></ul></div><div class="sv-groupe"><h3>Électronique</h3><ul><li><span>Prise jack, potentiomètre</span><strong>20 €</strong></li><li><span>Pose d’un split</span><strong>30 €</strong></li><li><span>Pose de micros</span><strong>50 à 70 €</strong></li></ul></div></div>
+    <p class="a-confirmer"><span class="a-completer">[À CONFIRMER : tarifs repris de l’ancien site, à valider par Mathieu]</span></p>
+    <a class="btn btn-principal" href="tel:+33326473368">Prendre rendez-vous</a>
+  </div>
+</div></section>
+
+<section class="sv sv-inverse" id="depot"><div class="wrap sv-in">
+  <figure class="sv-photo"><img src="img/occasions.webp?v=2" alt="Le rayon occasions" loading="lazy" width="800" height="842"></figure>
+  <div class="sv-txt">
+    <p class="sv-num">02</p>
+    <h2>Reprise et dépôt‑vente</h2>
+    <p class="sv-intro">Vous changez d’instrument ? Apportez votre guitare, votre basse ou votre ampli : on l’estime ensemble.</p>
+    <ul class="sv-liste">
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span>Reprise de votre ancien matériel contre un nouvel achat</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span>Dépôt-vente : on le vend pour vous, en vitrine et sur le site</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span>Toutes les occasions sont réglées, révisées et garanties par le magasin</span></li>
+    </ul>
+    <a class="btn btn-principal" href="en-rayon.html?etat=occasion">Voir les occasions</a>
+  </div>
+</div></section>
+
+<section class="sv" id="studio"><div class="wrap sv-in">
+  <figure class="sv-photo"><img src="img/studio.webp?v=2" alt="Le studio de répétition" loading="lazy" width="800" height="842"></figure>
+  <div class="sv-txt">
+    <p class="sv-num">03</p>
+    <h2>Studio de répétition</h2>
+    <p class="sv-intro">Un studio tout équipé au magasin : sono, batterie, amplis. Venez avec vos instruments, branchez, jouez.</p>
+    <div class="sv-tarifs"><div class="sv-groupe"><ul><li><span>1 heure</span><strong>15 €</strong></li><li><span>Forfait 10 heures</span><strong>120 €</strong></li><li><span>Forfait 20 heures</span><strong>200 €</strong></li></ul></div></div>
+    <p class="a-confirmer"><span class="a-completer">[À CONFIRMER : studio toujours proposé ? tarifs repris de l’ancien site]</span></p>
+    <a class="btn btn-principal" href="tel:+33326473368">Réserver un créneau</a>
+  </div>
+</div></section>
+
+<section class="sv sv-inverse" id="librairie"><div class="wrap sv-in">
+  <figure class="sv-photo"><img src="img/librairie.webp?v=2" alt="Les bacs de partitions du magasin" loading="lazy" width="800" height="842"></figure>
+  <div class="sv-txt">
+    <p class="sv-num">04</p>
+    <h2>Librairie musicale</h2>
+    <p class="sv-intro">Plus de 5000 partitions et méthodes, pour tous les instruments, du classique au rock. Ce qui manque se commande.</p>
+    <a class="btn btn-principal" href="partitions.html">Voir la librairie</a>
+  </div>
+</div></section>
+
+<section class="sv-pass" id="pass"><div class="wrap sv-pass-in">
+  <div><p class="kicker">Bon à savoir</p><h2>Pass Culture accepté</h2><p>Valable sur tous les instruments, les partitions et les accessoires du magasin.</p></div>
+  <a class="btn btn-second" href="en-rayon.html">Choisir un instrument</a>
+</div></section>
 
 </main>
 <footer class="site-footer">
@@ -45,7 +102,7 @@
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
-<script src="js/config.js?v=28"></script>
-<script src="js/app.js?v=28"></script>
+<script src="js/config.js?v=29"></script>
+<script src="js/app.js?v=29"></script>
 </body>
 </html>

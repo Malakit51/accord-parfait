@@ -416,3 +416,51 @@
 .r-acc-tete p:not(.kicker){color:var(--encre-2);max-width:36em}
 .r-acc-k{font-size:12px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);margin:0 0 12px}
 .r-acc-note{font-size:13px}
+
+/* =========================================================
+   Page Services : une grande section par service, photo et texte alternés
+   ========================================================= */
+.sv-sommaire{margin:0 0 8px}
+.sv{padding:56px 0;border-bottom:1px solid var(--ligne)}
+.sv-in{display:flex;flex-direction:column;gap:28px}
+.sv-photo{margin:0}
+.sv-photo img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:var(--rayon)}
+.sv-photo figcaption{font-size:13px;color:var(--encre-2);margin-top:8px}
+.sv-txt{display:flex;flex-direction:column;gap:16px}
+.sv-num{font-family:var(--f-titre);font-weight:var(--titre-graisse);font-size:20px;color:var(--accent);margin:0}
+.sv-txt h2{font-size:clamp(40px,9vw,72px);line-height:.98}
+.sv-txt p{color:var(--encre-2);line-height:1.65}
+.sv-intro{font-size:18px;color:var(--encre)!important}
+.sv-txt .btn{align-self:flex-start;margin-top:6px}
+:root[data-piste] .sv-txt .offert{color:var(--accent-fonce)}
+.sv-tarifs{display:grid;grid-template-columns:1fr;gap:20px 36px;margin-top:4px}
+.sv-groupe h3{font-family:var(--f-texte);text-transform:uppercase;font-size:12px;font-weight:700;letter-spacing:2.5px;color:var(--accent);margin:0 0 6px}
+.sv-groupe ul{list-style:none;margin:0;padding:0}
+.sv-groupe li{display:flex;align-items:baseline;gap:8px;padding:9px 0;border-bottom:1px solid var(--ligne);font-size:15px}
+.sv-groupe li span{color:var(--encre)}
+.sv-groupe li::after{content:"";order:1;flex:1;border-bottom:1px dotted var(--ligne);transform:translateY(-4px)}
+.sv-groupe li strong{order:2;white-space:nowrap;font-family:var(--f-titre);font-weight:var(--titre-graisse);font-size:19px;color:var(--encre)}
+.sv-liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.sv-liste li{display:flex;gap:12px;align-items:flex-start;color:var(--encre);font-size:16px}
+.sv-liste svg{color:var(--accent);flex-shrink:0;margin-top:3px}
+.sv-pass{background:var(--accent);color:var(--accent-encre);padding:56px 0 64px}
+.sv-pass-in{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center;justify-content:space-between}
+:root[data-piste] .sv-pass .kicker{color:var(--vif)}
+.sv-pass h2{font-size:clamp(36px,7vw,60px);color:var(--accent-encre)}
+.sv-pass p:not(.kicker){color:var(--accent-encre);opacity:.88;margin-top:8px}
+:root[data-piste] .sv-pass .btn-second{color:var(--accent-encre);border-color:var(--accent-encre)}
+:root[data-piste] .sv-pass .btn-second:hover{color:var(--vif);border-color:var(--vif)}
+@media (min-width:700px){.sv-tarifs{grid-template-columns:1fr 1fr}}
+@media (min-width:821px){
+  .sv{padding:88px 0}
+  .sv-in{flex-direction:row;align-items:flex-start;gap:64px}
+  .sv-photo{flex:1 1 46%;position:sticky;top:110px}
+  .sv-txt{flex:1 1 54%}
+  .sv-inverse .sv-in{flex-direction:row-reverse}
+  .sv-photo img{aspect-ratio:4/5}
+}
+:root[data-piste] .rv-tete.avec-photo .kicker{color:var(--vif)}
+.sv#lutherie{padding-top:28px}
+.sv-groupe li{border-bottom:none;padding:7px 0}
+.sv-groupe li::after{border-bottom-color:var(--encre-2);opacity:.45}
+@media (min-width:821px){.sv#lutherie{padding-top:48px}}
