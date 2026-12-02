@@ -126,13 +126,14 @@
   function badgeGaucher(it) { return estGaucher(it) ? '<span class="badge gaucher">Gaucher</span>' : ''; }
   function badgeRayon(it) { var r = rayonParNom(it.categorie); return '<span class="badge">' + esc(it.sous_type || (r ? r.court : it.categorie)) + '</span>'; }
   function carte(it) {
-    var res = it.statut === 'réservé', vendu = it.statut === 'vendu';
+    var res = it.statut === 'réservé', vendu = it.statut === 'vendu', part = estPartitions(rayonParNom(it.categorie));
     return '<a class="card prod' + (res ? ' reserve' : '') + (vendu ? ' vendu' : '') + '" href="instrument.html?id=' + encodeURIComponent(it.id) + '">' +
       '<div class="vignette">' + (res ? '<span class="ruban">Réservé</span>' : '') + (vendu ? '<span class="ruban ruban-vendu">Vendu</span>' : '') +
       '<img src="' + esc(vignette(photo(it))) + '" alt="" loading="lazy" width="480" height="360" onerror="this.parentNode.classList.add(\'sans-photo\');this.remove()">' +
       (toutesPhotos(it).length > 1 ? '<span class="nb-photos">' + toutesPhotos(it).length + ' photos</span>' : '') + '</div>' +
-      '<div class="body"><div class="badges">' + (estPartitions(rayonParNom(it.categorie)) ? '' : badgeEtat(it)) + badgeRayon(it) + badgeGaucher(it) + '</div>' +
-      '<h3>' + esc(it.nom) + '</h3><span class="prix">' + euros(it.prix) + '</span></div></a>';
+      '<div class="body">' + (it.marque ? '<p class="p-marque">' + esc(it.marque) + '</p>' : '') + '<h3>' + esc(it.nom) + '</h3>' +
+      '<div class="p-pied"><span class="prix">' + euros(it.prix) + '</span><span class="p-infos">' +
+      [part ? '' : esc(it.etat), esc(it.sous_type || ''), estGaucher(it) ? 'Gaucher' : ''].filter(Boolean).join(' · ') + '</span></div></div></a>';
   }
   function squelettes(n) { var s = ''; for (var i = 0; i < n; i++) s += '<div class="card prod squelette" aria-hidden="true"><div class="vignette"></div><div class="body"><span></span><span></span></div></div>'; return s; }
   // Disponibles, puis réservés, puis vendus ; plus récents d’abord.
@@ -261,6 +262,7 @@
     var champQ = $('#recherche');
     function niveau1() {
       $('#niveau1').hidden = false; $('#niveau2').hidden = true; $('#fil').hidden = true; $('#intro-rayon').hidden = false;
+      $('#rv-tete').classList.remove('avec-photo'); $('#rv-fond').hidden = true; $('#rv-compte').hidden = true;
       $('#titre').textContent = 'En rayon';
       document.title = 'En rayon — L’Accord Parfait, Reims';
       if (champQ.value !== S.q && document.activeElement !== champQ) champQ.value = S.q;
@@ -300,8 +302,18 @@
       var titre = r ? r.nom : S.etat === 'occasion' ? 'Toutes les occasions' : S.etat === 'neuf' ? 'Tout le neuf' : 'Tout le rayon';
       $('#titre').textContent = titre; $('#fil-ici').textContent = titre;
       document.title = titre + ' — En rayon — L’Accord Parfait, Reims';
+      $('#rv-tete').classList.add('avec-photo');
       if (!pret) return;
       var dispo = STOCK.filter(enStock);
+      // Bandeau : photo du dernier instrument ajouté (sinon photo du rayon) et compteur
+      var duR = dispo.filter(function (it) { return r ? it.categorie === r.nom : (S.etat === 'tout' || sansAccents(it.etat) === S.etat); }).sort(parDate);
+      var avecPhoto = duR.filter(function (it) { return it.photo; })[0], fond = $('#rv-fond');
+      fond.src = avecPhoto ? avecPhoto.photo : (r ? r.image : 'img/occasions.webp'); fond.hidden = false;
+      fond.onerror = function () { fond.hidden = true; };
+      var nOcc = duR.filter(function (it) { return it.etat === 'Occasion'; }).length;
+      $('#rv-compte').hidden = false;
+      $('#rv-compte').textContent = duR.length ? duR.length + ' ' + mot(r, duR.length) + ' en rayon' + (nOcc && !estPartitions(r) && S.etat !== 'occasion' ? ', dont ' + nOcc + ' d’occasion' : '') + ' · à essayer au 5 rue Gambetta' :
+        'Sur commande : Mathieu vous trouve le modèle qu’il vous faut';
       // Raccourcis vers les autres rayons
       $('#raccourcis').innerHTML = RAYONS.map(function (x) {
         var n = dispo.filter(function (it) { return it.categorie === x.nom && (!S.tout || S.etat === 'tout' || sansAccents(it.etat) === S.etat); }).length;

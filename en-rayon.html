@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>/* Refonte (prototype) : piste graphique choisie par ?piste=…, retenue dans le navigateur */(function(){var p=(location.search.match(/[?&]piste=(\w+)/)||[])[1];try{if(p)localStorage.setItem('ap-piste',p);else p=localStorage.getItem('ap-piste');}catch(e){}document.documentElement.setAttribute('data-piste',/^(enseigne|nuit|origine|bordeaux)$/.test(p)?p:'bordeaux');})();</script>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800&family=Libre+Franklin:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=19">
-<link rel="stylesheet" href="css/pistes.css?v=19">
+<link rel="stylesheet" href="css/style.css?v=20">
+<link rel="stylesheet" href="css/pistes.css?v=20">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
@@ -28,9 +28,12 @@
 </header>
 <main id="page-rayon">
 
-<div class="wrap">
+<section class="rv-tete" id="rv-tete"><img class="rv-fond" id="rv-fond" alt="" hidden><div class="wrap">
   <nav class="fil-ariane" id="fil" aria-label="Fil d’Ariane" hidden><a href="en-rayon.html">En rayon</a> <span aria-hidden="true">›</span> <span id="fil-ici" aria-current="page"></span></nav>
   <div class="page-head"><h1 id="titre">En rayon</h1><p id="intro-rayon">Réservez en ligne, essayez et payez au magasin : l’instrument vous attend <span data-config="DUREE_RESERVATION">48 h</span>.</p></div>
+  <p class="rv-compte" id="rv-compte" hidden></p>
+</div></section>
+<div class="wrap">
   <p class="demo-note" id="source-demo" hidden>Catalogue de démonstration : prix et disponibilités à titre d’exemple.</p>
 
   <!-- Niveau 1 : les rayons -->
@@ -38,7 +41,7 @@
     <form class="field recherche" id="form-recherche" role="search"><label for="recherche">Vous savez ce que vous cherchez ?</label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="recherche" type="search" placeholder="Gretsch, Telecaster, Taylor…" autocomplete="off" enterkeyhint="search"></form>
     <section id="res-recherche" class="resultats" aria-label="Résultats de la recherche" hidden>
       <p id="compte-recherche" aria-live="polite"></p>
-      <div class="grid grid-prod" id="grille-recherche"></div>
+      <div class="grid grid-prod grille-rayon" id="grille-recherche"></div>
     </section>
     <div id="accueil-rayon">
       <div class="tuiles" id="tuiles"></div>
@@ -77,7 +80,7 @@
         <div class="barre-res"><strong id="compte" aria-live="polite"></strong><div class="etiquettes" id="actifs"></div></div>
         <p class="fraicheur">Stock mis à jour par le magasin. Un doute avant de vous déplacer ? Appelez le <a href="tel:+33326473368">03 26 47 33 68</a>.</p>
         <div id="zone-commande"></div>
-        <div class="grid grid-prod" id="catalogue"></div>
+        <div class="grid grid-prod grille-rayon" id="catalogue"></div>
         <div id="zone-commande-bas"></div>
       </section>
     </div>
@@ -113,8 +116,8 @@
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
-<script src="js/config.js?v=19"></script>
-<script src="js/data.js?v=19"></script>
-<script src="js/app.js?v=19"></script>
+<script src="js/config.js?v=20"></script>
+<script src="js/data.js?v=20"></script>
+<script src="js/app.js?v=20"></script>
 </body>
 </html>
