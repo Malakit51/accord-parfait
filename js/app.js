@@ -352,7 +352,7 @@
       // Bandeau : photo du dernier instrument ajouté (sinon photo du rayon) et compteur
       var duR = dispo.filter(function (it) { return r ? it.categorie === r.nom : (S.etat === 'tout' || sansAccents(it.etat) === S.etat); }).sort(parDate);
       var avecPhoto = duR.filter(function (it) { return it.photo; })[0], fond = $('#rv-fond');
-      fond.src = avecPhoto ? avecPhoto.photo : (r ? r.image : 'img/occasions.webp'); fond.hidden = false;
+      fond.src = avecPhoto ? avecPhoto.photo : (r ? r.image : 'img/occasions.webp?v=2'); fond.hidden = false;
       fond.onerror = function () { fond.hidden = true; };
       var nOcc = duR.filter(function (it) { return it.etat === 'Occasion'; }).length;
       $('#rv-compte').hidden = false;

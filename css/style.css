@@ -214,7 +214,7 @@ section.block{padding:72px 0}
 /* accueil : avis */
 .avis-txt{flex:1 1 420px;display:flex;flex-direction:column;gap:16px;align-items:flex-start;color:var(--texte);font-size:17px}
 /* infos : carte au clic */
-.carte-clic{height:100%;min-height:380px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;color:#F4EFE6;background:linear-gradient(rgba(28,26,25,.72),rgba(28,26,25,.72)),url(../img/devanture.webp) center/cover}
+.carte-clic{height:100%;min-height:380px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;color:#F4EFE6;background:linear-gradient(rgba(28,26,25,.72),rgba(28,26,25,.72)),url(../img/devanture.webp?v=2) center/cover}
 .carte-clic .display{font-size:34px;color:var(--or)}
 .carte-clic .petit{font-size:13px;color:var(--clair);max-width:300px}
 /* pages légales */
