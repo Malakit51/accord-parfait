@@ -509,3 +509,14 @@
 @media (max-width:400px){.ip-horaires li{font-size:15px;padding:11px 8px}}
 :root[data-piste] .btn-ligne{color:var(--vif);border-color:var(--vif)}
 :root[data-piste] .btn-ligne:hover{color:#fff;border-color:#fff}
+
+/* =========================================================
+   Partitions
+   ========================================================= */
+.pa-styles{border-top:none;padding-top:24px}
+.pa-styles .marques span{font-size:clamp(22px,4.5vw,30px)}
+.pa-inc{padding-top:0}
+.pa-etapes{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:16px}
+.pa-etapes li{display:flex;gap:14px;align-items:flex-start}
+.pa-etapes span{flex-shrink:0;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--accent);color:var(--accent-encre);font-family:var(--f-titre);font-weight:var(--titre-graisse);font-size:18px}
+.pa-etapes p{margin:0;padding-top:6px;color:var(--encre-2);line-height:1.55}

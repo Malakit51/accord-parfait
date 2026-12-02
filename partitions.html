@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>/* Refonte (prototype) : piste graphique choisie par ?piste=…, retenue dans le navigateur */(function(){var p=(location.search.match(/[?&]piste=(\w+)/)||[])[1];try{if(p)localStorage.setItem('ap-piste',p);else p=localStorage.getItem('ap-piste');}catch(e){}document.documentElement.setAttribute('data-piste',/^(enseigne|origine)$/.test(p)?p:'enseigne');})();</script>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800&family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=30">
-<link rel="stylesheet" href="css/pistes.css?v=30">
+<link rel="stylesheet" href="css/style.css?v=31">
+<link rel="stylesheet" href="css/pistes.css?v=31">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
@@ -28,19 +28,39 @@
 </header>
 <main>
 
-<section class="hero"><div class="wrap">
-  <div class="hero-txt"><p class="kicker">Librairie musicale</p><h1>Plus de 5000 partitions en stock.</h1><p class="lead">Méthodes, recueils et songbooks pour tous les instruments, du débutant au professionnel, du classique au rock. Et ce qui n’est pas en rayon se commande : le magasin est livré chaque semaine.</p></div>
-  <img class="hero-img" src="img/librairie.webp?v=2" alt="Les bacs de partitions du magasin" style="height:340px">
+<section class="rv-tete avec-photo"><img class="rv-fond" src="img/librairie.webp?v=2" alt=""><div class="wrap">
+  <div class="page-head"><p class="kicker">Librairie musicale</p><h1>Plus de 5000 partitions</h1></div>
+  <p class="rv-compte">Méthodes, recueils et songbooks, du débutant au professionnel, du classique au rock.</p>
 </div></section>
-<section class="block"><div class="wrap"><p class="kicker">En rayon</p><h2 style="margin-bottom:24px">Tous les instruments, tous les styles</h2><div class="chips-static"><span>Guitare</span><span>Basse</span><span>Piano et clavier</span><span>Chant</span><span>Batterie</span><span>Ukulélé</span><span>Violon et cordes</span><span>Vents</span><span>Méthodes débutants</span><span>Songbooks pop-rock</span><span>Classique</span><span>Jazz et blues</span></div></div></section>
-<section class="block" id="bloc-incontournables" style="padding-top:0" hidden><div class="wrap">
-  <p class="kicker">Toujours en stock</p><h2 style="margin-bottom:24px">Les incontournables</h2>
-  <div class="grid grid-prod" id="incontournables"></div>
+
+<div class="wrap">
+  <section class="r-acc pa-styles" aria-labelledby="pa-titre">
+    <div class="r-acc-tete">
+      <p class="kicker">En rayon</p>
+      <h2 id="pa-titre">Tous les instruments, tous les styles</h2>
+      <p>Et ce qui n’est pas en rayon se commande : le magasin est livré chaque semaine.</p>
+    </div>
+    <div class="r-acc-groupe"><p class="r-acc-k">Instruments</p><div class="marques"><span>Guitare</span><span>Basse</span><span>Piano et clavier</span><span>Chant</span><span>Batterie</span><span>Ukulélé</span><span>Violon et cordes</span><span>Vents</span></div></div>
+    <div class="r-acc-groupe"><p class="r-acc-k">Styles et niveaux</p><div class="marques"><span>Méthodes débutants</span><span>Songbooks pop-rock</span><span>Classique</span><span>Jazz et blues</span></div></div>
+  </section>
+</div>
+
+<section class="r-section pa-inc" id="bloc-incontournables" hidden><div class="wrap">
+  <div class="r-tete"><div><p class="kicker">Toujours en stock</p><h2>Les incontournables</h2></div></div>
+  <div class="grid grid-prod r-rail" id="incontournables"></div>
 </div></section>
-<section class="block" style="padding-top:0"><div class="wrap split">
-  <div><p class="kicker">Sur commande</p><h2 style="margin-bottom:14px">Il vous manque une partition ?</h2><p style="color:var(--texte)">Dites-nous laquelle : on la commande et on vous prévient dès qu’elle arrive au magasin. Le Pass Culture est accepté.</p></div>
+
+<section class="ip-contact" id="commander"><div class="wrap ip-contact-in">
+  <div class="ip-contact-txt">
+    <p class="kicker">Sur commande</p>
+    <h2>Il vous manque une partition ?</h2>
+    <ol class="pa-etapes">
+      <li><span>1</span><p>Dites-nous laquelle : titre, auteur ou méthode, ce que vous savez.</p></li>
+      <li><span>2</span><p>Mathieu la commande : le magasin est livré chaque semaine.</p></li>
+      <li><span>3</span><p>On vous prévient dès qu’elle arrive au magasin. Le Pass Culture est accepté.</p></li>
+    </ol>
+  </div>
   <form class="card form" data-action="partition" novalidate>
-  <h2>Commander une partition</h2>
   <div class="avant" style="display:flex;flex-direction:column;gap:14px">
     <p style="color:var(--texte)">Titre, auteur ou méthode : donnez-nous ce que vous savez.</p><div class="piege" aria-hidden="true"><label>Site web <input name="site_web" type="text" tabindex="-1" autocomplete="off"></label></div>
     <div class="fields"><div class="field"><label for="titre">Partition recherchée *</label><input id="titre" name="titre" type="text" required></div><div class="field"><label for="instr">Instrument</label><input id="instr" name="instrument" type="text"></div><div class="field"><label for="nomp">Nom *</label><input id="nomp" name="nom" type="text" autocomplete="name" required></div><div class="field"><label for="telp">Téléphone *</label><input id="telp" name="tel" type="tel" autocomplete="tel" required></div></div>
@@ -61,8 +81,8 @@
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
-<script src="js/config.js?v=30"></script>
-<script src="js/data.js?v=30"></script>
-<script src="js/app.js?v=30"></script>
+<script src="js/config.js?v=31"></script>
+<script src="js/data.js?v=31"></script>
+<script src="js/app.js?v=31"></script>
 </body>
 </html>
