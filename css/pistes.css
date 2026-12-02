@@ -414,9 +414,10 @@
 /* Avec animation : la photo reste à l’écran, les textes défilent à côté (dessous sur téléphone) */
 .rd-on .rd-ecran{display:grid;grid-template-columns:minmax(0,1fr)}
 .rd-on .rd-photos{display:block;position:sticky;top:var(--rd-entete,70px);z-index:2;height:44svh;overflow:hidden;background:var(--sombre)}
-.rd-on .rd-photo{position:absolute;inset:0;margin:0;clip-path:inset(100% 0 0 0);transition:clip-path .9s cubic-bezier(.65,0,.25,1)}
+.rd-on .rd-photo{position:absolute;inset:0;margin:0;clip-path:inset(100% 0 0 0);transition:clip-path .7s cubic-bezier(.65,0,.25,1)}
 .rd-on .rd-photo:first-child,.rd-on .rd-photo.vu{clip-path:inset(0 0 0 0)}
-.rd-on .rd-photo img{width:100%;height:100%;object-fit:cover;transform:scale(1.1);transition:transform 1.6s cubic-bezier(.2,0,.2,1)}
+.rd-on .rd-photo img{width:100%;height:100%;object-fit:cover;transform:scale(1.08);transition:transform 1.1s cubic-bezier(.2,0,.2,1)}
+.rd-on .rd-photo.net,.rd-on .rd-photo.net img{transition:none}
 .rd-on .rd-photo.vu img,.rd-on .rd-photo:first-child img{transform:scale(1)}
 .rd-on .rd-textes{display:block;padding:0 16px;max-width:none;margin:0}
 .rd-on .rd-texte{min-height:calc(100svh - var(--rd-entete,70px) - var(--rd-pied,0px) - 44svh);padding:36px 0 44px;display:flex;flex-direction:column;justify-content:center;border-bottom:1px solid var(--ligne)}

@@ -175,7 +175,7 @@
       defile.style.setProperty('--rd-entete', (h ? h.offsetHeight : 0) + 'px');
       defile.style.setProperty('--rd-pied', (c && getComputedStyle(c).display !== 'none' ? c.offsetHeight : 0) + 'px');
     };
-    var rdMaj = function () {
+    var rdMaj = function (immediat) {
       rdAttente = false;
       // Ligne de bascule : sur téléphone, un peu sous la photo ; sur ordinateur, au milieu de l’écran
       var photos = $('.rd-photos', defile).getBoundingClientRect(), pied = parseFloat(getComputedStyle(defile).getPropertyValue('--rd-pied')) || 0;
@@ -183,14 +183,29 @@
       var i = 0;
       rdTextes.forEach(function (t, j) { if (t.getBoundingClientRect().top < ligne) i = j; });
       if (i === rdActuel) return;
+      // Seule la photo qui entre (ou qui sort, en remontant) glisse ; les autres se placent sans animation.
+      // Au chargement, ou après un saut de plusieurs services (défilement rapide), tout se place d’un coup.
+      var saut = immediat === true || rdActuel < 0 || Math.abs(i - rdActuel) > 1, anime = saut ? -1 : (i > rdActuel ? i : rdActuel);
+      rdPhotos.forEach(function (f, j) {
+        var vu = j <= i;
+        if (f.classList.contains('vu') === vu) return;
+        if (j !== anime) { f.classList.add('net'); f.classList.toggle('vu', vu); f.offsetWidth; f.classList.remove('net'); }
+        else f.classList.toggle('vu', vu);
+      });
       rdActuel = i;
-      rdPhotos.forEach(function (f, j) { f.classList.toggle('vu', j <= i); });
       rdTextes.forEach(function (t, j) { t.classList.toggle('actif', j === i); });
     };
-    var rdDemande = function () { if (!rdAttente) { rdAttente = true; requestAnimationFrame(rdMaj); } };
-    rdMesures(); rdMaj();
+    // Calcul direct à chaque défilement (4 mesures seulement) : pas de retard, même en défilement rapide
+    var rdDemande = function () { rdMaj(); };
+    // Recaler quand la mise en page bouge : polices chargées, photos et catalogue affichés au-dessus, page restaurée
+    var rdRecale = function () { rdMesures(); rdActuel = -1; rdMaj(true); };
+    rdRecale();
     window.addEventListener('scroll', rdDemande, { passive: true });
     window.addEventListener('resize', function () { rdMesures(); rdDemande(); });
+    window.addEventListener('load', rdRecale);
+    window.addEventListener('pageshow', rdRecale);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(rdRecale);
+    if (window.ResizeObserver) new ResizeObserver(function () { rdMesures(); rdDemande(); }).observe(document.body);
   }
 
   // ---------- Partitions : les incontournables (rayon « Partitions » du catalogue) ----------
