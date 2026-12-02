@@ -15,11 +15,29 @@
   $$('[data-config]').forEach(function (el) { var v = CFG[el.dataset.config]; if (v) el.textContent = v; });
 
   // ---------- Menu mobile ----------
+  // Sur téléphone : menu plein écran (sous l’en-tête), page figée derrière, fermeture par la croix, un lien ou Échap.
   var burger = $('.burger'), nav = $('.nav');
-  if (burger && nav) burger.addEventListener('click', function () {
-    var o = nav.classList.toggle('ouvert');
-    burger.setAttribute('aria-expanded', o ? 'true' : 'false');
-  });
+  var ICONE_MENU = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  var ICONE_FERMER = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  function menu(ouvrir) {
+    if (ouvrir) {
+      var h = $('.site-header');
+      // En haut de page, on fait d’abord remonter l’en-tête tout en haut (le bandeau démo passe dessous)
+      if (h && h.getBoundingClientRect().top > 0) window.scrollTo(0, window.scrollY + h.getBoundingClientRect().top);
+      nav.style.setProperty('--nav-haut', Math.round(h ? h.getBoundingClientRect().bottom : 80) + 'px');
+    }
+    nav.classList.toggle('ouvert', ouvrir);
+    document.body.classList.toggle('menu-ouvert', ouvrir); document.body.classList.toggle('fige', ouvrir);
+    burger.setAttribute('aria-expanded', ouvrir ? 'true' : 'false');
+    burger.setAttribute('aria-label', ouvrir ? 'Fermer le menu' : 'Menu');
+    burger.innerHTML = ouvrir ? ICONE_FERMER : ICONE_MENU;
+  }
+  if (burger && nav) {
+    burger.addEventListener('click', function () { menu(!nav.classList.contains('ouvert')); });
+    nav.addEventListener('click', function (e) { if (e.target.closest('a') && nav.classList.contains('ouvert')) menu(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nav.classList.contains('ouvert')) { menu(false); burger.focus(); } });
+    window.addEventListener('resize', function () { if (window.innerWidth > 820 && nav.classList.contains('ouvert')) menu(false); });
+  }
 
   // ---------- Carte Google Maps : chargée seulement au clic (pas de cookie Google sans action) ----------
   var bc = $('#afficher-carte');
