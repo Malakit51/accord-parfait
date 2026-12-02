@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>/* Refonte (prototype) : piste graphique choisie par ?piste=…, retenue dans le navigateur */(function(){var p=(location.search.match(/[?&]piste=(\w+)/)||[])[1];try{if(p)localStorage.setItem('ap-piste',p);else p=localStorage.getItem('ap-piste');}catch(e){}document.documentElement.setAttribute('data-piste',/^(enseigne|origine)$/.test(p)?p:'enseigne');})();</script>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800&family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=29">
-<link rel="stylesheet" href="css/pistes.css?v=29">
+<link rel="stylesheet" href="css/style.css?v=30">
+<link rel="stylesheet" href="css/pistes.css?v=30">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
@@ -28,18 +28,39 @@
 </header>
 <main>
 
-<section class="hero"><div class="wrap">
-  <div class="hero-txt"><p class="kicker">Nous trouver</p><h1>5 rue Gambetta, Reims.</h1><p class="lead">Ouvert du mardi au samedi, face au conservatoire. Venez essayer : Mathieu prend le temps de vous conseiller.</p><div class="actions"><a class="btn btn-or" href="tel:+33326473368">03 26 47 33 68</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div></div>
-  <img class="hero-img" src="img/devanture.webp?v=2" alt="La devanture du magasin" style="height:340px">
+<section class="rv-tete avec-photo"><img class="rv-fond" src="img/devanture.webp?v=2" alt=""><div class="wrap">
+  <div class="page-head"><p class="kicker">Nous trouver</p><h1>5 rue Gambetta, Reims</h1></div>
+  <p class="rv-compte">Face au conservatoire. Venez essayer : Mathieu prend le temps de vous conseiller.</p>
 </div></section>
-<section class="block"><div class="wrap">
-  <div class="grid-svc" style="margin-bottom:28px"><div class="card" style="padding:24px;display:flex;flex-direction:column;gap:4px"><span class="kicker" style="color:var(--muted);margin:0">Horaires</span><strong style="font-size:18px">Mardi au samedi</strong><span style="color:var(--texte)">10h – 12h et 14h – 19h · fermé dimanche et lundi</span></div><div class="card" style="padding:24px;display:flex;flex-direction:column;gap:4px"><span class="kicker" style="color:var(--muted);margin:0">Téléphone</span><strong style="font-size:18px">03 26 47 33 68</strong><span style="color:var(--texte)">Question, réservation ou rendez-vous lutherie</span></div><div class="card" style="padding:24px;display:flex;flex-direction:column;gap:4px"><span class="kicker" style="color:var(--muted);margin:0">Stationnement</span><strong style="font-size:18px">Parking Gambetta</strong><span style="color:var(--texte)">1re heure gratuite</span></div><div class="card" style="padding:24px;display:flex;flex-direction:column;gap:4px"><span class="kicker" style="color:var(--muted);margin:0">Paiement</span><strong style="font-size:18px"><span class="a-completer">[À COMPLÉTER : moyens de paiement]</span></strong><span style="color:var(--texte)">Pass Culture accepté</span></div></div>
-  <div class="split">
+
+<section class="ip"><div class="wrap ip-in">
+  <div class="ip-col">
+    <div class="ip-statut" id="statut" hidden><span class="ip-point" aria-hidden="true"></span><p><strong id="statut-titre"></strong> <span id="statut-detail"></span></p></div>
+    <div class="ip-bloc">
+      <h2>Horaires</h2>
+      <ul class="ip-horaires" id="horaires"><li data-jour="2"><span>Mardi</span><strong>10 h – 12 h · 14 h – 19 h</strong></li><li data-jour="3"><span>Mercredi</span><strong>10 h – 12 h · 14 h – 19 h</strong></li><li data-jour="4"><span>Jeudi</span><strong>10 h – 12 h · 14 h – 19 h</strong></li><li data-jour="5"><span>Vendredi</span><strong>10 h – 12 h · 14 h – 19 h</strong></li><li data-jour="6"><span>Samedi</span><strong>10 h – 12 h · 14 h – 19 h</strong></li><li data-jour="0"><span>Dimanche</span><strong>Fermé</strong></li><li data-jour="1"><span>Lundi</span><strong>Fermé</strong></li></ul>
+      <p class="ip-note">Fermeture exceptionnelle ou jour férié : un doute, appelez avant de venir.</p>
+    </div>
+    <div class="ip-actions">
+      <a class="btn btn-principal" href="tel:+33326473368">Appeler le 03&nbsp;26&nbsp;47&nbsp;33&nbsp;68</a>
+      <a class="btn btn-second" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a>
+    </div>
+  </div>
+  <div class="ip-col">
     <div class="map" id="carte"><div class="carte-clic"><p class="display">5 rue Gambetta</p><p>Face au conservatoire, parking Gambetta à deux pas.</p><button type="button" class="btn btn-or" id="afficher-carte">Afficher la carte</button><p class="petit">La carte est fournie par Google Maps, qui peut déposer des cookies.</p><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div></div>
+    <dl class="ip-infos">
+      <div><dt>Stationnement</dt><dd><strong>Parking Gambetta</strong>1re heure gratuite</dd></div>
+      <div><dt>Téléphone</dt><dd><strong><a href="tel:+33326473368">03&nbsp;26&nbsp;47&nbsp;33&nbsp;68</a></strong>Question, réservation ou rendez-vous lutherie</dd></div>
+      <div><dt>Paiement</dt><dd><strong><span class="a-completer">[À COMPLÉTER : moyens de paiement]</span></strong>Pass Culture accepté</dd></div>
+    </dl>
+  </div>
+</div></section>
+
+<section class="ip-contact"><div class="wrap ip-contact-in">
+  <div class="ip-contact-txt"><p class="kicker">Une question ?</p><h2>Écrire à Mathieu</h2><p>Un instrument, une commande, un réglage : il vous répond rapidement. Pour une réponse immédiate, le plus simple reste de l’appeler.</p></div>
     <form class="card form" data-action="contact" novalidate>
-  <h2>Nous écrire</h2>
   <div class="avant" style="display:flex;flex-direction:column;gap:14px">
-    <p style="color:var(--texte)">Une question sur un instrument, une commande ou un réglage ? On vous répond rapidement.</p><div class="piege" aria-hidden="true"><label>Site web <input name="site_web" type="text" tabindex="-1" autocomplete="off"></label></div>
+<div class="piege" aria-hidden="true"><label>Site web <input name="site_web" type="text" tabindex="-1" autocomplete="off"></label></div>
     <div class="fields"><div class="field"><label for="nomc">Nom *</label><input id="nomc" name="nom" type="text" autocomplete="name" required></div><div class="field"><label for="contact">Téléphone ou e-mail *</label><input id="contact" name="contact" type="text" autocomplete="email" required></div><div class="field" style="flex-basis:100%"><label for="msg">Message *</label><textarea id="msg" name="message" rows="4" required></textarea></div></div>
     <label class="rgpd"><input type="checkbox" name="consentement" required> <span>J’accepte que mes coordonnées servent à traiter ma demande (<a href="confidentialite.html">politique de confidentialité</a>).</span></label>
     <p class="erreur" role="alert" hidden></p>
@@ -47,7 +68,6 @@
   </div>
   <div class="ok"><p>Merci, votre message est bien parti. Mathieu vous répond rapidement.</p><button type="button" class="lien-bouton recommencer">Nouvelle demande</button></div>
 </form>
-  </div>
 </div></section>
 
 </main>
@@ -59,7 +79,7 @@
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
-<script src="js/config.js?v=29"></script>
-<script src="js/app.js?v=29"></script>
+<script src="js/config.js?v=30"></script>
+<script src="js/app.js?v=30"></script>
 </body>
 </html>
