@@ -62,7 +62,7 @@ Décidé le 01/12/2026, **à coder** (étape 4 bis de la feuille de route). Maqu
 - Bloc « Cordes et accessoires » présenté en liste de marques (cordes ; médiators, câbles, sangles, accordeurs), comme « Les marques du magasin » sur l’accueil. Liste à confirmer avec Mathieu (repère `[À CONFIRMER]` affiché). **Pas de bloc « Micros » ici** (retiré le 02/12/2026 à la demande de Maxime) : les micros n’apparaissent que dans la lutherie (page Services).
 
 **Niveau 2 : page d'une catégorie** (une URL par catégorie, ex. `/en-rayon/basses`, pour le référencement et le partage ; sur GitHub Pages sans build, prévoir un fichier par catégorie ou `en-rayon.html?cat=basses`)
-- Fil d'Ariane + raccourcis vers les autres catégories.
+- Bouton « ← Tous les rayons » en haut. **Pas de raccourcis vers les autres catégories** (retirés le 02/12/2026 à la demande de Maxime : écran surchargé).
 - Onglets **Neuf / Occasions / Tout** + tri (nouveautés par défaut, prix croissant, prix décroissant).
 - Filtres, dans cet ordre, **3 ou 4 au maximum** :
   1. **Marque** : cases à cocher avec compteur ; seules les marques présentes dans la catégorie apparaissent.

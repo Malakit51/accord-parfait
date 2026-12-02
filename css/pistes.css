@@ -551,3 +551,10 @@
 @media (max-width:820px){:root[data-piste] .nav a:not(.btn){font-size:clamp(30px,9vw,42px);padding:10px 0}:root[data-piste] .nav > .btn{margin-top:20px}:root[data-piste] .nav-plus{padding-top:20px}}
 @media (max-width:820px){:root[data-piste] .nav-plus .btn{display:flex}}
 @media (max-width:820px){:root[data-piste] .nav{padding-bottom:calc(36px + env(safe-area-inset-bottom))}}
+
+/* Page d’un rayon : pas de raccourcis vers les autres rayons (écran allégé) ; retour bien visible */
+:root[data-piste] #raccourcis{display:none}
+.rv-tete.avec-photo .fil-ariane a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;margin-left:-2px;border:1px solid rgba(255,255,255,.45);border-radius:var(--rayon);text-decoration:none;font-weight:600}
+.rv-tete.avec-photo .fil-ariane a::before{content:"←"}
+.rv-tete.avec-photo .fil-ariane a:hover{border-color:var(--vif);color:var(--vif)}
+.rv-tete.avec-photo .fil-ariane a+span,.rv-tete.avec-photo .fil-ariane #fil-ici{display:none}
