@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800&family=Libre+Franklin:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=21">
-<link rel="stylesheet" href="css/pistes.css?v=21">
+<link rel="stylesheet" href="css/style.css?v=22">
+<link rel="stylesheet" href="css/pistes.css?v=22">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
@@ -51,32 +51,24 @@
   <div class="grid grid-prod r-rail" id="arrivages"></div>
 </div></section>
 
-<section class="r-histoire"><div class="wrap r-histoire-in">
-  <figure class="r-histoire-img"><img src="img/rideau.webp" alt="Le rideau de fer du magasin, peint avec la grenouille guitariste" loading="lazy" width="800" height="530"><img class="r-histoire-2" src="img/interieur.webp" alt="L’intérieur du magasin" loading="lazy" width="800" height="530"><figcaption>Le rideau de fer, peint avec la grenouille guitariste.</figcaption></figure>
-  <div class="r-histoire-txt">
-    <p class="kicker">Notre histoire</p>
-    <h2>Rue Gambetta depuis 1946</h2>
-    <p>Ouvert en 1946, L’Accord Parfait a connu plusieurs propriétaires et des générations de musiciens rémois. Mathieu y travaille depuis plus de 20 ans et reprend aujourd’hui le flambeau : l’accueil, les conseils et la lutherie, c’est lui.</p>
-    <dl class="r-chiffres">
-      <div><dt>1946</dt><dd>ouverture rue Gambetta</dd></div>
-      <div><dt>20 ans</dt><dd>et plus : Mathieu au magasin</dd></div>
-      <div><dt>4,7/5</dt><dd>sur Google, environ 100 avis</dd></div>
-    </dl>
-  </div>
-</div></section>
-
-<section class="r-section"><div class="wrap">
-  <div class="r-tete"><div><p class="kicker">Au magasin</p><h2>Les services</h2></div><div class="links"><a href="services.html">Tous les services →</a></div></div>
-  <div class="r-services">
-    <figure class="r-services-img"><img src="img/luthier.webp" alt="Mathieu, le luthier, à l’établi" loading="lazy" width="800" height="530"><figcaption>Mathieu à l’établi.</figcaption></figure>
-    <ol class="r-liste">
-      <li><span class="r-num">01</span><div><h3>Lutherie</h3><p>Luthier diplômé, Mathieu règle et répare lui-même votre instrument, même s’il ne vient pas de chez nous. Réglage à partir de 40 €.</p><a href="services.html#lutherie">Prendre rendez-vous →</a></div></li>
-      <li><span class="r-num">02</span><div><h3>Librairie musicale</h3><p>Plus de 5000 partitions et méthodes, pour tous les instruments, du classique au rock. Ce qui manque se commande.</p><a href="partitions.html">Voir la librairie →</a></div></li>
-      <li><span class="r-num">03</span><div><h3>Reprise et dépôt-vente</h3><p>Vous changez d’instrument ? Passez avec votre guitare, on parle reprise ou dépôt-vente.</p><a href="services.html#depot">En savoir plus →</a></div></li>
-      <li><span class="r-num">04</span><div><h3>Studio de répétition</h3><p>Sono, batterie et amplis sur place. À partir de 15 € de l’heure, forfaits 10 et 20 heures.</p><a href="services.html#studio">En savoir plus →</a></div></li>
-    </ol>
-  </div>
-</div></section>
+<section class="rd" id="services-defile" aria-labelledby="rd-titre">
+  <div class="wrap r-tete"><div><p class="kicker">Au magasin</p><h2 id="rd-titre">Les services</h2></div><div class="links"><a href="services.html">Tous les services →</a></div></div>
+  <div class="rd-piste"><div class="rd-ecran">
+    <div class="rd-photos">
+      <figure class="rd-photo"><img src="img/luthier.webp" alt="Mathieu, le luthier, à l’établi" loading="lazy" width="800" height="842"></figure>
+      <figure class="rd-photo"><img src="img/librairie.webp" alt="Les bacs de partitions" loading="lazy" width="800" height="842"></figure>
+      <figure class="rd-photo"><img src="img/occasions.webp" alt="Le rayon occasions" loading="lazy" width="800" height="842"></figure>
+      <figure class="rd-photo"><img src="img/studio.webp" alt="Le studio de répétition" loading="lazy" width="800" height="842"></figure>
+    </div>
+    <div class="rd-textes">
+      <nav class="rd-nav" aria-label="Services du magasin"><button type="button" data-i="0"><span class="rd-barre"><span></span></span><span class="rd-lib">Lutherie</span></button><button type="button" data-i="1"><span class="rd-barre"><span></span></span><span class="rd-lib">Librairie musicale</span></button><button type="button" data-i="2"><span class="rd-barre"><span></span></span><span class="rd-lib">Reprise et dépôt-vente</span></button><button type="button" data-i="3"><span class="rd-barre"><span></span></span><span class="rd-lib">Studio de répétition</span></button></nav>
+      <article class="rd-texte"><p class="rd-num">01 <span>/ 04</span></p><h3>Lutherie</h3><p>Luthier diplômé, Mathieu règle et répare lui-même votre instrument, même s’il ne vient pas de chez nous. Réglage à partir de 40 €.</p><a href="services.html#lutherie">Prendre rendez-vous →</a></article>
+      <article class="rd-texte"><p class="rd-num">02 <span>/ 04</span></p><h3>Librairie musicale</h3><p>Plus de 5000 partitions et méthodes, pour tous les instruments, du classique au rock. Ce qui manque se commande.</p><a href="partitions.html">Voir la librairie →</a></article>
+      <article class="rd-texte"><p class="rd-num">03 <span>/ 04</span></p><h3>Reprise et dépôt-vente</h3><p>Vous changez d’instrument ? Passez avec votre guitare, on parle reprise ou dépôt-vente.</p><a href="services.html#depot">En savoir plus →</a></article>
+      <article class="rd-texte"><p class="rd-num">04 <span>/ 04</span></p><h3>Studio de répétition</h3><p>Sono, batterie et amplis sur place. À partir de 15 € de l’heure, forfaits 10 et 20 heures.</p><a href="services.html#studio">En savoir plus →</a></article>
+    </div>
+  </div></div>
+</section>
 
 <section class="r-avis"><div class="wrap r-avis-in">
   <div class="r-avis-tete">
@@ -99,6 +91,20 @@
   <div class="marques"><span>Eastman</span><span>Fender</span><span>Gibson</span><span>Gretsch</span><span>Furch</span><span>G&amp;L</span><span>Maybach</span><span>Magneto</span><span>Mesa/Boogie</span><span>Marshall</span><span>Vox</span><span>Boss</span></div>
 </div></section>
 
+<section class="r-histoire"><div class="wrap r-histoire-in">
+  <figure class="r-histoire-img"><img src="img/rideau.webp" alt="Le rideau de fer du magasin, peint avec la grenouille guitariste" loading="lazy" width="800" height="530"><img class="r-histoire-2" src="img/interieur.webp" alt="L’intérieur du magasin" loading="lazy" width="800" height="530"><figcaption>Le rideau de fer, peint avec la grenouille guitariste.</figcaption></figure>
+  <div class="r-histoire-txt">
+    <p class="kicker">Notre histoire</p>
+    <h2>Rue Gambetta depuis 1946</h2>
+    <p>Ouvert en 1946, L’Accord Parfait a connu plusieurs propriétaires et des générations de musiciens rémois. Mathieu y travaille depuis plus de 20 ans et reprend aujourd’hui le flambeau : l’accueil, les conseils et la lutherie, c’est lui.</p>
+    <dl class="r-chiffres">
+      <div><dt>1946</dt><dd>ouverture rue Gambetta</dd></div>
+      <div><dt>20 ans</dt><dd>et plus : Mathieu au magasin</dd></div>
+      <div><dt>4,7/5</dt><dd>sur Google, environ 100 avis</dd></div>
+    </dl>
+  </div>
+</div></section>
+
 </main>
 <footer class="site-footer">
   <div class="wrap">
@@ -108,8 +114,8 @@
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
-<script src="js/config.js?v=21"></script>
-<script src="js/data.js?v=21"></script>
-<script src="js/app.js?v=21"></script>
+<script src="js/config.js?v=22"></script>
+<script src="js/data.js?v=22"></script>
+<script src="js/app.js?v=22"></script>
 </body>
 </html>
