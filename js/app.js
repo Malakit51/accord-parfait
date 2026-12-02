@@ -296,6 +296,9 @@
       var qs = p.toString();
       history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
     }
+    // Le rayon Partitions a sa propre page (librairie, incontournables, commande) : pas de doublon ici
+    function adresseRayon(slug) { return slug === 'partitions' ? 'partitions.html' : 'en-rayon.html?cat=' + slug; }
+    if (new URLSearchParams(location.search).get('cat') === 'partitions') { location.replace('partitions.html'); return; }
     S = lireUrl();
     window.addEventListener('popstate', function () { S = lireUrl(); rendu(); });
 
@@ -362,7 +365,7 @@
         var l = dispo.filter(function (it) { return it.categorie === r.nom; }).sort(parDate);
         var occ = l.filter(function (it) { return it.etat === 'Occasion'; }).length;
         var img = l.filter(function (it) { return it.photo; })[0];
-        return '<a class="tuile' + (l.length ? '' : ' tuile-vide') + '" href="en-rayon.html?cat=' + r.slug + '">' +
+        return '<a class="tuile' + (l.length ? '' : ' tuile-vide') + '" href="' + adresseRayon(r.slug) + '">' +
           '<img src="' + esc(img ? vignette(img.photo) : r.image) + '" alt="" loading="lazy" onerror="this.remove()">' +
           '<span class="tuile-txt"><span class="tuile-nom">' + esc(r.nom) + '</span><span class="tuile-sous">' +
           (l.length ? (estPartitions(r) ? l.length + ' ' + mot(r, l.length) + ' incontournable' + (l.length > 1 ? 's' : '') + ' · et sur commande' : l.length + ' en rayon' + (occ ? ' · dont ' + occ + ' d’occasion' : '')) : 'Sur commande') + '</span></span></a>';
@@ -407,7 +410,7 @@
       // Raccourcis vers les autres rayons
       $('#raccourcis').innerHTML = RAYONS.map(function (x) {
         var n = dispo.filter(function (it) { return it.categorie === x.nom && (!S.tout || S.etat === 'tout' || sansAccents(it.etat) === S.etat); }).length;
-        return '<a href="en-rayon.html?cat=' + x.slug + (S.tout && S.etat !== 'tout' ? '&etat=' + S.etat : '') + '" data-cat="' + x.slug + '"' + (r && r.slug === x.slug ? ' aria-current="page"' : '') + '>' +
+        return '<a href="' + (estPartitions(x) ? 'partitions.html' : 'en-rayon.html?cat=' + x.slug + (S.tout && S.etat !== 'tout' ? '&etat=' + S.etat : '')) + '" data-cat="' + x.slug + '"' + (r && r.slug === x.slug ? ' aria-current="page"' : '') + '>' +
           esc(x.nom) + ' <span class="n">' + (n || 'sur commande') + '</span></a>';
       }).join('');
       var actif = $('#raccourcis [aria-current]'), rc = $('#raccourcis');
