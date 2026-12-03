@@ -126,12 +126,13 @@
   function estPartitions(r) { return !!r && r.slug === 'partitions'; }
   function mot(r, n) { return estPartitions(r) ? (n > 1 ? 'partitions' : 'partition') : (n > 1 ? 'instruments' : 'instrument'); }
   function rayonParNom(nom) { return RAYONS.filter(function (r) { return r.nom === nom; })[0] || null; }
-  // Disponibles, réservés, et vendus depuis moins de 30 jours (affichés avec la mention « Vendu »)
+  // Disponibles, réservés, et neufs vendus depuis moins de 30 jours (affichés avec la mention « Vendu »).
+  // Une occasion vendue disparaît tout de suite : pièce unique, Mathieu ne peut pas en recommander une.
   function normaliser(liste) {
     var limite = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
     return (liste || []).filter(function (it) {
       return it && it.id && it.nom && (it.statut === 'disponible' || it.statut === 'réservé' ||
-        (it.statut === 'vendu' && String(it.date_vendu || '') >= limite));
+        (it.statut === 'vendu' && it.etat !== 'Occasion' && String(it.date_vendu || '') >= limite));
     }).map(function (it) {
       window.categoriser(it);
       it.prix = Number(it.prix) || 0;
