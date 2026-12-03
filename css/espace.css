@@ -174,3 +174,8 @@ body.fige{overflow:hidden}
 .amb-txt strong{font-size:16px;color:var(--noir)}
 .amb-voir{align-self:flex-start;font-size:14px;font-weight:600;padding:6px 2px 12px}
 .param-barre{position:sticky;bottom:0;z-index:5;background:var(--creme);padding:12px 0 calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;box-shadow:0 -10px 16px -12px rgba(28,26,25,.35)}
+/* Quantité (03/12/2026) : prix et quantité côte à côte ; panneau « plusieurs exemplaires » */
+.a-2col{display:grid;grid-template-columns:1fr 1fr;gap:12px}.a-2col .field{min-width:0}.a-2col input{width:100%;min-width:0}
+.statuts-2{grid-template-columns:repeat(2,1fr)}
+.statuts-2 button[hidden]{display:none}
+.p-stock-txt{font-size:15px;margin:0 0 10px}.p-stock-txt strong{font-size:20px}

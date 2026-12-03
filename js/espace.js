@@ -14,6 +14,23 @@
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
   var sansAccents = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
   var prixSaisi = function (v) { return Math.round(Number(String(v).replace(/\s/g, '').replace(',', '.').replace(/[^\d.]/g, ''))); };
+  // Quantité : exemplaires en magasin (q) et réservés (r). Fiches d’avant la quantité : 1 exemplaire.
+  function stockDe(it) {
+    var q = Math.max(1, Math.min(99, Math.floor(Number(it.quantite)) || 1)), rs = String(it.reserves == null ? '' : it.reserves).trim();
+    var r = rs === '' ? (it.statut === 'réservé' ? q : 0) : Math.max(0, Math.min(q, Math.floor(Number(rs)) || 0));
+    return { q: q, r: r };
+  }
+  // Un mouvement (vendu / réservé / disponible, ou nouvelle quantité) : même calcul que le script, pour afficher tout de suite
+  function mouvement(it, statut, quantite, resa) {
+    var s = stockDe(it), st = it.statut;
+    if (quantite >= 1) { if (st === 'vendu') { st = 'disponible'; s.r = 0; } s.q = Math.min(99, quantite); s.r = Math.min(s.r, s.q); }
+    if (statut === 'vendu' && st !== 'vendu') {
+      if (s.q > 1) { if (s.r > 0 && (resa || s.r >= s.q)) s.r--; s.q--; } else { st = 'vendu'; s.r = 0; }
+    } else if (statut === 'réservé') { if (st === 'vendu') { st = 'disponible'; s.r = 0; } if (s.r < s.q) s.r++; }
+    else if (statut === 'disponible') { if (st === 'vendu') { st = 'disponible'; s.r = 0; } else if (s.r > 0) s.r--; }
+    if (st !== 'vendu') st = s.r >= s.q ? 'réservé' : 'disponible';
+    return { quantite: s.q, reserves: s.r, statut: st, date_vendu: st === 'vendu' ? (it.statut === 'vendu' && it.date_vendu || new Date().toISOString().slice(0, 10)) : '' };
+  }
   var ls = {
     get: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
@@ -43,14 +60,19 @@
         if (action === 'ajouter') {
           var it = d.item;
           it.id = sansAccents(it.nom).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '-' + Math.random().toString(36).slice(2, 6);
-          it.statut = 'disponible'; it.date_ajout = new Date().toISOString().slice(0, 10); it.photo = d.photo || '';
+          it.statut = 'disponible'; it.quantite = it.quantite || 1; it.reserves = 0; it.date_ajout = new Date().toISOString().slice(0, 10); it.photo = d.photo || '';
           s.unshift(it);
           if (!ls.set(CLE_DEMO, s)) { s.shift(); return ok({ ok: false, erreur: 'Mémoire du téléphone pleine (mode démo).' }); }
           return ok({ ok: true, item: it });
         }
         for (i = 0; i < s.length; i++) if (s[i].id === d.id) break;
         if (i === s.length) return ok({ ok: false, erreur: 'Instrument introuvable.' });
-        if (action === 'modifier') { if (d.champs && d.champs.statut) d.champs.date_vendu = d.champs.statut === 'vendu' ? new Date().toISOString().slice(0, 10) : ''; Object.keys(d.champs || {}).forEach(function (k) { s[i][k] = d.champs[k]; }); if (d.photo) s[i].photo = d.photo; ls.set(CLE_DEMO, s); return ok({ ok: true, photo: s[i].photo }); }
+        if (action === 'modifier') {
+          var ch = d.champs || {}, stk = ch.statut || ch.quantite ? mouvement(s[i], ch.statut, ch.quantite, d.reservation) : null;
+          Object.keys(ch).forEach(function (k) { if (k !== 'statut' && k !== 'quantite') s[i][k] = ch[k]; });
+          if (stk) Object.assign(s[i], stk);
+          if (d.photo) s[i].photo = d.photo; ls.set(CLE_DEMO, s); return ok({ ok: true, photo: s[i].photo, stock: stk });
+        }
         if (action === 'photoPrincipale') { var l2 = photosDe(s[i]), k2 = l2.indexOf(d.url); if (k2 < 0) return ok({ ok: false, erreur: 'Photo introuvable.' }); l2[k2] = s[i].photo; s[i].photo = d.url; s[i].photos = l2.join('\n'); ls.set(CLE_DEMO, s); return ok({ ok: true, photo: d.url, photos: l2 }); }
         if (action === 'supprimer') { s.splice(i, 1); ls.set(CLE_DEMO, s); return ok({ ok: true }); }
         if (action === 'ajouterPhoto') { var l = photosDe(s[i]).concat([d.photo]); s[i].photos = l.join('\n'); if (!ls.set(CLE_DEMO, s)) return ok({ ok: false, erreur: 'Mémoire du téléphone pleine (mode démo).' }); return ok({ ok: true, url: d.photo, photos: l }); }
@@ -228,10 +250,16 @@
       return '<li><button type="button" class="ligne" data-id="' + esc(it.id) + '">' +
         '<span class="mini' + (it.photo ? '' : ' sans-photo') + '">' + (it.photo ? '<img src="' + esc(String(it.photo).replace(/(\/1)\.jpg$/, '$1-640.jpg').replace(/([?&]sz=)w\d+/, '$1w320')) + '" alt="" loading="lazy">' : '') + '</span>' +
         '<span class="txt"><strong>' + esc(it.nom) + '</strong><span>' + euros(it.prix) + ' · ' + esc(court(it)) + ' · ' + esc(it.etat) +
-        (photosDe(it).length ? ' · ' + (photosDe(it).length + 1) + ' photos' : '') + '</span></span>' +
+        (photosDe(it).length ? ' · ' + (photosDe(it).length + 1) + ' photos' : '') + texteStock(it, ' · ') + '</span></span>' +
         '<span class="pastille s-' + sansAccents(it.statut) + '">' + esc(it.statut) + '</span></button></li>';
     }).join('');
     $('#vide-liste').hidden = l.length !== 0;
+  }
+  // « 3 en stock, dont 1 réservé » (seulement s’il y a plusieurs exemplaires)
+  function texteStock(it, avant) {
+    var s = stockDe(it);
+    if (s.q < 2 || it.statut === 'vendu') return '';
+    return avant + s.q + ' en stock' + (s.r ? ', dont ' + s.r + ' réservé' + (s.r > 1 ? 's' : '') : '');
   }
   $('#onglets').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { onglet = b.dataset.v; afficherListe(); } });
   $('#f-types').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { filtreType = b.dataset.v; afficherListe(); } });
@@ -272,7 +300,7 @@
         '<div class="d-actions">' +
           (tel ? '<a class="btn btn-rouge" href="tel:' + esc(tel) + '">Appeler</a>' : '') +
           (mail ? '<a class="btn btn-noir" href="mailto:' + esc(mail) + '">Écrire</a>' : '') +
-          (it && it.statut === 'réservé' ? '<button type="button" class="btn btn-clair d-remettre" data-id="' + esc(it.id) + '">Remettre en vente</button>' : '') +
+          (it && it.statut !== 'vendu' && stockDe(it).r > 0 ? '<button type="button" class="btn btn-clair d-remettre" data-id="' + esc(it.id) + '">Remettre en vente</button>' : '') +
           '<button type="button" class="btn btn-clair d-traiter">' + (d.traitee ? 'Remettre à traiter' : 'Traitée ✓') + '</button>' +
         '</div></li>';
     }).join('');
@@ -292,11 +320,13 @@
     var bR = e.target.closest('.d-remettre');
     if (bR) {
       var it = trouver(bR.dataset.id); if (!it) return;
-      if (!confirm('Remettre « ' + it.nom + ' » en vente sur le site ?')) return;
-      it.statut = 'disponible'; afficherDemandes();
+      if (!confirm('Remettre « ' + it.nom + ' » en vente sur le site ?' + (stockDe(it).q > 1 ? '\n\n(Une réservation de moins.)' : ''))) return;
+      var avantR = { statut: it.statut, reserves: it.reserves, quantite: it.quantite, date_vendu: it.date_vendu };
+      Object.assign(it, mouvement(it, 'disponible')); afficherDemandes();
       api('modifier', { id: it.id, champs: { statut: 'disponible' } }).then(function (r) {
-        if (!r.ok) { it.statut = 'réservé'; afficherDemandes(); toast(r.erreur); return; }
-        toast('De nouveau disponible sur le site.');
+        if (!r.ok) { Object.assign(it, avantR); afficherDemandes(); toast(r.erreur); return; }
+        if (r.stock) Object.assign(it, r.stock);
+        afficherDemandes(); toast('De nouveau disponible sur le site.');
       });
     }
   });
@@ -306,7 +336,8 @@
   var AIDES = {
     'disponible': 'Visible sur le site, les clients peuvent le réserver.',
     'réservé': 'Visible sur le site avec la mention « Réservé ». Repassez-le en « Disponible » si le client ne vient pas.',
-    'vendu': 'Neuf : affiché encore 30 jours avec la mention « Vendu » (un client peut demander le même), puis retiré tout seul. Occasion : retirée du site tout de suite. Il reste dans l’onglet « Vendus ».'
+    'vendu': 'Neuf : affiché encore 30 jours avec la mention « Vendu » (un client peut demander le même), puis retiré tout seul. Occasion : retirée du site tout de suite. Il reste dans l’onglet « Vendus ».',
+    'plusieurs': 'Un bouton = un exemplaire. « Vendu −1 » : vendu au magasin. « Réservé +1 » : mis de côté pour un client (téléphone). Quand il n’en reste qu’un, les boutons habituels reviennent.'
   };
   function trouver(id) { return STOCK.filter(function (x) { return x.id === id; })[0]; }
   function ouvrirPanneau(id) {
@@ -323,8 +354,17 @@
     $('#p-fermer').focus();
   }
   function majStatut() {
+    var s = stockDe(courant), plusieurs = s.q > 1 && courant.statut !== 'vendu';
+    $('#p-statuts').hidden = plusieurs; $('#p-stock').hidden = !plusieurs;
+    $('#p-k-statut').textContent = plusieurs ? 'Stock' : 'Statut';
     $$('#p-statuts button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === courant.statut); });
-    $('#p-aide').textContent = AIDES[courant.statut] || '';
+    if (plusieurs) {
+      $('#p-stock-txt').innerHTML = '<strong>' + (s.q - s.r) + '</strong> disponible' + (s.q - s.r > 1 ? 's' : '') + ' sur ' + s.q + ' en magasin' + (s.r ? ' · ' + s.r + ' réservé' + (s.r > 1 ? 's' : '') : '');
+      var b = $$('#p-mouv button');
+      b[0].hidden = s.r >= s.q; b[1].hidden = s.r >= s.q;   // tout est réservé : on ne vend ou réserve qu’une réservation
+      b[2].hidden = !s.r; b[3].hidden = !s.r;
+    }
+    $('#p-aide').textContent = plusieurs ? AIDES.plusieurs : AIDES[courant.statut] || '';
     $('#p-voir').hidden = courant.statut === 'vendu';
   }
   function fermerPanneau() {
@@ -335,14 +375,28 @@
   $('#panneau-fond').addEventListener('click', fermerPanneau);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && courant) fermerPanneau(); });
 
+  // Statut (1 exemplaire) ou mouvement d’un exemplaire (plusieurs) : affiché tout de suite, puis confirmé par le tableur
+  function changerStatut(apres, resa) {
+    var it = courant; if (!it) return;
+    var avant = { statut: it.statut, reserves: it.reserves, quantite: it.quantite, date_vendu: it.date_vendu };
+    var q0 = stockDe(it).q;
+    Object.assign(it, mouvement(it, apres, 0, resa)); majStatut(); afficherListe();
+    var d = { id: it.id, champs: { statut: apres } }; if (resa) d.reservation = true;
+    api('modifier', d).then(function (r) {
+      if (!r.ok) { Object.assign(it, avant); if (courant === it) majStatut(); afficherListe(); toast(r.erreur); return; }
+      if (r.stock) { Object.assign(it, r.stock); if (courant === it) majStatut(); afficherListe(); }
+      var s = stockDe(it);
+      toast(q0 > 1 ? (apres === 'vendu' ? 'Vendu : il en reste ' + s.q + '.' : apres === 'réservé' ? 'Un exemplaire réservé.' : 'Réservation annulée : de nouveau disponible.') :
+        it.statut === 'vendu' ? (it.etat === 'Occasion' ? 'Vendu : retiré du site.' : 'Vendu : affiché « Vendu » 30 jours, puis retiré.') : it.statut === 'réservé' ? 'Marqué réservé.' : 'De nouveau disponible.');
+    });
+  }
   $('#p-statuts').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b || !courant || b.dataset.v === courant.statut) return;
-    var it = courant, avant = it.statut, apres = b.dataset.v;
-    it.statut = apres; majStatut(); afficherListe();
-    api('modifier', { id: it.id, champs: { statut: apres } }).then(function (r) {
-      if (!r.ok) { it.statut = avant; if (courant === it) majStatut(); afficherListe(); toast(r.erreur); return; }
-      toast(apres === 'vendu' ? (it.etat === 'Occasion' ? 'Vendu : retiré du site.' : 'Vendu : affiché « Vendu » 30 jours, puis retiré.') : apres === 'réservé' ? 'Marqué réservé.' : 'De nouveau disponible.');
-    });
+    changerStatut(b.dataset.v);
+  });
+  $('#p-mouv').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || !courant) return;
+    changerStatut(b.dataset.v, !!b.dataset.resa);
   });
   $('#f-prix').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -410,6 +464,7 @@
     $('#a-titre').textContent = 'Nouvel instrument';
     $('#lib-modele').textContent = 'Modèle *';
     $('#btn-ajout').textContent = 'Mettre en rayon';
+    $('#lib-quantite').textContent = 'Quantité reçue';
     $('#a-photos-aide').textContent = 'Dos, tête, détails, défauts d’une occasion… jusqu’à 15 photos. Elles apparaissent sur la fiche, après la photo principale.';
   }
   // Édition : même formulaire que l’ajout, prérempli. Les photos supplémentaires sont modifiées tout de suite.
@@ -425,6 +480,8 @@
     var e = $('#f-ajout input[name=etat][value="' + it.etat + '"]'); if (e) e.checked = true;
     $('#marque').value = it.marque || ''; $('#modele').value = it.nom || '';
     $('#prix').value = it.prix || ''; $('#desc').value = it.description || '';
+    $('#lib-quantite').textContent = it.statut === 'vendu' ? 'Nouvel arrivage' : 'Quantité en magasin';
+    $('#quantite').value = it.statut === 'vendu' ? '' : stockDe(it).q;
     if (it.photo) { $('#photo-actuelle').src = it.photo; $('#photo-actuelle').hidden = false; $('#photo-vide').hidden = true; }
     $('#lib-camera').textContent = 'Remplacer';
     majExtras();
@@ -517,13 +574,20 @@
     var gaucher = !$('#f-gaucher').hidden && $('#gaucher').checked ? 'oui' : '';
     var etat = ($('input[name=etat]:checked', f) || {}).value;
     var marque = $('#marque').value.trim(), modele = $('#modele').value.trim(), prix = prixSaisi($('#prix').value);
+    var qTxt = String($('#quantite').value).trim(), quantite = qTxt === '' && edition ? 0 : Number(qTxt || 1);
     var manque = !aPhoto && !(edition && edition.photo) ? 'Ajoutez une photo.' : !categorie ? 'Choisissez la catégorie.' : (rayon(categorie) || {}).sous && rayon(categorie).sous.length && !sous ? 'Cochez une case dans « ' + rayon(categorie).sousNom + ' ».' : !etat ? 'Neuf ou occasion ?' :
-      !marque ? 'Indiquez la marque.' : !modele ? (edition ? 'Indiquez le nom de l’annonce.' : 'Indiquez le modèle.') : !(prix > 0) ? 'Indiquez le prix.' : '';
+      !marque ? 'Indiquez la marque.' : !modele ? (edition ? 'Indiquez le nom de l’annonce.' : 'Indiquez le modèle.') : !(prix > 0) ? 'Indiquez le prix.' :
+      quantite && !(quantite >= 1 && quantite <= 99 && quantite % 1 === 0) ? 'Quantité : un nombre entre 1 et 99.' :
+      edition && quantite && quantite < stockDe(edition).r && edition.statut !== 'vendu' ? 'Quantité : il y a déjà ' + stockDe(edition).r + ' exemplaires réservés.' : '';
     if (manque) { err.hidden = false; err.textContent = manque; return; }
     err.hidden = true;
-    if (edition) return enregistrerEdition(edition, { nom: modele, marque: marque, categorie: categorie, sous_type: sous, gaucher: gaucher, etat: etat, prix: prix, description: $('#desc').value.trim() }, err, b);
+    if (edition) {
+      var ch = { nom: modele, marque: marque, categorie: categorie, sous_type: sous, gaucher: gaucher, etat: etat, prix: prix, description: $('#desc').value.trim() };
+      if (quantite && (edition.statut === 'vendu' || quantite !== stockDe(edition).q)) ch.quantite = quantite;
+      return enregistrerEdition(edition, ch, err, b);
+    }
     var nom = sansAccents(modele).indexOf(sansAccents(marque)) === 0 ? modele : marque + ' ' + modele;
-    var item = { nom: nom, marque: marque, categorie: categorie, sous_type: sous, gaucher: gaucher, etat: etat, prix: prix, description: $('#desc').value.trim() };
+    var item = { nom: nom, marque: marque, categorie: categorie, sous_type: sous, gaucher: gaucher, etat: etat, prix: prix, quantite: quantite || 1, description: $('#desc').value.trim() };
     b.disabled = true; b.textContent = 'Envoi en cours…';
     api('ajouter', { item: item, photo: photoEnvoyee() }).then(function (r) {
       b.disabled = false; b.textContent = 'Mettre en rayon';
@@ -540,13 +604,14 @@
   });
   function enregistrerEdition(it, champs, err, b) {
     var change = {};
-    Object.keys(champs).forEach(function (k) { if (String(champs[k]) !== String(it[k] == null ? '' : it[k])) change[k] = champs[k]; });
+    Object.keys(champs).forEach(function (k) { if (k === 'quantite' || String(champs[k]) !== String(it[k] == null ? '' : it[k])) change[k] = champs[k]; });
     if (!Object.keys(change).length && !aPhoto) { location.hash = '#stock'; toast('Aucun changement.'); return; }
     b.disabled = true; b.textContent = 'Enregistrement…';
     api('modifier', { id: it.id, champs: change, photo: aPhoto ? photoEnvoyee() : undefined }).then(function (r) {
       b.disabled = false; b.textContent = 'Enregistrer les modifications';
       if (!r.ok) { err.hidden = false; err.textContent = r.erreur; return; }
-      Object.keys(change).forEach(function (k) { it[k] = change[k]; });
+      Object.keys(change).forEach(function (k) { if (k !== 'quantite') it[k] = change[k]; });
+      if (r.stock) Object.assign(it, r.stock);
       if (r.photo) it.photo = r.photo;
       edition = null; viderAjout();
       location.hash = '#stock';

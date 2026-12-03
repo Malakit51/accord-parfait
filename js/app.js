@@ -48,6 +48,21 @@
   // Envoyés à l’Apps Script (ligne dans l’onglet « Demandes » + e-mail au magasin).
   // Sans adresse d’API (démo) : rien n’est envoyé, on affiche seulement la confirmation.
   var T0 = Date.now();
+  // Réservations : un numéro de téléphone cohérent (mêmes règles que le script), et une seule réservation
+  // par téléphone ou ordinateur dans l’heure. Le script vérifie aussi le numéro et limite le site à 5 par heure.
+  function telValide(t) {
+    var s = String(t || '').replace(/[\s.\-()\/]/g, '');
+    if (/^00[1-9]/.test(s)) s = '+' + s.slice(2);
+    if (/^\+330[1-9]/.test(s)) s = '+33' + s.slice(4);
+    if (/^0[1-9]\d{8}$/.test(s)) s = '+33' + s.slice(1);
+    if (/^\+33[1-9]\d{8}$/.test(s)) {
+      var d = s.slice(4);
+      return !(/^(\d)\1+$/.test(d) || '0123456789'.indexOf(d) !== -1 || '9876543210'.indexOf(d) !== -1 || /^(\d\d)\1+$/.test(d));
+    }
+    return /^\+(?!33)[1-9]\d{7,14}$/.test(s);
+  }
+  var CLE_RESA = 'ap-derniere-reservation';
+  function resaRecente() { try { return Date.now() - Number(localStorage.getItem(CLE_RESA) || 0) < 3600e3; } catch (e) { return false; } }
   $$('form.form[data-action]').forEach(function (f) {
     var err = $('.erreur', f), bouton = $('button[type=submit]', f);
     function erreur(m) { err.hidden = false; err.textContent = m; }
@@ -62,6 +77,11 @@
         erreur(manque[0].type === 'checkbox' ? 'Merci de cocher la case de consentement.' : 'Merci de remplir les champs marqués d’un astérisque.');
         manque[0].focus(); return;
       }
+      if (f.dataset.action === 'reserver') {
+        var tel = $('[name=tel]', f);
+        if (tel && !telValide(tel.value)) { erreur('Ce numéro de téléphone ne semble pas valide : indiquez vos 10 chiffres (06…, 07…, 03…), ou +XX pour un numéro étranger.'); tel.focus(); return; }
+        if (resaRecente()) { erreur('Vous avez déjà réservé un instrument il y a moins d’une heure. Pour en réserver un autre, appelez le magasin au 03 26 47 33 68.'); return; }
+      }
       if (!CFG.API_URL) { confirme(); return; }
       var champs = {};
       $$('input[name], textarea[name]', f).forEach(function (el) { champs[el.name] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
@@ -74,7 +94,7 @@
           bouton.disabled = false; bouton.innerHTML = texte;
           if (r && r.ok) {
             confirme();
-            if (f.dataset.action === 'reserver') try { localStorage.removeItem(CLE_CACHE); } catch (x) {}
+            if (f.dataset.action === 'reserver') try { localStorage.removeItem(CLE_CACHE); localStorage.setItem(CLE_RESA, String(Date.now())); } catch (x) {}
           } else if (r && r.deja && $('#f-reserve')) {
             $('#f-form').hidden = true; $('#f-reserve').hidden = false;
           } else erreur((r && r.erreur) || 'Envoi impossible. Appelez le 03 26 47 33 68.');
@@ -105,6 +125,10 @@
       window.categoriser(it);
       it.prix = Number(it.prix) || 0;
       it.marque = it.marque || '';
+      // Exemplaires en magasin et réservés (colonnes « quantite » et « reserves » ; vides = 1 exemplaire)
+      var q = Math.max(1, Math.floor(Number(it.quantite)) || 1), rs = String(it.reserves == null ? '' : it.reserves).trim();
+      var r = rs === '' ? (it.statut === 'réservé' ? q : 0) : Math.max(0, Math.min(q, Math.floor(Number(rs)) || 0));
+      it.dispo = it.statut === 'disponible' ? Math.max(1, q - r) : 0;
       it.date_ajout = it.date_ajout || '';
       return it;
     });
@@ -633,7 +657,7 @@
       $('#f-desc').textContent = it.description || ''; $('#f-savoir').hidden = !it.description;
       var res = it.statut === 'réservé', vendu = it.statut === 'vendu';
       var st = $('#f-statut'); st.className = 'fv-statut ' + (vendu ? 'vendu' : res ? 'reserve' : 'dispo');
-      st.textContent = vendu ? 'Vendu' : res ? 'Réservé en ce moment' : 'Disponible au magasin, 5 rue Gambetta';
+      st.textContent = vendu ? 'Vendu' : res ? 'Réservé en ce moment' : (it.dispo > 1 ? it.dispo + ' disponibles' : 'Disponible') + ' au magasin, 5 rue Gambetta';
       $('#f-form').hidden = res || vendu; $('#f-reserve').hidden = !res; $('#f-vendu').hidden = !vendu;
       if (vendu) {
         $('#f-prix').classList.add('barre');

@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=46">
-<link rel="stylesheet" href="css/espace.css?v=46">
+<link rel="stylesheet" href="css/style.css?v=47">
+<link rel="stylesheet" href="css/espace.css?v=47">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 
@@ -128,7 +128,10 @@
       <fieldset><legend>État *</legend><div class="choix choix-2" id="choix-etat"></div></fieldset>
       <div class="field"><label for="marque">Marque *</label><input id="marque" type="text" list="marques" autocomplete="off" autocapitalize="words" placeholder="Fender, Gibson, Eastman…"><datalist id="marques"></datalist></div>
       <div class="field"><label for="modele" id="lib-modele">Modèle *</label><input id="modele" type="text" autocomplete="off" placeholder="Telecaster Player, Les Paul Studio…"></div>
-      <div class="field"><label for="prix">Prix (€) *</label><input id="prix" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="1290"></div>
+      <div class="a-2col">
+        <div class="field"><label for="prix">Prix (€) *</label><input id="prix" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="1290"></div>
+        <div class="field"><label for="quantite" id="lib-quantite">Quantité reçue</label><input id="quantite" type="number" inputmode="numeric" min="1" max="99" step="1" value="1" autocomplete="off"></div>
+      </div>
       <div class="field"><label for="desc">Description <span class="facultatif">(facultatif)</span></label><textarea id="desc" rows="3" placeholder="Année, état, accessoires fournis…"></textarea></div>
       <p class="erreur" role="alert" hidden></p>
       <button class="btn btn-rouge btn-large" type="submit" id="btn-ajout">Mettre en rayon</button>
@@ -154,11 +157,21 @@
   <button type="button" class="fermer" id="p-fermer" aria-label="Fermer">×</button>
   <div class="p-tete"><img id="p-img" alt=""><div><h2 id="p-nom"></h2><p id="p-infos"></p></div></div>
   <a class="btn btn-noir btn-large" id="p-modifier" href="#">Modifier la fiche</a>
-  <p class="p-k">Statut</p>
+  <p class="p-k" id="p-k-statut">Statut</p>
   <div class="statuts" id="p-statuts" role="group" aria-label="Statut">
     <button type="button" data-v="disponible">Disponible</button>
     <button type="button" data-v="réservé">Réservé</button>
     <button type="button" data-v="vendu">Vendu</button>
+  </div>
+  <!-- Plusieurs exemplaires : un mouvement à la fois (les boutons de statut reviennent quand il n’en reste qu’un) -->
+  <div class="p-stock" id="p-stock" hidden>
+    <p class="p-stock-txt" id="p-stock-txt"></p>
+    <div class="statuts statuts-2" id="p-mouv" role="group" aria-label="Un exemplaire">
+      <button type="button" data-v="vendu">Vendu −1</button>
+      <button type="button" data-v="réservé">Réservé +1</button>
+      <button type="button" data-v="vendu" data-resa="1">Réservation venue chercher</button>
+      <button type="button" data-v="disponible">Réservation annulée</button>
+    </div>
   </div>
   <p class="p-aide" id="p-aide"></p>
   <form id="f-prix" class="p-prix" novalidate>
@@ -170,11 +183,11 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/config.js?v=46"></script>
-<script src="js/data.js?v=46"></script>
-<script src="js/infos.js?v=46"></script>
-<script src="js/nouveautes.js?v=46"></script>
-<script src="js/recadrage.js?v=46"></script>
-<script src="js/espace.js?v=46"></script>
+<script src="js/config.js?v=47"></script>
+<script src="js/data.js?v=47"></script>
+<script src="js/infos.js?v=47"></script>
+<script src="js/nouveautes.js?v=47"></script>
+<script src="js/recadrage.js?v=47"></script>
+<script src="js/espace.js?v=47"></script>
 </body>
 </html>

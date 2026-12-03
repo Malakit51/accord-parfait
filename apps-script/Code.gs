@@ -34,7 +34,10 @@ var FEUILLE = 'Catalogue';
 // « categorie » (un nom de l’onglet « Rayons ») et « sous_type » remplacent l’ancienne colonne « type » (conversion automatique : migrer_).
 // « date_vendu » : remplie quand un instrument passe en « vendu » ; le site le montre encore 30 jours.
 // « gaucher » : « oui » pour un instrument gaucher (vide = droitier). Proposé seulement dans les rayons où la colonne « gaucher » de l’onglet Rayons vaut « oui ».
-var COLONNES = ['id', 'nom', 'marque', 'categorie', 'etat', 'prix', 'statut', 'photo', 'description', 'date_ajout', 'photos', 'sous_type', 'date_vendu', 'gaucher'];
+// « quantite » : exemplaires en magasin (vide = 1). « reserves » : combien sont réservés (vide = tous si « réservé », sinon aucun).
+// Le statut suit tout seul : « réservé » quand tous sont réservés, « vendu » quand le dernier est vendu (03/12/2026).
+var COLONNES = ['id', 'nom', 'marque', 'categorie', 'etat', 'prix', 'statut', 'photo', 'description', 'date_ajout', 'photos', 'sous_type', 'date_vendu', 'gaucher', 'quantite', 'reserves'];
+var QUANTITE_MAX = 99;
 var PHOTOS_MAX = 15;
 var RAYONS = 'Rayons';
 var COLONNES_RAYONS = ['nom', 'adresse', 'nom_court', 'titre_sous_types', 'sous_types', 'photo_secours', 'gaucher'];
@@ -77,7 +80,10 @@ var BLOCAGE_SECONDES = 900;  // …avant 15 minutes de blocage
 var DEMANDES = 'Demandes';
 // « id_instrument » : ajouté ensuite (réservations), pour remettre l’instrument en vente depuis l’Espace
 var COLONNES_DEMANDES = ['date', 'type', 'instrument', 'nom', 'contact', 'message', 'traitée', 'id_instrument'];
-var DEMANDES_MAX_HEURE = 30;  // au-delà, on suppose un robot
+var DEMANDES_MAX_HEURE = 30;  // au-delà, on suppose un robot (commandes, partitions, messages)
+// Réservations (03/12/2026) : 5 par heure pour tout le site, et une seule en cours par numéro de téléphone
+var RESA_MAX_HEURE = 5;
+var RESA_JOURS = 7;           // une réservation non traitée de moins de 7 jours compte comme « en cours »
 // Onglet « Infos du site » : réglages que Mathieu change lui-même (écran « Paramètres » de l’Espace).
 // Une ligne par réglage (cle, valeur, aide). Le site les lit avec doGet ?action=infos.
 var INFOS = 'Infos du site';
@@ -307,6 +313,8 @@ function ajouter_(d) {
   if (!(it.prix > 0)) return { ok: false, erreur: 'Prix invalide.' };
   it.id = identifiant_(it.nom);
   it.statut = 'disponible';
+  it.quantite = it.quantite >= 1 ? it.quantite : 1;
+  it.reserves = 0;
   it.date_ajout = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');
   it.photo = d.photo ? enregistrerPhoto_(d.photo, it.id) : '';
   feuille_().appendRow(COLONNES.map(function (c) { return it[c] == null ? '' : it[c]; }));
@@ -318,19 +326,19 @@ function modifier_(d) {
   var f = feuille_(), n = ligneDe_(d.id);
   if (!n) return { ok: false, erreur: 'Instrument introuvable.' };
   var champs = nettoyer_(d.champs || {});
-  var permis = ['nom', 'marque', 'categorie', 'sous_type', 'etat', 'prix', 'statut', 'description', 'gaucher'];
-  if (champs.statut && STATUTS.indexOf(champs.statut) !== -1)
-    champs.date_vendu = champs.statut === 'vendu' ? Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd') : '';
-  if (champs.date_vendu != null) permis.push('date_vendu');
+  var permis = ['nom', 'marque', 'categorie', 'sous_type', 'etat', 'prix', 'description', 'gaucher'];
   Object.keys(champs).forEach(function (k) {
     if (permis.indexOf(k) === -1) return;
-    if (k === 'statut' && STATUTS.indexOf(champs[k]) === -1) return;
     if (k === 'categorie' && nomsRayons_().indexOf(champs[k]) === -1) return;
     if (k === 'etat' && ETATS.indexOf(champs[k]) === -1) return;
     if (k === 'prix' && !(champs[k] > 0)) return;
     if (k === 'nom' && !champs[k]) return;
     f.getRange(n, COLONNES.indexOf(k) + 1).setValue(champs[k]);
   });
+  // Statut et quantité : un exemplaire vendu, réservé ou remis en vente à la fois
+  var stock = null;
+  if (champs.quantite >= 1 || STATUTS.indexOf(champs.statut) !== -1)
+    stock = mouvement_(f, n, STATUTS.indexOf(champs.statut) !== -1 ? champs.statut : '', champs.quantite >= 1 ? champs.quantite : 0, !!d.reservation);
   var nouvelle = '';
   if (d.photo) {
     var cellule = f.getRange(n, COLONNES.indexOf('photo') + 1), ancienne = String(cellule.getValue());
@@ -339,7 +347,46 @@ function modifier_(d) {
     corbeille_(ancienne); // seulement si c’était une photo de Google Drive
   }
   viderCache_();
-  return { ok: true, photo: nouvelle };
+  return { ok: true, photo: nouvelle, stock: stock };
+}
+
+// Exemplaires en magasin (q) et réservés (r) d’une fiche. Fiches d’avant la quantité : 1 exemplaire.
+function stockDe_(it) {
+  var q = Math.max(1, Math.min(QUANTITE_MAX, Math.floor(Number(it.quantite)) || 1));
+  var r = String(it.reserves == null ? '' : it.reserves).trim() === '' ? (String(it.statut) === 'réservé' ? q : 0)
+    : Math.max(0, Math.min(q, Math.floor(Number(it.reserves)) || 0));
+  return { q: q, r: r };
+}
+
+// Un mouvement sur une fiche, puis le statut est recalculé :
+//  - « vendu » : un exemplaire de moins (un disponible ; un réservé si tous le sont, ou si reservation = true) ;
+//    le dernier passe la fiche en « vendu » ;
+//  - « réservé » : un exemplaire réservé de plus ; « disponible » : une réservation de moins, ou fiche vendue remise en vente ;
+//  - quantite : nouvelle quantité en magasin (une fiche vendue revient en vente : nouvel arrivage).
+// Avec 1 exemplaire, c’est exactement le fonctionnement d’avant (trois statuts).
+function mouvement_(f, n, statut, quantite, reservation) {
+  var v = f.getRange(n, 1, 1, COLONNES.length).getValues()[0], it = {};
+  COLONNES.forEach(function (k, i) { it[k] = v[i]; });
+  var s = stockDe_(it), avant = String(it.statut), st = avant;
+  if (quantite >= 1) {
+    if (st === 'vendu') { st = 'disponible'; s.r = 0; }
+    s.q = Math.min(QUANTITE_MAX, quantite); s.r = Math.min(s.r, s.q);
+  }
+  if (statut === 'vendu' && st !== 'vendu') {
+    if (s.q > 1) { if (s.r > 0 && (reservation || s.r >= s.q)) s.r--; s.q--; }
+    else { st = 'vendu'; s.r = 0; }
+  } else if (statut === 'réservé') {
+    if (st === 'vendu') { st = 'disponible'; s.r = 0; }
+    if (s.r < s.q) s.r++;
+  } else if (statut === 'disponible') {
+    if (st === 'vendu') { st = 'disponible'; s.r = 0; } else if (s.r > 0) s.r--;
+  }
+  if (st !== 'vendu') st = s.r >= s.q ? 'réservé' : 'disponible';
+  var auj = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');
+  var r = { quantite: s.q, reserves: s.r, statut: st, date_vendu: st === 'vendu' ? (avant === 'vendu' && jour_(it.date_vendu) || auj) : '' };
+  f.getRange(n, COLONNES.indexOf('date_vendu') + 1).setNumberFormat('@');
+  ['quantite', 'reserves', 'statut', 'date_vendu'].forEach(function (k) { f.getRange(n, COLONNES.indexOf(k) + 1).setValue(r[k]); });
+  return r;
 }
 
 // Une photo supplémentaire devient la photo principale ; l’ancienne principale prend sa place
@@ -409,34 +456,43 @@ function demande_(d) {
   // Anti-spam : champ piège invisible rempli, ou formulaire envoyé en moins de 3 secondes → on fait semblant d’accepter
   if (c.site_web || (Number(d.duree) || 0) < 3000) return { ok: true };
   var cache = CacheService.getScriptCache();
-  var n = Number(cache.get('demandes-heure') || 0);
-  if (n >= DEMANDES_MAX_HEURE) return { ok: false, erreur: 'Trop de demandes en ce moment. Appelez le 03 26 47 33 68.' };
+  var resa = d.action === 'reserver';
+  var cleHeure = resa ? 'reservations-heure' : 'demandes-heure', maxHeure = resa ? RESA_MAX_HEURE : DEMANDES_MAX_HEURE;
 
   var t = function (k, max) { return texte_(c[k], max); };
   var nom = t('nom', 80), tel = t('tel', 40), contact = t('contact', 120);
   if (!c.consentement) return { ok: false, erreur: 'Merci de cocher la case de consentement.' };
   if (!nom) return { ok: false, erreur: 'Indiquez votre nom.' };
+  if (resa) {
+    var telNorm = telephone_(tel);
+    if (!telNorm) return { ok: false, erreur: 'Ce numéro de téléphone ne semble pas valide : indiquez vos 10 chiffres (06…, 07…, 03…), ou +XX pour un numéro étranger.' };
+    tel = telAffiche_(telNorm);
+  }
 
   var verrou = LockService.getScriptLock();
   try {
     verrou.waitLock(20000);
+    // Compteur lu et écrit sous verrou : des envois simultanés ne peuvent pas le contourner
+    var n = Number(cache.get(cleHeure) || 0);
+    if (n >= maxHeure) return { ok: false, erreur: resa ? 'Beaucoup de réservations en ce moment : appelez le magasin au 03 26 47 33 68, il vous le met de côté.' : 'Trop de demandes en ce moment. Appelez le 03 26 47 33 68.' };
     var ligne, sujet, corps, repondreA = '', idInstrument = '';
-    if (d.action === 'reserver') {
-      if (!tel) return { ok: false, erreur: 'Indiquez votre téléphone.' };
+    if (resa) {
+      if (resaEnCours_(telNorm)) return { ok: false, erreur: 'Vous avez déjà une réservation en cours avec ce numéro. Pour en faire une autre, appelez le magasin au 03 26 47 33 68.' };
       var n0 = ligneDe_(String(c.id || ''));
       if (!n0) return { ok: false, erreur: 'Cet instrument n’est plus en rayon.' };
       var f = feuille_(), v = f.getRange(n0, 1, 1, COLONNES.length).getValues()[0];
       var it = {}; COLONNES.forEach(function (k, i) { it[k] = v[i]; });
-      if (it.statut !== 'disponible') return { ok: false, erreur: 'Désolé, cet instrument vient d’être réservé. Appelez le 03 26 47 33 68 : il sera peut-être de nouveau disponible.', deja: true };
-      f.getRange(n0, COLONNES.indexOf('statut') + 1).setValue('réservé');
+      var sq = stockDe_(it);
+      if (it.statut === 'vendu' || sq.r >= sq.q) return { ok: false, erreur: 'Désolé, cet instrument vient d’être réservé. Appelez le 03 26 47 33 68 : il sera peut-être de nouveau disponible.', deja: true };
+      mouvement_(f, n0, 'réservé', 0, false);
       viderCache_();
-      ligne = ['réservation', it.nom + ' (' + it.prix + ' €)', nom, tel, ''];
+      ligne = ['réservation', it.nom + ' (' + it.prix + ' €)' + (sq.q > 1 ? ' — 1 exemplaire sur ' + sq.q : ''), nom, tel, ''];
       idInstrument = it.id;
       sujet = 'Réservation : ' + it.nom + ' — ' + nom;
       corps = 'Nouvelle réservation depuis le site.\n\n' +
         'Instrument : ' + it.nom + ' — ' + it.prix + ' €\n' +
         'Client : ' + nom + '\nTéléphone : ' + tel + '\n\n' +
-        'L’instrument est passé en « réservé » sur le site.\n' +
+        (sq.q > 1 ? 'Un exemplaire est mis de côté (' + (sq.r + 1) + ' réservé(s) sur ' + sq.q + ').\n' : 'L’instrument est passé en « réservé » sur le site.\n') +
         'Rappelez le client pour confirmer. S’il ne vient pas, remettez l’instrument en « disponible » dans l’Espace Mathieu.\n\n' +
         'Fiche : ' + SITE_DEMO + 'instrument.html?id=' + encodeURIComponent(it.id);
     } else if (d.action === 'commande') {
@@ -471,7 +527,7 @@ function demande_(d) {
     var fd = feuilleDemandes_();
     fd.appendRow([Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm')].concat(ligne).concat([false, idInstrument]));
     fd.getRange(fd.getLastRow(), 7).insertCheckboxes();
-    cache.put('demandes-heure', String(n + 1), 3600);
+    cache.put(cleHeure, String(n + 1), 3600);
     viderCache_();
     var mail = { to: destinataire_(), subject: '[Site] ' + sujet, body: corps, name: 'Site L’Accord Parfait' };
     if (repondreA) mail.replyTo = repondreA;
@@ -534,6 +590,36 @@ function destinataire_() {
 function testerEmail() {
   MailApp.sendEmail(destinataire_(), '[Site] Test d’envoi', 'Les demandes du site arriveront à cette adresse.');
   Logger.log('E-mail de test envoyé à ' + destinataire_() + '. Il reste ' + MailApp.getRemainingDailyQuota() + ' envois possibles aujourd’hui.');
+}
+
+// Téléphone « cohérent » : français (10 chiffres, ou +33) ou étranger en +XX, sans les faux évidents.
+// Renvoie une forme unique (+33612345678) pour comparer, ou '' si le numéro est refusé.
+function telephone_(t) {
+  var s = String(t || '').replace(/[\s.\-()\/]/g, '');
+  if (/^00[1-9]/.test(s)) s = '+' + s.slice(2);
+  if (/^\+330[1-9]/.test(s)) s = '+33' + s.slice(4);  // « +33 06… » : le 0 en trop
+  if (/^0[1-9]\d{8}$/.test(s)) s = '+33' + s.slice(1);
+  if (/^\+33[1-9]\d{8}$/.test(s)) return telFaux_(s.slice(4)) ? '' : s;
+  if (/^\+(?!33)[1-9]\d{7,14}$/.test(s)) return s;
+  return '';
+}
+// Les 8 derniers chiffres : tous pareils (06 66 66 66 66), une suite (06 12 34 56 78), un motif répété (06 06 06 06 06)
+function telFaux_(d) {
+  return /^(\d)\1+$/.test(d) || '0123456789'.indexOf(d) !== -1 || '9876543210'.indexOf(d) !== -1 || /^(\d\d)\1+$/.test(d);
+}
+function telAffiche_(s) { return /^\+33/.test(s) ? ('0' + s.slice(3)).replace(/(\d\d)(?=\d)/g, '$1 ') : s; }
+// Une réservation non traitée de moins de RESA_JOURS jours avec ce numéro ?
+function resaEnCours_(telNorm) {
+  var f = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DEMANDES);
+  if (!f || f.getLastRow() < 2) return false;
+  var debut = Math.max(2, f.getLastRow() - 299), limite = Date.now() - RESA_JOURS * 864e5;
+  var v = f.getRange(debut, 1, f.getLastRow() - debut + 1, 7).getValues();
+  return v.some(function (l) {
+    if (l[1] !== 'réservation' || l[6] === true || telephone_(l[4]) !== telNorm) return false;
+    var d = l[0] instanceof Date ? l[0] : null, m = String(l[0]).match(/^(\d\d)\/(\d\d)\/(\d{4})/);
+    if (!d && m) d = new Date(+m[3], +m[2] - 1, +m[1]);
+    return !d || d.getTime() >= limite;
+  });
 }
 
 function texte_(v, max) {
@@ -746,6 +832,7 @@ function nettoyer_(o) {
   ['nom', 'marque', 'description'].forEach(function (k) { if (r[k] && /^[=+\-@]/.test(r[k])) r[k] = "'" + r[k]; });
   if (o.gaucher != null) r.gaucher = oui_(o.gaucher) ? 'oui' : '';
   if (o.prix != null) r.prix = Math.round(Number(String(o.prix).replace(/[^\d.,]/g, '').replace(',', '.')));
+  if (o.quantite != null) { var q = Math.floor(Number(o.quantite)); if (q >= 1) r.quantite = Math.min(QUANTITE_MAX, q); }
   return r;
 }
 
