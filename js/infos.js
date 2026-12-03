@@ -157,7 +157,35 @@
   var essai = (location.search.match(/[?&]ambiance=(\w+)/) || [])[1];
   if (essai) try { sessionStorage.setItem('ap-ambiance-essai', essai); } catch (e) {}
 
+  // Compteur de visites (écran « Mon bilan » de l’Espace) : seulement des nombres, ni cookie ni adresse IP.
+  // Une visite = un passage sur le site (même onglet) ; chaque page vue est comptée à part.
+  // Pas compté : mode démo, ordinateur de test, Espace Mathieu, téléphone où Mathieu s’est connecté, robots.
+  function compterVisite() {
+    try {
+      if (DEMO || /^(localhost|127\.|\[::1\])/.test(location.hostname) || /espace\.html$/.test(location.pathname)) return;
+      if (localStorage.getItem('ap-pas-compter') || /bot|crawl|spider|slurp|preview|lighthouse|headless/i.test(navigator.userAgent) || navigator.webdriver) return;
+      var q = new URLSearchParams(location.search), fichier = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '');
+      var page = fichier === 'index' ? 'accueil' : fichier === 'instrument' ? 'fiche:' + (q.get('id') || '') :
+        fichier === 'en-rayon' ? 'rayon' + (q.get('cat') ? ':' + q.get('cat') : q.get('etat') === 'occasion' ? ':occasions' : '') : fichier;
+      var nouvelle = !sessionStorage.getItem('ap-visite'), src = '';
+      if (nouvelle) {
+        sessionStorage.setItem('ap-visite', '1');
+        var ref = '', marque = (q.get('src') || q.get('utm_source') || '').toLowerCase();
+        try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) {}
+        src = /^(fiche|gmb|maps)/.test(marque) ? 'fiche' : /facebook|fb/.test(marque) ? 'facebook' : /instagram|ig/.test(marque) ? 'instagram' :
+          !ref || ref === location.hostname ? 'direct' : /(^|\.)google\./.test(ref) ? 'google' :
+          /bing|qwant|duckduckgo|ecosia|yahoo|lilo|brave/.test(ref) ? 'moteurs' : /facebook|fb\.|messenger/.test(ref) ? 'facebook' :
+          /instagram/.test(ref) ? 'instagram' : 'autre';
+      }
+      setTimeout(function () {
+        fetch(CFG.API_URL + '?action=vu&p=' + encodeURIComponent(page.slice(0, 60)) + '&n=' + (nouvelle ? 1 : 0) + (src ? '&s=' + src : ''),
+          { keepalive: true, credentials: 'omit' }).catch(function () {});
+      }, 1200);
+    } catch (e) {}
+  }
+
   appliquer(lire());
+  compterVisite();
   var m = lireMemoire();
   if (DEMO || (m && Date.now() - m.t < 120000)) return;
   fetch(CFG.API_URL + '?action=infos')
