@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=40">
-<link rel="stylesheet" href="css/espace.css?v=40">
+<link rel="stylesheet" href="css/style.css?v=42">
+<link rel="stylesheet" href="css/espace.css?v=42">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 
@@ -21,7 +21,10 @@
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="index.html"><img src="img/logo.webp" alt="" width="300" height="236"><span><span class="nom">MON STOCK</span><span class="sous">Espace Mathieu</span></span></a>
-    <a class="voir-site" href="en-rayon.html" target="_blank" rel="noopener">Voir le site ↗</a>
+    <div class="entete-actions">
+      <a class="voir-site" href="en-rayon.html" target="_blank" rel="noopener" aria-label="Voir le site (nouvel onglet)"><span class="voir-long">Voir le site</span><span class="voir-court">Le site</span> ↗</a>
+      <a class="entete-reglages" id="entete-reglages" href="#parametres" title="Réglages du site" hidden><svg width="34" height="27" viewBox="0 0 30 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.24 10.83 L12.93 11.10 L12.93 12.90 L11.24 13.17 L10.83 14.17 L11.83 15.56 L10.56 16.83 L9.17 15.83 L8.17 16.24 L7.90 17.93 L6.10 17.93 L5.83 16.24 L4.83 15.83 L3.44 16.83 L2.17 15.56 L3.17 14.17 L2.76 13.17 L1.07 12.90 L1.07 11.10 L2.76 10.83 L3.17 9.83 L2.17 8.44 L3.44 7.17 L4.83 8.17 L5.83 7.76 L6.10 6.07 L7.90 6.07 L8.17 7.76 L9.17 8.17 L10.56 7.17 L11.83 8.44 L10.83 9.83Z"/><circle cx="7" cy="12" r="1.7"/><path d="M13 10.9h4M13 13.1h4"/><path d="M17 12c0-4.2 2-6.9 5-6.9s5 2.7 5 6.9-2 6.9-5 6.9-5-2.7-5-6.9z"/></svg><span>Réglages</span><span class="pastille-reglages" id="pastille-reglages" hidden></span></a>
+    </div>
   </div>
 </header>
 <p class="demo" id="mode-demo" hidden>Mode démo : vos changements restent sur ce téléphone et n’apparaissent que dans ce navigateur. Code : 123456.</p>
@@ -45,7 +48,6 @@
   <section id="v-stock" class="vue" hidden>
     <a class="btn btn-rouge btn-large btn-ajout" href="#ajouter"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter un instrument</a>
     <a class="lien-demandes" id="lien-demandes" href="#demandes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>Demandes des clients</span><span class="nb-demandes" id="nb-demandes" hidden></span><span aria-hidden="true">›</span></a>
-    <a class="lien-demandes lien-param" href="#parametres"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Paramètres du site</span><span class="param-resume" id="param-resume"></span><span aria-hidden="true">›</span></a>
     <div class="tabs" id="onglets" role="group" aria-label="Afficher"><button type="button" data-v="disponible" aria-pressed="true">En rayon <span class="n"></span></button><button type="button" data-v="réservé" aria-pressed="false">Réservés <span class="n"></span></button><button type="button" data-v="vendu" aria-pressed="false">Vendus <span class="n"></span></button></div>
     <div class="field recherche"><label for="cherche" class="sr-only">Chercher dans le stock</label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="cherche" type="search" placeholder="Chercher…" autocomplete="off"></div>
     <div class="chips filtres-type" id="f-types" role="group" aria-label="Rayon"></div>
@@ -168,10 +170,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/config.js?v=40"></script>
-<script src="js/data.js?v=40"></script>
-<script src="js/infos.js?v=40"></script>
-<script src="js/recadrage.js?v=40"></script>
-<script src="js/espace.js?v=40"></script>
+<script src="js/config.js?v=42"></script>
+<script src="js/data.js?v=42"></script>
+<script src="js/infos.js?v=42"></script>
+<script src="js/recadrage.js?v=42"></script>
+<script src="js/espace.js?v=42"></script>
 </body>
 </html>

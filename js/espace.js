@@ -129,6 +129,9 @@
   function router() {
     var sc = $('#secours'); if (sc) sc.hidden = true;
     fermerPanneau();
+    var reg = $('#entete-reglages'), h0 = location.hash.replace('#', '');
+    reg.hidden = !code;
+    if (h0 === 'parametres') reg.setAttribute('aria-current', 'page'); else reg.removeAttribute('aria-current');
     if (!code) { montrer('v-connexion'); setTimeout(function () { $('#code').focus(); }, 50); return; }
     var h = location.hash.replace('#', '');
     if (h === 'ajouter') { preparerAjout(); montrer('v-ajouter'); return; }
@@ -575,7 +578,10 @@
     var l = [], auj = IS.maintenant().jour;
     if (inf.fermeture_debut && inf.fermeture_fin >= auj) l.push('fermeture prévue');
     if (inf.annonce && (!inf.annonce_fin || inf.annonce_fin >= auj)) l.push('message affiché');
-    $('#param-resume').textContent = l.join(' · ');
+    // Pastille sur la mécanique du bandeau : quelque chose est affiché sur le site (fermeture, message)
+    $('#pastille-reglages').hidden = !l.length;
+    $('#entete-reglages').title = 'Réglages du site' + (l.length ? ' : ' + l.join(', ') : '');
+    $('#entete-reglages').setAttribute('aria-label', $('#entete-reglages').title);
   }
   function construireParam() {
     $('#pr-horaires').innerHTML = JOURS_ORDRE.map(function (j) {

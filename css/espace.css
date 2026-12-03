@@ -4,6 +4,18 @@
 .espace .brand .sous{display:block}
 .voir-site{color:var(--or);font-weight:600;text-decoration:none;padding:12px 0;white-space:nowrap}
 .voir-site:hover{color:#fff}
+/* Bandeau : « Voir le site » + mécanique de guitare (réglages du site) */
+.entete-actions{display:flex;align-items:center;gap:14px;margin-left:auto;flex-shrink:0}
+.voir-court{display:none}
+@media (max-width:400px){.voir-long{display:none}.voir-court{display:inline}.entete-actions{gap:6px}}
+.entete-reglages{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:52px;min-height:52px;padding:2px 4px;border-radius:8px;color:var(--or);text-decoration:none;font-size:11px;font-weight:600;line-height:1}
+.entete-reglages[hidden]{display:none}
+.entete-reglages:hover,.entete-reglages[aria-current=page]{color:#fff;background:rgba(255,255,255,.1)}
+.entete-reglages svg{transition:transform .4s}
+.entete-reglages:hover svg{transform:rotate(-25deg)}
+.pastille-reglages{position:absolute;top:4px;right:6px;width:10px;height:10px;border-radius:50%;background:var(--rouge);box-shadow:0 0 0 2px var(--noir)}
+.pastille-reglages[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.entete-reglages svg{transition:none}}
 .espace h1{font-size:34px}
 .espace .form{gap:18px}
 .espace .form>.field{flex:0 0 auto}
@@ -123,8 +135,6 @@ body.fige{overflow:hidden}
 .pastille.d-commande{background:var(--rouge);color:#fff}
 
 /* Paramètres du site */
-.lien-param .param-resume{flex:0 1 auto!important;font-size:13px;font-weight:600;color:var(--rouge)}
-.lien-param span:nth-child(2){flex:1}
 .param-form{display:flex;flex-direction:column;gap:14px;margin-top:14px}
 .param{padding:18px 16px;display:flex;flex-direction:column;gap:12px}
 .param h2{font-family:Inter,system-ui,sans-serif;font-weight:700;font-size:19px;text-transform:none;letter-spacing:0}
