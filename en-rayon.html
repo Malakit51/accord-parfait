@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>/* Thème « Enseigne » (couleurs de la devanture) */(function(){document.documentElement.setAttribute('data-piste','enseigne');/* Ambiance choisie par Mathieu (Paramètres de l’Espace), ou essayée depuis l’Espace (?ambiance=…) */var a=(location.search.match(/[?&]ambiance=(\w+)/)||[])[1];try{a=a||sessionStorage.getItem('ap-ambiance-essai')||((JSON.parse(localStorage.getItem('ap-infos')||localStorage.getItem('ap-demo-infos'))||{}).infos||{}).ambiance;}catch(e){}if(/^(rouge|clair)$/.test(a))document.documentElement.setAttribute('data-ambiance',a);})();</script>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800&family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=45">
-<link rel="stylesheet" href="css/pistes.css?v=45">
+<link rel="stylesheet" href="css/style.css?v=46">
+<link rel="stylesheet" href="css/pistes.css?v=46">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
@@ -73,7 +73,7 @@
       <aside class="filtres" id="filtres" aria-label="Filtres">
         <div class="filtres-tete"><h2>Filtrer</h2><button type="button" id="fermer-filtres" aria-label="Fermer les filtres">✕</button></div>
         <div class="filtres-corps">
-          <fieldset id="f-marques"><legend>Marque</legend><div id="liste-marques" class="cases"></div></fieldset>
+          <fieldset id="f-marques"><legend>Marque</legend><div id="liste-marques" class="cases"></div><button type="button" class="plus-marques" id="plus-marques" aria-controls="liste-marques" aria-expanded="false" hidden></button></fieldset>
           <fieldset><legend>Prix</legend><div id="liste-prix" class="chips"></div></fieldset>
           <fieldset id="f-sous" hidden><legend id="titre-sous">Type</legend><div id="liste-sous" class="chips"></div></fieldset>
           <fieldset id="f-gaucher" hidden><legend class="sr-only">Gaucher</legend><label class="case"><input type="checkbox" id="case-gaucher"><span>Gauchers uniquement</span><span class="n" id="n-gaucher"></span></label></fieldset>
@@ -121,10 +121,10 @@
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
-<script src="js/config.js?v=45"></script>
-<script src="js/infos.js?v=45"></script>
-<script src="js/nouveautes.js?v=45"></script>
-<script src="js/data.js?v=45"></script>
-<script src="js/app.js?v=45"></script>
+<script src="js/config.js?v=46"></script>
+<script src="js/infos.js?v=46"></script>
+<script src="js/nouveautes.js?v=46"></script>
+<script src="js/data.js?v=46"></script>
+<script src="js/app.js?v=46"></script>
 </body>
 </html>

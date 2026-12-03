@@ -291,7 +291,7 @@ body.fige{overflow:hidden}
 .corps-rayon{display:grid;grid-template-columns:250px minmax(0,1fr);gap:32px;align-items:start;padding-top:8px}
 .corps-rayon.sans-filtres{grid-template-columns:minmax(0,1fr)}
 .corps-rayon.sans-filtres .filtres,.corps-rayon.sans-filtres .barre-res,.corps-rayon.sans-filtres .fraicheur{display:none}
-.filtres{position:sticky;top:100px;background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(28,26,25,.12);padding:20px}
+.filtres{position:sticky;top:100px;max-height:calc(100vh - 120px);overflow-y:auto;overscroll-behavior:contain;background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(28,26,25,.12);padding:20px}
 .filtres-tete,.filtres-pied{display:none}
 .filtres-corps{display:flex;flex-direction:column;gap:22px}
 .filtres fieldset{border:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
@@ -301,6 +301,9 @@ body.fige{overflow:hidden}
 .case input{width:20px;height:20px;flex-shrink:0;accent-color:var(--rouge)}
 .case span:nth-of-type(1){flex:1}
 .case.grise{opacity:.45;cursor:default}
+.case.cachee{display:none}
+.plus-marques{align-self:flex-start;min-height:44px;padding:0;border:none;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--rouge);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.plus-marques[hidden]{display:none}
 .filtres .chips button{font-size:14px;padding:0 13px}
 .barre-res{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .barre-res strong{font-size:17px}
@@ -329,7 +332,7 @@ body.fige{overflow:hidden}
   .barre-cat-droite .select select{width:100%}
   #btn-filtrer{display:inline-flex}
   .corps-rayon{grid-template-columns:minmax(0,1fr);gap:0}
-  .filtres{display:none;position:fixed;inset:0;top:0;z-index:50;border-radius:0;padding:0;flex-direction:column}
+  .filtres{display:none;position:fixed;inset:0;top:0;z-index:50;border-radius:0;padding:0;flex-direction:column;max-height:none;overflow:hidden}
   .filtres.ouvert{display:flex}
   .filtres-tete{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 10px 16px;border-bottom:1px solid var(--bord)}
   .filtres-tete h2{font-size:26px}

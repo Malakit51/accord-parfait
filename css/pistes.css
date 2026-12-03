@@ -572,3 +572,4 @@
 .annonce-site{background:#F2C65E;color:#161413;padding:10px 16px;text-align:center;font-size:15px;font-weight:600;line-height:1.45}
 .annonce-site p{margin:0 auto;max-width:60em}
 .annonce-site p+p{margin-top:4px;padding-top:4px;border-top:1px solid rgba(22,20,19,.18)}
+:root[data-piste] .plus-marques{color:var(--accent)}

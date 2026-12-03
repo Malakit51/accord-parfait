@@ -432,10 +432,19 @@
       S.marques.forEach(function (m) { if (!marques[m]) marques[m] = 0; });
       var noms = Object.keys(marques).sort(function (a, b) { return sansAccents(a) < sansAccents(b) ? -1 : 1; });
       $('#f-marques').hidden = !noms.length;
+      // Beaucoup de marques : on montre les 6 les plus fournies (et celles cochées), le reste sous « + N autres marques »
+      var MONTRER = 6, replie = noms.length > MONTRER + 1 && !marquesDepliees;
+      var enTete = noms.slice().sort(function (a, b) { return marques[b] - marques[a]; }).slice(0, MONTRER);
+      var nCachees = 0;
       $('#liste-marques').innerHTML = noms.map(function (m) {
-        var on = S.marques.indexOf(m) !== -1;
-        return '<label class="case' + (marques[m] || on ? '' : ' grise') + '"><input type="checkbox" value="' + esc(m) + '"' + (on ? ' checked' : '') + (marques[m] || on ? '' : ' disabled') + '><span>' + esc(m) + '</span><span class="n">' + marques[m] + '</span></label>';
+        var on = S.marques.indexOf(m) !== -1, cachee = replie && !on && enTete.indexOf(m) === -1;
+        if (cachee) nCachees++;
+        return '<label class="case' + (marques[m] || on ? '' : ' grise') + (cachee ? ' cachee' : '') + '"><input type="checkbox" value="' + esc(m) + '"' + (on ? ' checked' : '') + (marques[m] || on ? '' : ' disabled') + '><span>' + esc(m) + '</span><span class="n">' + marques[m] + '</span></label>';
       }).join('');
+      var bm = $('#plus-marques');
+      bm.hidden = noms.length <= MONTRER + 1;
+      bm.setAttribute('aria-expanded', String(!replie));
+      bm.textContent = replie ? '+ ' + nCachees + (nCachees > 1 ? ' autres marques' : ' autre marque') : 'Moins de marques';
       // Prix en tranches
       $('#liste-prix').innerHTML = TRANCHES.map(function (t) {
         var n = dispo.filter(function (it) { return correspond(it, 'prix') && t.ok(it.prix); }).length, on = S.prix === t.id;
@@ -508,6 +517,8 @@
     $('#tabs-etat').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { S.etat = b.dataset.v; rendu(); } });
     $('#tri').innerHTML = Object.keys(TRIS).map(function (k) { return '<option value="' + k + '">' + TRIS[k] + '</option>'; }).join('');
     $('#tri').addEventListener('change', function () { S.tri = this.value; rendu(); });
+    var marquesDepliees = false;
+    $('#plus-marques').addEventListener('click', function () { marquesDepliees = !marquesDepliees; rendu(); if (!marquesDepliees) $('#f-marques').scrollIntoView({ block: 'nearest' }); });
     $('#liste-marques').addEventListener('change', function (e) {
       var m = e.target.value; if (!m) return;
       S.marques = e.target.checked ? S.marques.concat([m]) : S.marques.filter(function (x) { return x !== m; }); rendu();
