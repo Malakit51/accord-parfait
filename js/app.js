@@ -174,12 +174,13 @@
       '<img src="' + esc(vignette(photo(it))) + '" alt="" loading="lazy" width="480" height="360" onerror="this.parentNode.classList.add(\'sans-photo\');this.remove()">' +
       (toutesPhotos(it).length > 1 ? '<span class="nb-photos">' + toutesPhotos(it).length + ' photos</span>' : '') + '</div>' +
       '<div class="body">' + (it.marque ? '<p class="p-marque">' + esc(it.marque) + '</p>' : '') + '<h3>' + esc(it.nom) + '</h3>' +
+      (it.dispo > 1 ? '<p class="p-stock">' + it.dispo + ' disponibles</p>' : '') +
       '<div class="p-pied"><span class="prix">' + euros(it.prix) + '</span><span class="p-infos">' +
       [part ? '' : esc(it.etat), esc(it.sous_type || ''), estGaucher(it) ? 'Gaucher' : ''].filter(Boolean).join(' · ') + '</span></div></div></a>';
   }
   // Accueil : le dernier instrument arrivé, en grand
   function une(it) {
-    var infos = [it.etat, it.sous_type || (rayonParNom(it.categorie) || {}).court, estGaucher(it) ? 'gaucher' : '', it.statut === 'réservé' ? 'réservé en ce moment' : ''].filter(Boolean).join(' · ');
+    var infos = [it.etat, it.sous_type || (rayonParNom(it.categorie) || {}).court, estGaucher(it) ? 'gaucher' : '', it.statut === 'réservé' ? 'réservé en ce moment' : '', it.dispo > 1 ? it.dispo + ' disponibles' : ''].filter(Boolean).join(' · ');
     return '<a class="une" href="instrument.html?id=' + encodeURIComponent(it.id) + '"><div class="une-photo">' +
       '<img src="' + esc(photo(it)) + '" alt="" onerror="this.parentNode.classList.add(\'sans-photo\');this.remove()"></div>' +
       '<div class="une-txt"><p class="kicker">Dernier arrivé</p>' + (it.marque ? '<p class="p-marque">' + esc(it.marque) + '</p>' : '') +

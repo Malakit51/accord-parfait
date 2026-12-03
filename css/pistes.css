@@ -573,3 +573,5 @@
 .annonce-site p{margin:0 auto;max-width:60em}
 .annonce-site p+p{margin-top:4px;padding-top:4px;border-top:1px solid rgba(22,20,19,.18)}
 :root[data-piste] .plus-marques{color:var(--accent)}
+/* Plusieurs exemplaires en rayon (03/12/2026) */
+.p-stock{margin:4px 0 0;font-size:13px;font-weight:700;color:#1F5A17}
