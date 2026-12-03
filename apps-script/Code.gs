@@ -78,6 +78,24 @@ var DEMANDES = 'Demandes';
 // « id_instrument » : ajouté ensuite (réservations), pour remettre l’instrument en vente depuis l’Espace
 var COLONNES_DEMANDES = ['date', 'type', 'instrument', 'nom', 'contact', 'message', 'traitée', 'id_instrument'];
 var DEMANDES_MAX_HEURE = 30;  // au-delà, on suppose un robot
+// Onglet « Infos du site » : réglages que Mathieu change lui-même (écran « Paramètres » de l’Espace).
+// Une ligne par réglage (cle, valeur, aide). Le site les lit avec doGet ?action=infos.
+var INFOS = 'Infos du site';
+var JOURS_SEMAINE = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+var AMBIANCES = ['noir', 'rouge', 'clair'];
+var DUREES = ['24 h', '48 h', '3 jours', '1 semaine'];
+var HORAIRES_DEFAUT = '10:00-12:00, 14:00-19:00';
+var ANNONCE_MAX = 160;
+var INFOS_DEFAUT = [
+  ['ambiance', 'noir', 'Couleurs du site : ' + AMBIANCES.join(', ') + '.'],
+  ['duree_reservation', '48 h', 'Temps pendant lequel un instrument réservé est gardé : ' + DUREES.join(', ') + '.'],
+  ['fermeture_debut', '', 'Fermeture exceptionnelle : premier jour fermé (aaaa-mm-jj). Vide = pas de fermeture prévue.'],
+  ['fermeture_fin', '', 'Fermeture exceptionnelle : dernier jour fermé (aaaa-mm-jj).'],
+  ['annonce', '', 'Message affiché en haut de toutes les pages (' + ANNONCE_MAX + ' caractères au plus). Vide = pas de message.'],
+  ['annonce_fin', '', 'Dernier jour d’affichage du message (aaaa-mm-jj). Vide = affiché jusqu’à ce qu’on l’efface.']
+].concat([1, 2, 3, 4, 5, 6, 0].map(function (j) {
+  return ['horaires_' + JOURS_SEMAINE[j], j === 0 || j === 1 ? '' : HORAIRES_DEFAUT, 'Ex. « 10:00-12:00, 14:00-19:00 ». Vide = fermé.'];
+}));
 
 // ───────────────────────────── Installation ─────────────────────────────
 
@@ -100,6 +118,7 @@ function installer() {
     props.setProperty('DOSSIER_PHOTOS', dossier.getId());
   }
   feuilleMarques_();
+  feuilleInfos_();
   if (!props.getProperty('CODE')) nouveauCode();
   else Logger.log('Installation terminée. Le code de l’Espace Mathieu reste inchangé (lancer nouveauCode() pour en créer un autre).');
 }
@@ -211,6 +230,7 @@ function mettreAJourPhotosDemo() {
 
 function doGet(e) {
   var action = (e && e.parameter && e.parameter.action) || 'catalogue';
+  if (action === 'infos') return infosPubliques_();
   if (action !== 'catalogue') return json_({ ok: false, erreur: 'Action inconnue' });
   var cache = CacheService.getScriptCache();
   var enCache = cache.get('catalogue');
@@ -247,6 +267,7 @@ function doPost(e) {
       case 'photoPrincipale': return json_(photoPrincipale_(d));
       case 'demandes': return json_(listeDemandes_());
       case 'traiter': return json_(traiter_(d));
+      case 'reglages': return json_(d.infos ? enregistrerInfos_(d.infos) : { ok: true, infos: lireInfos_() });
       default:          return json_({ ok: false, erreur: 'Action inconnue' });
     }
   } catch (x) {
@@ -731,6 +752,101 @@ function enregistrerPhoto_(base64, id) {
   var fichier = dossier.createFile(blob);
   fichier.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return 'https://drive.google.com/thumbnail?sz=w1600&id=' + fichier.getId();
+}
+
+// ───────────────────────────── Infos du site (Paramètres) ─────────────────────────────
+
+function feuilleInfos_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), f = ss.getSheetByName(INFOS);
+  if (!f) {
+    f = ss.insertSheet(INFOS);
+    f.getRange(1, 1, 1, 3).setValues([['cle', 'valeur', 'aide']]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+    f.setFrozenRows(1); f.setColumnWidth(1, 170); f.setColumnWidth(2, 300); f.setColumnWidth(3, 520);
+    f.getRange('B:B').setNumberFormat('@');
+    f.getRange('A1').setNote('Réglages modifiés par Mathieu dans l’Espace (écran « Paramètres »). Ne pas changer la colonne « cle ».');
+  }
+  // Réglages ajoutés plus tard : une ligne de plus, avec la valeur par défaut
+  var deja = f.getLastRow() >= 2 ? f.getRange(2, 1, f.getLastRow() - 1, 1).getValues().map(function (l) { return String(l[0]).trim(); }) : [];
+  var manque = INFOS_DEFAUT.filter(function (l) { return deja.indexOf(l[0]) === -1; });
+  if (manque.length) f.getRange(f.getLastRow() + 1, 1, manque.length, 3).setValues(manque);
+  return f;
+}
+
+// « 10:00-12:00, 14:00-19:00 » → même texte, remis au propre ; '' = fermé ; null = illisible
+function plages_(t) {
+  t = String(t == null ? '' : t).trim();
+  if (!t || /^ferm/i.test(t)) return '';
+  var l = t.split(/\s*[,;]\s*/), fin = -1, sortie = [];
+  for (var i = 0; i < l.length; i++) {
+    var m = l[i].match(/^(\d{1,2})[:h](\d{2})?\s*[-–à]+\s*(\d{1,2})[:h](\d{2})?$/i);
+    if (!m) return null;
+    var a = +m[1] * 60 + +(m[2] || 0), b = +m[3] * 60 + +(m[4] || 0);
+    if (a >= b || a <= fin || b > 24 * 60 || +(m[2] || 0) > 59 || +(m[4] || 0) > 59) return null;
+    fin = b;
+    sortie.push(hhmm_(a) + '-' + hhmm_(b));
+  }
+  return sortie.length > 3 ? null : sortie.join(', ');
+}
+function hhmm_(m) { return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); }
+function jour_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, 'Europe/Paris', 'yyyy-MM-dd');
+  v = String(v == null ? '' : v).trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
+}
+
+// Lecture : chaque valeur est vérifiée (le tableur a pu être modifié à la main) ; sinon, valeur par défaut.
+// L’onglet n’est créé qu’au premier enregistrement depuis l’Espace : d’ici là, valeurs par défaut.
+function lireInfos_() {
+  var brut = {}, f = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(INFOS);
+  if (f && f.getLastRow() >= 2) f.getRange(2, 1, f.getLastRow() - 1, 2).getValues().forEach(function (l) { brut[String(l[0]).trim()] = l[1]; });
+  var o = {};
+  INFOS_DEFAUT.forEach(function (l) {
+    var k = l[0], v = k in brut ? brut[k] : l[1];
+    if (k === 'ambiance') o[k] = AMBIANCES.indexOf(String(v).trim()) !== -1 ? String(v).trim() : l[1];
+    else if (k === 'duree_reservation') o[k] = DUREES.indexOf(String(v).trim()) !== -1 ? String(v).trim() : l[1];
+    else if (/_debut$|_fin$/.test(k)) o[k] = jour_(v);
+    else if (k === 'annonce') o[k] = String(v == null ? '' : v).replace(/[\u0000-\u001F]/g, ' ').trim().slice(0, ANNONCE_MAX);
+    else if (k.indexOf('horaires_') === 0) { var p = plages_(v); o[k] = p === null ? l[1] : p; }
+  });
+  if (!o.fermeture_debut || !o.fermeture_fin || o.fermeture_fin < o.fermeture_debut) { o.fermeture_debut = ''; o.fermeture_fin = ''; }
+  return o;
+}
+
+function infosPubliques_() {
+  var cache = CacheService.getScriptCache(), enCache = cache.get('infos');
+  if (enCache) return ContentService.createTextOutput(enCache).setMimeType(ContentService.MimeType.JSON);
+  var sortie = JSON.stringify({ ok: true, infos: lireInfos_() });
+  cache.put('infos', sortie, 120);
+  return ContentService.createTextOutput(sortie).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Enregistrement depuis l’Espace : tout est vérifié avant d’écrire ; à la moindre erreur, rien n’est changé.
+function enregistrerInfos_(nouv) {
+  if (!nouv || typeof nouv !== 'object') return { ok: false, erreur: 'Réglages illisibles.' };
+  var o = lireInfos_(), k;
+  for (k in nouv) {
+    if (!(k in o)) continue;
+    var v = nouv[k];
+    if (k === 'ambiance') { if (AMBIANCES.indexOf(v) === -1) return { ok: false, erreur: 'Ambiance inconnue.' }; o[k] = v; }
+    else if (k === 'duree_reservation') { if (DUREES.indexOf(v) === -1) return { ok: false, erreur: 'Durée de réservation inconnue.' }; o[k] = v; }
+    else if (/_debut$|_fin$/.test(k)) { if (v && !jour_(v)) return { ok: false, erreur: 'Date illisible.' }; o[k] = jour_(v); }
+    else if (k === 'annonce') { o[k] = String(v == null ? '' : v).replace(/[\u0000-\u001F]+/g, ' ').trim().slice(0, ANNONCE_MAX); }
+    else if (k.indexOf('horaires_') === 0) {
+      var p = plages_(v);
+      if (p === null) return { ok: false, erreur: 'Horaires du ' + k.slice(9) + ' : une heure de fin est avant l’heure de début.' };
+      o[k] = p;
+    }
+  }
+  if (!!o.fermeture_debut !== !!o.fermeture_fin) return { ok: false, erreur: 'Fermeture : indiquez le premier et le dernier jour.' };
+  if (o.fermeture_fin && o.fermeture_fin < o.fermeture_debut) return { ok: false, erreur: 'Fermeture : le dernier jour est avant le premier.' };
+  var f = feuilleInfos_(), cles = f.getRange(2, 1, f.getLastRow() - 1, 2).getValues();
+  // Colonne « valeur » en texte brut : pas de formule possible, dates gardées telles quelles
+  f.getRange(2, 2, cles.length, 1).setNumberFormat('@').setValues(cles.map(function (l) {
+    var c = String(l[0]).trim(), v = c in o ? String(o[c]) : l[1];
+    return [/^[=+\-@]/.test(v) ? "'" + v : v];  // jamais de formule
+  }));
+  CacheService.getScriptCache().remove('infos');
+  return { ok: true, infos: lireInfos_() };
 }
 
 function viderCache_() { CacheService.getScriptCache().remove('catalogue'); }

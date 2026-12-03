@@ -11,9 +11,6 @@
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
 
-  // Réglages simples injectés dans les textes (data-config="DUREE_RESERVATION"…)
-  $$('[data-config]').forEach(function (el) { var v = CFG[el.dataset.config]; if (v) el.textContent = v; });
-
   // ---------- Menu mobile ----------
   // Sur téléphone : menu plein écran (sous l’en-tête), page figée derrière, fermeture par la croix, un lien ou Échap.
   var burger = $('.burger'), nav = $('.nav');
@@ -45,36 +42,7 @@
     $('#carte').innerHTML = '<iframe title="Plan d’accès : 5 rue Gambetta, Reims" src="https://www.google.com/maps?q=5+rue+Gambetta+51100+Reims&output=embed" referrerpolicy="no-referrer-when-downgrade"></iframe>';
   });
 
-  // ---------- Infos pratiques : ouvert ou fermé en ce moment (heure de Reims) ----------
-  // Horaires fixes (à garder identiques à la liste de infos.html). Plus tard : onglet « Infos du site » du tableur.
-  var statut = $('#statut');
-  if (statut) {
-    var HORAIRES = { 2: [[600, 720], [840, 1140]], 3: [[600, 720], [840, 1140]], 4: [[600, 720], [840, 1140]], 5: [[600, 720], [840, 1140]], 6: [[600, 720], [840, 1140]] };
-    var NOMS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-    var heure = function (m) { return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + ('0' + m % 60).slice(-2) : ''); };
-    var majStatut = function () {
-      var parts = {};
-      try {
-        new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
-          .formatToParts(new Date()).forEach(function (x) { parts[x.type] = x.value; });
-      } catch (e) { return; }
-      var jour = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday), min = (+parts.hour % 24) * 60 + (+parts.minute);
-      if (jour < 0) return;
-      var ouvert = (HORAIRES[jour] || []).filter(function (c) { return min >= c[0] && min < c[1]; })[0], titre, detail;
-      if (ouvert) { titre = 'Ouvert en ce moment'; detail = '· ferme à ' + heure(ouvert[1]); }
-      else {
-        titre = 'Fermé en ce moment';
-        for (var k = 0; k < 8; k++) {
-          var j = (jour + k) % 7, c = (HORAIRES[j] || []).filter(function (c) { return k > 0 || c[0] > min; })[0];
-          if (c) { detail = '· ouvre ' + (k === 0 ? 'à ' : k === 1 ? 'demain à ' : NOMS[j] + ' à ') + heure(c[0]); break; }
-        }
-      }
-      statut.hidden = false; statut.classList.toggle('ouvert', !!ouvert);
-      $('#statut-titre').textContent = titre; $('#statut-detail').textContent = detail || '';
-      $$('#horaires li').forEach(function (li) { li.classList.toggle('aujourdhui', +li.dataset.jour === jour); });
-    };
-    majStatut(); setInterval(majStatut, 60000);
-  }
+  // Infos pratiques (ouvert / fermé, horaires), annonce, ambiance, durée de réservation : js/infos.js
 
   // ---------- Formulaires : réservation, partition, contact ----------
   // Envoyés à l’Apps Script (ligne dans l’onglet « Demandes » + e-mail au magasin).

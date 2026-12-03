@@ -35,6 +35,10 @@
         if (action === 'connexion') return ok({ ok: true });
         if (action === 'stock') return ok({ ok: true, items: s });
         if (action === 'demandes') return ok({ ok: true, items: ls.get('ap-demo-demandes') || [] });
+        if (action === 'reglages') {
+          if (d.infos) { var inf = window.InfosSite.completer(Object.assign(window.InfosSite.lire(), d.infos)); window.InfosSite.memoriser(inf); return ok({ ok: true, infos: inf }); }
+          return ok({ ok: true, infos: window.InfosSite.lire() });
+        }
         if (action === 'traiter') { var dm = ls.get('ap-demo-demandes') || []; dm.forEach(function (x) { if (x.ligne === d.ligne) x.traitee = !!d.traitee; }); ls.set('ap-demo-demandes', dm); return ok({ ok: true }); }
         if (action === 'ajouter') {
           var it = d.item;
@@ -127,6 +131,7 @@
     if (!code) { montrer('v-connexion'); setTimeout(function () { $('#code').focus(); }, 50); return; }
     var h = location.hash.replace('#', '');
     if (h === 'ajouter') { preparerAjout(); montrer('v-ajouter'); return; }
+    if (h === 'parametres') { montrer('v-parametres'); chargerParametres(); return; }
     if (h === 'demandes') { montrer('v-demandes'); chargerDemandes(); if (!charge) chargerStock(function () {}); return; }
     if (h.indexOf('modifier/') === 0) {
       if (!charge) { chargerStock(router); return; }
@@ -277,7 +282,7 @@
   var AIDES = {
     'disponible': 'Visible sur le site, les clients peuvent le réserver.',
     'réservé': 'Visible sur le site avec la mention « Réservé ». Repassez-le en « Disponible » si le client ne vient pas.',
-    'vendu': 'Affiché encore 30 jours sur le site avec la mention « Vendu » (un client peut demander le même), puis retiré tout seul. Il reste dans l’onglet « Vendus ».'
+    'vendu': 'Neuf : affiché encore 30 jours avec la mention « Vendu » (un client peut demander le même), puis retiré tout seul. Occasion : retirée du site tout de suite. Il reste dans l’onglet « Vendus ».'
   };
   function trouver(id) { return STOCK.filter(function (x) { return x.id === id; })[0]; }
   function ouvrirPanneau(id) {
@@ -312,7 +317,7 @@
     it.statut = apres; majStatut(); afficherListe();
     api('modifier', { id: it.id, champs: { statut: apres } }).then(function (r) {
       if (!r.ok) { it.statut = avant; if (courant === it) majStatut(); afficherListe(); toast(r.erreur); return; }
-      toast(apres === 'vendu' ? 'Vendu : affiché « Vendu » 30 jours, puis retiré.' : apres === 'réservé' ? 'Marqué réservé.' : 'De nouveau disponible.');
+      toast(apres === 'vendu' ? (it.etat === 'Occasion' ? 'Vendu : retiré du site.' : 'Vendu : affiché « Vendu » 30 jours, puis retiré.') : apres === 'réservé' ? 'Marqué réservé.' : 'De nouveau disponible.');
     });
   });
   $('#f-prix').addEventListener('submit', function (e) {
@@ -533,6 +538,136 @@
     location.hash = '#ok';
     if (echecs) toast(echecs + ' photo(s) non envoyée(s) : ajoutez-les depuis la fiche dans « Mon stock ».');
   }
+
+  // ───────────── Paramètres du site ─────────────
+  // Fermeture exceptionnelle, message, horaires, couleurs, durée de réservation (onglet « Infos du site »).
+  var IS = window.InfosSite, PARAM = null;
+  var JOURS_ORDRE = [2, 3, 4, 5, 6, 0, 1];  // semaine du magasin : mardi d’abord
+  var DUREES = ['24 h', '48 h', '3 jours', '1 semaine'];
+  var AMBIANCES = [
+    { v: 'noir', nom: 'Noir', txt: 'Bandeaux noirs, boutons rouges (comme aujourd’hui).', c: ['#161413', '#D9A93F', '#F3EEE6', '#A51E27', '#fff'] },
+    { v: 'rouge', nom: 'Rouge', txt: 'Bandeaux rouges, boutons noirs.', c: ['#A51E27', '#F4CD6B', '#FFF8EE', '#161413', '#fff'] },
+    { v: 'clair', nom: 'Clair', txt: 'Bandeaux sable, titres et boutons rouges.', c: ['#EEE6D8', '#A51E27', '#161413', '#A51E27', '#fff'] }
+  ];
+  var maj = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+  function resumeParam(inf) {
+    var l = [], auj = IS.maintenant().jour;
+    if (inf.fermeture_debut && inf.fermeture_fin >= auj) l.push('fermeture prévue');
+    if (inf.annonce && (!inf.annonce_fin || inf.annonce_fin >= auj)) l.push('message affiché');
+    $('#param-resume').textContent = l.join(' · ');
+  }
+  function construireParam() {
+    $('#pr-horaires').innerHTML = JOURS_ORDRE.map(function (j) {
+      var n = IS.JOURS[j];
+      return '<li class="ph" data-j="' + n + '"><label class="ph-jour"><input type="checkbox" class="ph-ouvert"> <span>' + maj(n) + '</span><em class="ph-ferme">Fermé</em></label>' +
+        '<div class="ph-plages">' +
+        '<span class="ph-k">Matin</span><input type="time" class="ph-t" aria-label="' + maj(n) + ', ouverture le matin"><span>–</span><input type="time" class="ph-t" aria-label="' + maj(n) + ', fermeture le midi">' +
+        '<span class="ph-k">Après-midi</span><input type="time" class="ph-t" aria-label="' + maj(n) + ', réouverture l’après-midi"><span>–</span><input type="time" class="ph-t" aria-label="' + maj(n) + ', fermeture le soir">' +
+        '</div></li>';
+    }).join('');
+    $('#pr-ambiances').innerHTML = AMBIANCES.map(function (a) {
+      var c = a.c;
+      return '<label class="amb"><input type="radio" name="ambiance" value="' + a.v + '">' +
+        '<span class="amb-carte"><span class="amb-mini" aria-hidden="true">' +
+          '<span class="amb-tete" style="background:' + c[0] + ';color:' + c[1] + '">L’ACCORD PARFAIT</span>' +
+          '<span class="amb-corps"><span class="amb-ligne"></span><span class="amb-ligne court"></span><span class="amb-bouton" style="background:' + c[3] + ';color:' + c[4] + '">Réserver</span></span>' +
+          '<span class="amb-pied" style="background:' + c[0] + ';border-top-color:' + c[3] + '"><span style="background:' + c[2] + '"></span></span>' +
+        '</span><span class="amb-txt"><strong>' + a.nom + '</strong><span>' + esc(a.txt) + '</span></span></span></label>' +
+        '<a class="amb-voir" href="index.html?ambiance=' + a.v + '" target="_blank" rel="noopener">Voir le site en « ' + a.nom + ' » ↗</a>';
+    }).join('');
+    $('#pr-duree').innerHTML = DUREES.map(function (d) { return '<label><input type="radio" name="duree" value="' + d + '"><span>' + d + '</span></label>'; }).join('');
+  }
+  construireParam();
+  function majLigneHoraire(li) {
+    var o = $('.ph-ouvert', li).checked;
+    li.classList.toggle('ferme', !o);
+    $$('.ph-t', li).forEach(function (t) { t.disabled = !o; });
+  }
+  function remplirParam(inf) {
+    PARAM = inf;
+    $('#pr-fd').value = inf.fermeture_debut; $('#pr-ff').value = inf.fermeture_fin;
+    $('#pr-annonce').value = inf.annonce; $('#pr-af').value = inf.annonce_fin;
+    $$('#pr-horaires .ph').forEach(function (li) {
+      var p = IS.plages(inf['horaires_' + li.dataset.j]), t = $$('.ph-t', li);
+      $('.ph-ouvert', li).checked = p.length > 0;
+      var hh = function (m) { return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); };
+      t[0].value = p[0] ? hh(p[0][0]) : '10:00'; t[1].value = p[0] ? hh(p[0][1]) : (p.length ? '' : '12:00');
+      t[2].value = p[1] ? hh(p[1][0]) : (p.length ? '' : '14:00'); t[3].value = p[1] ? hh(p[1][1]) : (p.length ? '' : '19:00');
+      if (p.length === 1) { t[2].value = ''; t[3].value = ''; }
+      majLigneHoraire(li);
+    });
+    $$('#pr-ambiances input').forEach(function (r) { r.checked = r.value === inf.ambiance; });
+    $$('#pr-duree input').forEach(function (r) { r.checked = r.value === inf.duree_reservation; });
+    apercusParam(); resumeParam(inf);
+  }
+  function lireParam() {
+    var o = {
+      fermeture_debut: $('#pr-fd').value, fermeture_fin: $('#pr-ff').value,
+      annonce: $('#pr-annonce').value.replace(/\s+/g, ' ').trim(), annonce_fin: $('#pr-annonce').value.trim() ? $('#pr-af').value : '',
+      ambiance: ($('#pr-ambiances input:checked') || {}).value || 'noir',
+      duree_reservation: ($('#pr-duree input:checked') || {}).value || '48 h'
+    }, err = '';
+    $$('#pr-horaires .ph').forEach(function (li) {
+      var t = $$('.ph-t', li).map(function (x) { return x.value; }), nom = maj(li.dataset.j), p = [];
+      if ($('.ph-ouvert', li).checked) {
+        if (!t[0] || !t[1]) err = err || nom + ' : indiquez les heures du matin (ou de la journée).';
+        else if (t[0] >= t[1]) err = err || nom + ' : l’heure de fermeture est avant l’ouverture.';
+        else p.push(t[0] + '-' + t[1]);
+        if (t[2] || t[3]) {
+          if (!t[2] || !t[3]) err = err || nom + ' : indiquez les deux heures de l’après-midi, ou videz-les.';
+          else if (t[2] >= t[3]) err = err || nom + ' : l’après-midi, l’heure de fermeture est avant la réouverture.';
+          else if (t[1] && t[2] < t[1]) err = err || nom + ' : l’après-midi commence avant la fin du matin.';
+          else p.push(t[2] + '-' + t[3]);
+        }
+        if (!err && !p.length) err = nom + ' : indiquez les horaires, ou décochez la case.';
+      }
+      o['horaires_' + li.dataset.j] = p.join(', ');
+    });
+    if (!!o.fermeture_debut !== !!o.fermeture_fin) err = err || 'Fermeture : indiquez le premier et le dernier jour.';
+    else if (o.fermeture_fin && o.fermeture_fin < o.fermeture_debut) err = err || 'Fermeture : le dernier jour est avant le premier.';
+    if (!err && !Object.keys(o).some(function (k) { return k.indexOf('horaires_') === 0 && o[k]; })) err = 'Le magasin doit être ouvert au moins un jour.';
+    return { infos: o, erreur: err };
+  }
+  // Aperçu du bandeau tel qu’il apparaîtra sur le site
+  function apercusParam() {
+    var o = lireParam().infos, inf = IS.completer(Object.assign({}, PARAM || {}, o)), ap = $('#pr-ferm-apercu');
+    if (o.fermeture_debut && o.fermeture_fin && o.fermeture_fin >= o.fermeture_debut) {
+      var m = IS.messages(Object.assign({}, inf, { annonce: '' }), IS.decaler(o.fermeture_debut, -1))[0];
+      ap.hidden = !m; ap.textContent = m ? 'Sur le site : « ' + m + ' »' : '';
+    } else ap.hidden = true;
+    $('#pr-ferm-effacer').hidden = !(o.fermeture_debut || o.fermeture_fin);
+    $('#pr-annonce-effacer').hidden = !$('#pr-annonce').value;
+    $('#pr-compteur').textContent = $('#pr-annonce').value.length + ' / 160';
+  }
+  function chargerParametres() {
+    $('#chargement-param').hidden = false; $('#f-param').hidden = true; $('#f-param .erreur').hidden = true;
+    api('reglages').then(function (r) {
+      $('#chargement-param').hidden = true;
+      if (!r.ok) { if (code) toast(r.erreur); return; }
+      remplirParam(IS.completer(r.infos)); $('#f-param').hidden = false;
+    });
+  }
+  $('#f-param').addEventListener('input', apercusParam);
+  $('#f-param').addEventListener('change', function (e) { if (e.target.classList.contains('ph-ouvert')) majLigneHoraire(e.target.closest('.ph')); apercusParam(); });
+  $('#pr-ferm-effacer').addEventListener('click', function () { $('#pr-fd').value = ''; $('#pr-ff').value = ''; apercusParam(); });
+  $('#pr-annonce-effacer').addEventListener('click', function () { $('#pr-annonce').value = ''; $('#pr-af').value = ''; apercusParam(); });
+  // Fin de fermeture = début par défaut (une seule journée), pour aller plus vite
+  $('#pr-fd').addEventListener('change', function () { if (this.value && (!$('#pr-ff').value || $('#pr-ff').value < this.value)) $('#pr-ff').value = this.value; apercusParam(); });
+  $('#f-param').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var l = lireParam(), err = $('#f-param .erreur'), b = $('#pr-ok');
+    if (l.erreur) { err.hidden = false; err.textContent = l.erreur; return; }
+    err.hidden = true; b.disabled = true; b.textContent = 'Enregistrement…';
+    api('reglages', { infos: l.infos }).then(function (r) {
+      b.disabled = false; b.textContent = 'Enregistrer';
+      if (!r.ok) { err.hidden = false; err.textContent = r.erreur; return; }
+      var inf = IS.completer(r.infos);
+      if (!DEMO) IS.memoriser(inf);  // ce téléphone voit le changement tout de suite
+      try { sessionStorage.removeItem('ap-ambiance-essai'); } catch (x) {}
+      remplirParam(inf); toast('Paramètres enregistrés.'); location.hash = '#stock';
+    });
+  });
+  if (code) api('reglages').then(function (r) { if (r.ok) resumeParam(IS.completer(r.infos)); });
 
   // ───────────── Petit message ─────────────
   var tt;

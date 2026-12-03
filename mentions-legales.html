@@ -8,10 +8,10 @@
 <meta name="description" content="Mentions légales du site de L’Accord Parfait, magasin de musique à Reims.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<script>/* Refonte (prototype) : piste graphique choisie par ?piste=…, retenue dans le navigateur */(function(){var p=(location.search.match(/[?&]piste=(\w+)/)||[])[1];try{if(p)localStorage.setItem('ap-piste',p);else p=localStorage.getItem('ap-piste');}catch(e){}document.documentElement.setAttribute('data-piste',/^(enseigne|origine)$/.test(p)?p:'enseigne');})();</script>
+<script>/* Refonte (prototype) : piste graphique choisie par ?piste=…, retenue dans le navigateur */(function(){var p=(location.search.match(/[?&]piste=(\w+)/)||[])[1];try{if(p)localStorage.setItem('ap-piste',p);else p=localStorage.getItem('ap-piste');}catch(e){}document.documentElement.setAttribute('data-piste',/^(enseigne|origine)$/.test(p)?p:'enseigne');/* Ambiance choisie par Mathieu (Paramètres de l’Espace), ou essayée depuis l’Espace (?ambiance=…) */var a=(location.search.match(/[?&]ambiance=(\w+)/)||[])[1];try{a=a||sessionStorage.getItem('ap-ambiance-essai')||((JSON.parse(localStorage.getItem('ap-infos')||localStorage.getItem('ap-demo-infos'))||{}).infos||{}).ambiance;}catch(e){}if(/^(rouge|clair)$/.test(a))document.documentElement.setAttribute('data-ambiance',a);})();</script>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800&family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=36">
-<link rel="stylesheet" href="css/pistes.css?v=36">
+<link rel="stylesheet" href="css/style.css?v=37">
+<link rel="stylesheet" href="css/pistes.css?v=37">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
@@ -23,7 +23,7 @@
   <div class="wrap">
     <a class="brand" href="index.html"><img src="img/logo.webp" alt="" width="300" height="236"><span><span class="nom">L’ACCORD PARFAIT</span><span class="sous">Reims · depuis 1946</span></span></a>
     <button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-    <nav class="nav" id="nav" aria-label="Navigation principale"><a href="index.html">Accueil</a><a href="en-rayon.html">En rayon</a><a href="partitions.html">Partitions</a><a href="services.html">Services</a><a href="infos.html">Infos pratiques</a><a class="btn btn-rouge" href="tel:+33326473368">03 26 47 33 68</a><div class="nav-plus"><img src="img/logo.webp" alt="" width="300" height="236" loading="lazy"><p><strong>5 rue Gambetta, Reims</strong>Mardi au samedi · 10 h – 12 h et 14 h – 19 h</p><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&amp;destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div></nav>
+    <nav class="nav" id="nav" aria-label="Navigation principale"><a href="index.html">Accueil</a><a href="en-rayon.html">En rayon</a><a href="partitions.html">Partitions</a><a href="services.html">Services</a><a href="infos.html">Infos pratiques</a><a class="btn btn-rouge" href="tel:+33326473368">03 26 47 33 68</a><div class="nav-plus"><img src="img/logo.webp" alt="" width="300" height="236" loading="lazy"><p><strong>5 rue Gambetta, Reims</strong><span data-horaires="ligne">Mardi au samedi · 10 h – 12 h et 14 h – 19 h</span></p><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&amp;destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div></nav>
   </div>
 </header>
 <main>
@@ -46,12 +46,13 @@
 <footer class="site-footer">
   <div class="wrap">
     <div><img class="r-pied-logo" src="img/logo.webp" alt="" width="300" height="236" loading="lazy"><span class="display r-pied-nom">L’ACCORD PARFAIT</span><br>5 rue Gambetta, 51100 Reims<br><a href="tel:+33326473368">03 26 47 33 68</a></div>
-    <div><strong class="r-pied-titre">Horaires</strong><br>Mardi au samedi<br>10h – 12h et 14h – 19h</div>
+    <div><strong class="r-pied-titre">Horaires</strong><br><span data-horaires="pied">Mardi au samedi<br>10 h – 12 h et 14 h – 19 h</span></div>
     <div class="legal" style="align-self:flex-end"><a href="mentions-legales.html">Mentions légales</a><a href="confidentialite.html">Politique de confidentialité</a><a href="espace.html" rel="nofollow">Espace Mathieu</a></div>
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
-<script src="js/config.js?v=36"></script>
-<script src="js/app.js?v=36"></script>
+<script src="js/config.js?v=37"></script>
+<script src="js/infos.js?v=37"></script>
+<script src="js/app.js?v=37"></script>
 </body>
 </html>

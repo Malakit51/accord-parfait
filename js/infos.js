@@ -1,0 +1,167 @@
+// Infos du site : réglages que Mathieu change lui-même dans l’Espace (écran « Paramètres »),
+// rangés dans l’onglet « Infos du site » du tableur et lus par toutes les pages :
+// ambiance des couleurs, annonce, fermeture exceptionnelle, horaires, durée de réservation.
+// Copie en mémoire (affichage immédiat), puis relecture du tableur toutes les 2 minutes au plus.
+(function () {
+  'use strict';
+  var CFG = window.CONFIG || {};
+  var DEMO = !CFG.API_URL;
+  var CLE = DEMO ? 'ap-demo-infos' : 'ap-infos';
+  var JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+  var SEMAINE = [1, 2, 3, 4, 5, 6, 0];  // lundi → dimanche
+  var DEFAUT = { ambiance: 'noir', duree_reservation: CFG.DUREE_RESERVATION || '48 h', fermeture_debut: '', fermeture_fin: '', annonce: '', annonce_fin: '' };
+  JOURS.forEach(function (j, n) { DEFAUT['horaires_' + j] = n === 0 || n === 1 ? '' : '10:00-12:00, 14:00-19:00'; });
+
+  var lireMemoire = function () { try { return JSON.parse(localStorage.getItem(CLE)) || null; } catch (e) { return null; } };
+  function completer(o) { var r = {}; Object.keys(DEFAUT).forEach(function (k) { r[k] = o && o[k] != null ? o[k] : DEFAUT[k]; }); return r; }
+  function lire() { var m = lireMemoire(); return completer(m && m.infos); }
+  function memoriser(infos) { try { localStorage.setItem(CLE, JSON.stringify({ t: Date.now(), infos: infos })); } catch (e) {} }
+
+  // « 10:00-12:00, 14:00-19:00 » → [[600, 720], [840, 1140]] (minutes depuis minuit)
+  function plages(t) {
+    return String(t || '').split(/\s*[,;]\s*/).map(function (p) {
+      var m = p.match(/^(\d{1,2})[:h](\d{2})?\s*[-–à]+\s*(\d{1,2})[:h](\d{2})?$/i);
+      return m ? [+m[1] * 60 + +(m[2] || 0), +m[3] * 60 + +(m[4] || 0)] : null;
+    }).filter(function (c) { return c && c[0] < c[1]; });
+  }
+  function heure(m) { return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + ('0' + m % 60).slice(-2) : ''); }
+  function enFrancais(l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l.join(''); }
+  function texteHeures(t) {
+    var p = plages(t);
+    return p.length ? enFrancais(p.map(function (c) { return heure(c[0]) + ' – ' + heure(c[1]); })) : 'Fermé';
+  }
+  var maj = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+  // Jours qui se suivent avec les mêmes horaires : « Mardi au samedi », « 10 h – 12 h et 14 h – 19 h »
+  function resume(infos) {
+    var groupes = [];
+    SEMAINE.forEach(function (j) {
+      var h = plages(infos['horaires_' + JOURS[j]]).join(';'), g = groupes[groupes.length - 1];
+      if (!h) return;
+      if (g && g.h === h && g.fin === SEMAINE.indexOf(j) - 1) { g.jours.push(j); g.fin++; }
+      else groupes.push({ h: h, jours: [j], fin: SEMAINE.indexOf(j) });
+    });
+    return groupes.map(function (g) {
+      var n = g.jours.map(function (j) { return JOURS[j]; });
+      return { jours: maj(n.length > 2 ? n[0] + ' au ' + n[n.length - 1] : n.join(' et ')), heures: texteHeures(infos['horaires_' + JOURS[g.jours[0]]]) };
+    });
+  }
+
+  // Dates (toujours à l’heure de Reims)
+  function maintenant() {
+    var p = {};
+    try {
+      new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+        .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    } catch (e) { var d = new Date(); return { jour: d.toISOString().slice(0, 10), min: d.getHours() * 60 + d.getMinutes() }; }
+    return { jour: p.year + '-' + p.month + '-' + p.day, min: (+p.hour % 24) * 60 + (+p.minute) };
+  }
+  function decaler(jour, n) { var d = new Date(jour + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function joursEntre(a, b) { return Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5); }
+  function numJour(jour) { return new Date(jour + 'T12:00:00Z').getUTCDay(); }
+  function dateLongue(jour) {
+    try { return new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(jour + 'T12:00:00Z')); }
+    catch (e) { return jour.split('-').reverse().join('/'); }
+  }
+  function ferme(infos, jour) { return !!infos.fermeture_debut && jour >= infos.fermeture_debut && jour <= infos.fermeture_fin; }
+  // Créneaux d’un jour donné (vide si fermeture exceptionnelle)
+  function creneaux(infos, jour) { return ferme(infos, jour) ? [] : plages(infos['horaires_' + JOURS[numJour(jour)]]); }
+  // Prochaine ouverture après (jour, minute) : { jour, min } ou null
+  function prochaineOuverture(infos, jour, min) {
+    for (var k = 0; k < 120; k++) {
+      var j = decaler(jour, k), c = creneaux(infos, j).filter(function (c) { return k > 0 || c[0] > min; })[0];
+      if (c) return { jour: j, min: c[0], dans: k };
+    }
+    return null;
+  }
+
+  // Messages du bandeau : fermeture exceptionnelle (annoncée 3 semaines avant) puis annonce libre
+  var AVANCE_FERMETURE = 21;
+  function messages(infos, auj) {
+    var l = [];
+    if (infos.fermeture_debut && auj <= infos.fermeture_fin && joursEntre(auj, infos.fermeture_debut) <= AVANCE_FERMETURE) {
+      var r = prochaineOuverture(infos, decaler(infos.fermeture_fin, 1), -1);
+      var reo = r ? ' Réouverture le ' + dateLongue(r.jour) + ' à ' + heure(r.min) + '.' : '';
+      if (auj >= infos.fermeture_debut) l.push('Le magasin est fermé jusqu’au ' + dateLongue(infos.fermeture_fin) + ' inclus.' + reo);
+      else if (infos.fermeture_debut === infos.fermeture_fin) l.push('Fermeture exceptionnelle le ' + dateLongue(infos.fermeture_debut) + '.' + reo);
+      else l.push('Fermeture exceptionnelle du ' + dateLongue(infos.fermeture_debut) + ' au ' + dateLongue(infos.fermeture_fin) + ' inclus.' + reo);
+    }
+    if (infos.annonce && (!infos.annonce_fin || auj <= infos.annonce_fin)) l.push(infos.annonce);
+    return l;
+  }
+
+  window.InfosSite = {
+    DEFAUT: DEFAUT, JOURS: JOURS, lire: lire, memoriser: memoriser, completer: completer, plages: plages, heure: heure,
+    texteHeures: texteHeures, resume: resume, maintenant: maintenant, dateLongue: dateLongue, messages: messages, decaler: decaler
+  };
+
+  // ───────────── Pages du site (pas l’Espace) ─────────────
+  if (document.body.classList.contains('espace')) return;
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  function lignes(el, l) {  // texte sur plusieurs lignes, sans HTML
+    el.textContent = '';
+    l.forEach(function (t, i) { if (i) el.appendChild(document.createElement('br')); el.appendChild(document.createTextNode(t)); });
+  }
+
+  function appliquer(infos) {
+    var racine = document.documentElement, essai = null;
+    try { essai = sessionStorage.getItem('ap-ambiance-essai'); } catch (e) {}
+    var amb = essai || infos.ambiance;
+    if (amb && amb !== 'noir') racine.setAttribute('data-ambiance', amb); else racine.removeAttribute('data-ambiance');
+
+    $$('[data-config="DUREE_RESERVATION"]').forEach(function (el) { el.textContent = infos.duree_reservation; });
+
+    var g = resume(infos);
+    if (g.length) {
+      $$('[data-horaires="pied"]').forEach(function (el) { lignes(el, [].concat.apply([], g.map(function (x) { return [x.jours, x.heures]; }))); });
+      $$('[data-horaires="ligne"]').forEach(function (el) { el.textContent = g.map(function (x) { return x.jours + ' · ' + x.heures; }).join(' ; '); });
+      $$('[data-horaires="jours"]').forEach(function (el) { el.textContent = g.length === 1 ? 'Du ' + g[0].jours.charAt(0).toLowerCase() + g[0].jours.slice(1) : g[0].jours; });
+      $$('[data-horaires="heures"]').forEach(function (el) { el.textContent = [g[0].heures].concat(g.slice(1).map(function (x) { return x.jours + ' : ' + x.heures; })).join(' · '); });
+    }
+    $$('#horaires li[data-jour]').forEach(function (li) { var s = li.querySelector('strong'); if (s) s.textContent = texteHeures(infos['horaires_' + JOURS[+li.dataset.jour]]); });
+
+    // Bandeau en haut de chaque page
+    var n = maintenant(), msg = messages(infos, n.jour), b = $('#annonce-site');
+    if (!msg.length) { if (b) b.remove(); }
+    else {
+      if (!b) {
+        b = document.createElement('div'); b.id = 'annonce-site'; b.className = 'annonce-site'; b.setAttribute('role', 'note');
+        var h = $('.site-header'); if (h) h.parentNode.insertBefore(b, h); else document.body.insertBefore(b, document.body.firstChild);
+      }
+      b.textContent = '';
+      msg.forEach(function (t) { var p = document.createElement('p'); p.textContent = t; b.appendChild(p); });
+    }
+    statut(infos);
+  }
+
+  // Infos pratiques : ouvert ou fermé en ce moment
+  var minuterie = null, courant = null;
+  function statut(infos) {
+    var el = $('#statut'); if (!el) return;
+    courant = infos;
+    var n = maintenant(), auj = numJour(n.jour);
+    var ouvert = creneaux(infos, n.jour).filter(function (c) { return n.min >= c[0] && n.min < c[1]; })[0], titre, detail = '';
+    if (ouvert) { titre = 'Ouvert en ce moment'; detail = '· ferme à ' + heure(ouvert[1]); }
+    else {
+      titre = ferme(infos, n.jour) ? 'Fermeture exceptionnelle' : 'Fermé en ce moment';
+      var r = prochaineOuverture(infos, n.jour, n.min);
+      if (r) detail = '· ouvre ' + (r.dans === 0 ? 'à ' : r.dans === 1 ? 'demain à ' : r.dans < 7 ? JOURS[numJour(r.jour)] + ' à ' : 'le ' + dateLongue(r.jour) + ' à ') + heure(r.min);
+    }
+    el.hidden = false; el.classList.toggle('ouvert', !!ouvert);
+    $('#statut-titre').textContent = titre; $('#statut-detail').textContent = detail;
+    $$('#horaires li').forEach(function (li) { li.classList.toggle('aujourdhui', +li.dataset.jour === auj); });
+    if (!minuterie) minuterie = setInterval(function () { statut(courant); }, 60000);
+  }
+
+  // Aperçu d’une ambiance depuis l’Espace (?ambiance=rouge) : seulement dans cet onglet
+  var essai = (location.search.match(/[?&]ambiance=(\w+)/) || [])[1];
+  if (essai) try { sessionStorage.setItem('ap-ambiance-essai', essai); } catch (e) {}
+
+  appliquer(lire());
+  var m = lireMemoire();
+  if (DEMO || (m && Date.now() - m.t < 120000)) return;
+  fetch(CFG.API_URL + '?action=infos')
+    .then(function (r) { return r.json(); })
+    .then(function (d) { if (d && d.ok && d.infos) { memoriser(d.infos); appliquer(completer(d.infos)); } })
+    .catch(function () {});
+})();

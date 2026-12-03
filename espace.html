@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=36">
-<link rel="stylesheet" href="css/espace.css?v=36">
+<link rel="stylesheet" href="css/style.css?v=37">
+<link rel="stylesheet" href="css/espace.css?v=37">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 
@@ -45,6 +45,7 @@
   <section id="v-stock" class="vue" hidden>
     <a class="btn btn-rouge btn-large btn-ajout" href="#ajouter"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter un instrument</a>
     <a class="lien-demandes" id="lien-demandes" href="#demandes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>Demandes des clients</span><span class="nb-demandes" id="nb-demandes" hidden></span><span aria-hidden="true">›</span></a>
+    <a class="lien-demandes lien-param" href="#parametres"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Paramètres du site</span><span class="param-resume" id="param-resume"></span><span aria-hidden="true">›</span></a>
     <div class="tabs" id="onglets" role="group" aria-label="Afficher"><button type="button" data-v="disponible" aria-pressed="true">En rayon <span class="n"></span></button><button type="button" data-v="réservé" aria-pressed="false">Réservés <span class="n"></span></button><button type="button" data-v="vendu" aria-pressed="false">Vendus <span class="n"></span></button></div>
     <div class="field recherche"><label for="cherche" class="sr-only">Chercher dans le stock</label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="cherche" type="search" placeholder="Chercher…" autocomplete="off"></div>
     <div class="chips filtres-type" id="f-types" role="group" aria-label="Rayon"></div>
@@ -64,6 +65,52 @@
     <p class="chargement" id="chargement-demandes" hidden>Chargement des demandes…</p>
     <ul class="liste-demandes" id="liste-demandes"></ul>
     <p class="vide-liste" id="vide-demandes" hidden>Aucune demande ici.</p>
+  </section>
+
+  <!-- Paramètres du site (onglet « Infos du site » du tableur) -->
+  <section id="v-parametres" class="vue" hidden>
+    <p class="fil"><a class="retour" href="#stock">← Mon stock</a></p>
+    <h1 class="titre-vue">Paramètres du site</h1>
+    <p class="astuce">Vos changements apparaissent sur le site au bout de 2 minutes environ.</p>
+    <p class="chargement" id="chargement-param">Chargement…</p>
+    <form id="f-param" class="param-form" novalidate hidden>
+      <section class="card param" aria-labelledby="pr-t1">
+        <h2 id="pr-t1">Fermeture exceptionnelle</h2>
+        <p class="astuce">Congés, inventaire, jour férié… Un bandeau prévient les clients 3 semaines avant, et la page Infos pratiques affiche « Fermé ».</p>
+        <div class="param-2">
+          <div class="field"><label for="pr-fd">Premier jour fermé</label><input type="date" id="pr-fd"></div>
+          <div class="field"><label for="pr-ff">Dernier jour fermé</label><input type="date" id="pr-ff"></div>
+        </div>
+        <p class="param-apercu" id="pr-ferm-apercu" hidden></p>
+        <button type="button" class="lien-bouton" id="pr-ferm-effacer" hidden>Annuler la fermeture</button>
+      </section>
+      <section class="card param" aria-labelledby="pr-t2">
+        <h2 id="pr-t2">Message en haut du site</h2>
+        <p class="astuce">Un arrivage, un événement, un changement… Il s’affiche en haut de toutes les pages.</p>
+        <div class="field"><label for="pr-annonce">Message <span class="facultatif">(facultatif)</span></label><textarea id="pr-annonce" rows="3" maxlength="160" placeholder="Ex. : Arrivage de guitares Eastman cette semaine !"></textarea><span class="param-compteur" id="pr-compteur" aria-live="polite"></span></div>
+        <div class="field"><label for="pr-af">Afficher jusqu’au <span class="facultatif">(facultatif : sinon, jusqu’à ce que vous l’effaciez)</span></label><input type="date" id="pr-af"></div>
+        <button type="button" class="lien-bouton" id="pr-annonce-effacer" hidden>Effacer le message</button>
+      </section>
+      <section class="card param" aria-labelledby="pr-t3">
+        <h2 id="pr-t3">Horaires d’ouverture</h2>
+        <p class="astuce">Laissez l’après-midi vide si vous ne fermez pas le midi.</p>
+        <ul class="param-horaires" id="pr-horaires"></ul>
+      </section>
+      <section class="card param" aria-labelledby="pr-t4">
+        <h2 id="pr-t4">Couleurs du site</h2>
+        <p class="astuce">Toujours le rouge, l’or et le noir de la devanture, rangés autrement.</p>
+        <div class="ambiances" id="pr-ambiances" role="radiogroup" aria-labelledby="pr-t4"></div>
+      </section>
+      <section class="card param" aria-labelledby="pr-t5">
+        <h2 id="pr-t5">Durée de réservation</h2>
+        <p class="astuce">Combien de temps vous gardez un instrument réservé sur le site. Le délai est écrit sur les fiches.</p>
+        <div class="choix choix-2" id="pr-duree"></div>
+      </section>
+      <div class="param-barre">
+        <p class="erreur" role="alert" hidden></p>
+        <button class="btn btn-rouge btn-large" type="submit" id="pr-ok">Enregistrer</button>
+      </div>
+    </form>
   </section>
 
   <!-- Ajout -->
@@ -121,9 +168,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/config.js?v=36"></script>
-<script src="js/data.js?v=36"></script>
-<script src="js/recadrage.js?v=36"></script>
-<script src="js/espace.js?v=36"></script>
+<script src="js/config.js?v=37"></script>
+<script src="js/data.js?v=37"></script>
+<script src="js/infos.js?v=37"></script>
+<script src="js/recadrage.js?v=37"></script>
+<script src="js/espace.js?v=37"></script>
 </body>
 </html>

@@ -558,3 +558,21 @@
 .rv-tete.avec-photo .fil-ariane a::before{content:"←"}
 .rv-tete.avec-photo .fil-ariane a:hover{border-color:var(--vif);color:var(--vif)}
 .rv-tete.avec-photo .fil-ariane a+span,.rv-tete.avec-photo .fil-ariane #fil-ici{display:none}
+
+/* =========================================================
+   Ambiances (Paramètres de l’Espace) : les mêmes couleurs, rangées autrement.
+   noir (par défaut) : bandeaux noirs, boutons rouges · rouge : bandeaux rouges, boutons noirs · clair : bandeaux sable, boutons rouges
+   ========================================================= */
+:root[data-piste][data-ambiance=rouge]{--sombre:#A51E27;--sombre-encre:#FFF8EE;--sombre-2:#F6DCD6;--accent:#161413;--accent-fonce:#000;--accent-encre:#fff;--vif:#F4CD6B}
+:root[data-piste][data-ambiance=clair]{--sombre:#EEE6D8;--sombre-encre:#161413;--sombre-2:#554D47;--fond-2:#F3EDE2}
+/* Clair : l’or reste sur les photos ; sur les bandeaux sable, il devient rouge (lisible) */
+:root[data-piste][data-ambiance=clair] :is(.site-header,.r-pratique,.r-avis,.r-histoire,.site-footer,.callbar,.card.dark,.bandeau-occasions,.sous-tuile[aria-pressed=true]){--vif:#A51E27}
+:root[data-piste][data-ambiance=clair] .site-header{border-bottom-width:3px}
+:root[data-piste][data-ambiance=clair] .r-chiffres,:root[data-piste][data-ambiance=clair] .r-grenouille{border-color:var(--ligne)}
+:root[data-piste][data-ambiance=clair] .nav a:not(.btn){border-bottom-color:var(--ligne)!important}
+:root[data-piste][data-ambiance=clair] .callbar{border-top:1px solid var(--ligne)}
+
+/* Bandeau d’annonce ou de fermeture (Paramètres de l’Espace) : même couleur quelle que soit l’ambiance */
+.annonce-site{background:#F2C65E;color:#161413;padding:10px 16px;text-align:center;font-size:15px;font-weight:600;line-height:1.45}
+.annonce-site p{margin:0 auto;max-width:60em}
+.annonce-site p+p{margin-top:4px;padding-top:4px;border-top:1px solid rgba(22,20,19,.18)}
