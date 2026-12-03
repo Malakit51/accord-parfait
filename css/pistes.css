@@ -575,3 +575,12 @@
 :root[data-piste] .plus-marques{color:var(--accent)}
 /* Plusieurs exemplaires en rayon (03/12/2026) */
 .p-stock{margin:4px 0 0;font-size:13px;font-weight:700;color:#1F5A17}
+
+/* Pied de page : logo à côté du nom, blocs alignés en haut, liens légaux sur une ligne à part */
+:root[data-piste] .site-footer .wrap{display:grid;grid-template-columns:max-content max-content;justify-content:start;gap:28px 96px;align-items:start;padding-top:40px;padding-bottom:28px}
+:root[data-piste] .site-footer .r-pied-logo{float:left;width:84px;margin:2px 16px 8px 0}
+:root[data-piste] .site-footer .r-pied-titre{display:inline-block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+:root[data-piste] .site-footer .legal{grid-column:1/-1;align-self:auto!important;border-top:1px solid rgba(255,255,255,.12);padding-top:8px;display:flex;flex-wrap:wrap;column-gap:24px}
+:root[data-piste] .site-footer .legal a{margin-right:0}
+@media (max-width:620px){:root[data-piste] .site-footer .wrap{grid-template-columns:1fr}}
+:root[data-piste] .site-footer .wrap>div:first-child{white-space:nowrap}
