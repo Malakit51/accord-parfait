@@ -17,9 +17,6 @@
 :root[data-piste] .btn-second:hover{color:var(--accent);border-color:var(--accent)}
 
 /* Bandeau démo et choix de la piste (prototype seulement) */
-.r-pistes{display:inline-flex;flex-wrap:wrap;gap:4px 10px;margin-left:12px;align-items:center}
-.r-pistes a{padding:2px 8px;border-radius:3px}
-:root[data-piste=enseigne] .r-pistes a[data-p=enseigne],:root[data-piste=origine] .r-pistes a[data-p=origine]{background:#5C4410;color:#F3E3B8}
 
 /* ----- En-tête ----- */
 :root[data-piste] .site-header{background:var(--fond);border-bottom:1px solid var(--ligne)}

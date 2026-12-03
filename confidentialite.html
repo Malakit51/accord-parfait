@@ -8,16 +8,15 @@
 <meta name="description" content="Comment L’Accord Parfait utilise les informations transmises par les formulaires du site.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<script>/* Refonte (prototype) : piste graphique choisie par ?piste=…, retenue dans le navigateur */(function(){var p=(location.search.match(/[?&]piste=(\w+)/)||[])[1];try{if(p)localStorage.setItem('ap-piste',p);else p=localStorage.getItem('ap-piste');}catch(e){}document.documentElement.setAttribute('data-piste',/^(enseigne|origine)$/.test(p)?p:'enseigne');/* Ambiance choisie par Mathieu (Paramètres de l’Espace), ou essayée depuis l’Espace (?ambiance=…) */var a=(location.search.match(/[?&]ambiance=(\w+)/)||[])[1];try{a=a||sessionStorage.getItem('ap-ambiance-essai')||((JSON.parse(localStorage.getItem('ap-infos')||localStorage.getItem('ap-demo-infos'))||{}).infos||{}).ambiance;}catch(e){}if(/^(rouge|clair)$/.test(a))document.documentElement.setAttribute('data-ambiance',a);})();</script>
+<script>/* Thème « Enseigne » (couleurs de la devanture) */(function(){document.documentElement.setAttribute('data-piste','enseigne');/* Ambiance choisie par Mathieu (Paramètres de l’Espace), ou essayée depuis l’Espace (?ambiance=…) */var a=(location.search.match(/[?&]ambiance=(\w+)/)||[])[1];try{a=a||sessionStorage.getItem('ap-ambiance-essai')||((JSON.parse(localStorage.getItem('ap-infos')||localStorage.getItem('ap-demo-infos'))||{}).infos||{}).ambiance;}catch(e){}if(/^(rouge|clair)$/.test(a))document.documentElement.setAttribute('data-ambiance',a);})();</script>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800&family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=43">
-<link rel="stylesheet" href="css/pistes.css?v=43">
+<link rel="stylesheet" href="css/style.css?v=45">
+<link rel="stylesheet" href="css/pistes.css?v=45">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
 <body>
 <div class="demo">Version de démonstration du futur site. <a href="espace.html">Essayer l’Espace Mathieu →</a>
-  <nav class="r-pistes" aria-label="Pistes graphiques">Thème : <a href="?piste=enseigne" data-p="enseigne">Enseigne</a><a href="?piste=origine" data-p="origine">Origine</a></nav><script>document.querySelectorAll('.r-pistes a').forEach(function(a){var u=new URLSearchParams(location.search);u.set('piste',a.dataset.p);a.href='?'+u.toString();});</script>
 </div>
 <header class="site-header">
   <div class="wrap">
@@ -58,8 +57,9 @@
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
-<script src="js/config.js?v=43"></script>
-<script src="js/infos.js?v=43"></script>
-<script src="js/app.js?v=43"></script>
+<script src="js/config.js?v=45"></script>
+<script src="js/infos.js?v=45"></script>
+<script src="js/nouveautes.js?v=45"></script>
+<script src="js/app.js?v=45"></script>
 </body>
 </html>
