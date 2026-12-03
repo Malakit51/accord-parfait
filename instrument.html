@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>/* Refonte (prototype) : piste graphique choisie par ?piste=…, retenue dans le navigateur */(function(){var p=(location.search.match(/[?&]piste=(\w+)/)||[])[1];try{if(p)localStorage.setItem('ap-piste',p);else p=localStorage.getItem('ap-piste');}catch(e){}document.documentElement.setAttribute('data-piste',/^(enseigne|origine)$/.test(p)?p:'enseigne');/* Ambiance choisie par Mathieu (Paramètres de l’Espace), ou essayée depuis l’Espace (?ambiance=…) */var a=(location.search.match(/[?&]ambiance=(\w+)/)||[])[1];try{a=a||sessionStorage.getItem('ap-ambiance-essai')||((JSON.parse(localStorage.getItem('ap-infos')||localStorage.getItem('ap-demo-infos'))||{}).infos||{}).ambiance;}catch(e){}if(/^(rouge|clair)$/.test(a))document.documentElement.setAttribute('data-ambiance',a);})();</script>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800&family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=37">
-<link rel="stylesheet" href="css/pistes.css?v=37">
+<link rel="stylesheet" href="css/style.css?v=38">
+<link rel="stylesheet" href="css/pistes.css?v=38">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 </head>
@@ -86,9 +86,9 @@
   </div>
 </footer>
 <div class="callbar"><a class="btn btn-rouge" href="tel:+33326473368">Appeler</a><a class="btn btn-ligne" href="https://www.google.com/maps/dir/?api=1&destination=5+rue+Gambetta+51100+Reims">Itinéraire</a></div>
-<script src="js/config.js?v=37"></script>
-<script src="js/infos.js?v=37"></script>
-<script src="js/data.js?v=37"></script>
-<script src="js/app.js?v=37"></script>
+<script src="js/config.js?v=38"></script>
+<script src="js/infos.js?v=38"></script>
+<script src="js/data.js?v=38"></script>
+<script src="js/app.js?v=38"></script>
 </body>
 </html>

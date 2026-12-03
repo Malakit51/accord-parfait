@@ -132,7 +132,7 @@
     var h = location.hash.replace('#', '');
     if (h === 'ajouter') { preparerAjout(); montrer('v-ajouter'); return; }
     if (h === 'parametres') { montrer('v-parametres'); chargerParametres(); return; }
-    if (h === 'demandes') { montrer('v-demandes'); chargerDemandes(); if (!charge) chargerStock(function () {}); return; }
+    if (h === 'demandes') { montrer('v-demandes'); if (charge) chargerDemandes(); else { $('#chargement-demandes').hidden = false; chargerStock(function () {}); } return; }
     if (h.indexOf('modifier/') === 0) {
       if (!charge) { chargerStock(router); return; }
       var it = trouver(decodeURIComponent(h.slice(9)));
@@ -160,17 +160,34 @@
       if (!location.hash || location.hash === '#ok') location.hash = '#stock'; else router();
     });
   });
-  $('#deconnexion').addEventListener('click', function () { oublierCode(); charge = false; router(); });
+  $('#deconnexion').addEventListener('click', function () { oublierCode(); ls.del(CLE_COPIE); charge = false; STOCK = []; router(); });
 
   // ───────────── Liste ─────────────
+  // Le stock s’affiche tout de suite avec la dernière copie gardée sur ce téléphone (pas les demandes
+  // des clients : données personnelles), puis le tableur répond (2 à 4 s) avec stock, demandes et paramètres.
+  var CLE_COPIE = 'ap-espace-stock';
   function chargerStock(suite) {
-    $('#chargement').hidden = false; $('#liste').innerHTML = '';
+    var copie = !DEMO && ls.get(CLE_COPIE);
+    if (copie && copie.items && !charge) {
+      window.appliquerRayons(copie.rayons) && construireRayons();
+      STOCK = copie.items.map(window.categoriser); charge = true;
+      if (suite) suite(); else afficherListe();
+      suite = null;
+      $('#chargement').hidden = false; $('#chargement').textContent = 'Mise à jour…';
+    } else { $('#chargement').hidden = false; $('#chargement').textContent = 'Chargement du stock…'; $('#liste').innerHTML = ''; }
     api('stock').then(function (r) {
       $('#chargement').hidden = true;
       if (!r.ok) { if (code) toast(r.erreur); return; }
       if (window.appliquerRayons(r.rayons)) construireRayons(); // rayons modifiés dans le tableur
-      STOCK = r.items.map(window.categoriser); charge = true; chargerDemandes(true);
-      if (suite) suite(); else afficherListe();
+      // Mise à jour des fiches déjà affichées (sans les remplacer : une fiche ouverte reste la même)
+      var avant = {}; STOCK.forEach(function (it) { avant[it.id] = it; });
+      STOCK = r.items.map(function (x) { x = window.categoriser(x); return avant[x.id] ? Object.assign(avant[x.id], x) : x; });
+      charge = true;
+      if (!DEMO) ls.set(CLE_COPIE, { items: r.items, rayons: r.rayons });
+      if (r.demandes) { DEMANDES = r.demandes; $('#chargement-demandes').hidden = true; afficherDemandes(); } else chargerDemandes(true);
+      if (r.infos) { var inf = IS.completer(r.infos); if (!DEMO) IS.memoriser(inf); resumeParam(inf); }
+      if (suite) suite();
+      else if (!$('#v-stock').hidden) { afficherListe(); if (courant && !$('#panneau').hidden) majStatut(); }
     });
   }
   function parDate(a, b) { return a.date_ajout < b.date_ajout ? 1 : a.date_ajout > b.date_ajout ? -1 : 0; }
@@ -639,16 +656,26 @@
     $('#pr-annonce-effacer').hidden = !$('#pr-annonce').value;
     $('#pr-compteur').textContent = $('#pr-annonce').value.length + ' / 160';
   }
+  // Affichage immédiat avec les derniers réglages connus sur ce téléphone, puis relecture du tableur
+  // (2 à 4 secondes) : on remplace seulement si Mathieu n’a encore rien touché.
+  var paramTouche = false;
+  function paramEnMemoire() { try { var c = JSON.parse(localStorage.getItem('ap-infos')); return c && c.infos; } catch (e) { return null; } }
   function chargerParametres() {
-    $('#chargement-param').hidden = false; $('#f-param').hidden = true; $('#f-param .erreur').hidden = true;
+    var m = !DEMO && paramEnMemoire();
+    paramTouche = false; $('#f-param .erreur').hidden = true;
+    if (m) remplirParam(IS.completer(m));
+    $('#chargement-param').hidden = !!m; $('#f-param').hidden = !m;
     api('reglages').then(function (r) {
       $('#chargement-param').hidden = true;
       if (!r.ok) { if (code) toast(r.erreur); return; }
-      remplirParam(IS.completer(r.infos)); $('#f-param').hidden = false;
+      var inf = IS.completer(r.infos);
+      if (!DEMO) IS.memoriser(inf);
+      if (!paramTouche || $('#f-param').hidden) remplirParam(inf);
+      $('#f-param').hidden = false;
     });
   }
-  $('#f-param').addEventListener('input', apercusParam);
-  $('#f-param').addEventListener('change', function (e) { if (e.target.classList.contains('ph-ouvert')) majLigneHoraire(e.target.closest('.ph')); apercusParam(); });
+  $('#f-param').addEventListener('input', function () { paramTouche = true; apercusParam(); });
+  $('#f-param').addEventListener('change', function (e) { paramTouche = true; if (e.target.classList.contains('ph-ouvert')) majLigneHoraire(e.target.closest('.ph')); apercusParam(); });
   $('#pr-ferm-effacer').addEventListener('click', function () { $('#pr-fd').value = ''; $('#pr-ff').value = ''; apercusParam(); });
   $('#pr-annonce-effacer').addEventListener('click', function () { $('#pr-annonce').value = ''; $('#pr-af').value = ''; apercusParam(); });
   // Fin de fermeture = début par défaut (une seule journée), pour aller plus vite
@@ -667,7 +694,7 @@
       remplirParam(inf); toast('Paramètres enregistrés.'); location.hash = '#stock';
     });
   });
-  if (code) api('reglages').then(function (r) { if (r.ok) resumeParam(IS.completer(r.infos)); });
+  // Le résumé (« fermeture prévue », « message affiché ») arrive avec le stock
 
   // ───────────── Petit message ─────────────
   var tt;

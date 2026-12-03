@@ -253,6 +253,16 @@ function doPost(e) {
   var verif = verifierCode_(d.code);
   if (verif) return json_({ ok: false, erreur: verif, code: 'refuse' });
 
+  // Lectures : sans verrou (elles ne se gênent pas), et tout ce que l’Espace affiche en une seule réponse
+  try {
+    if (d.action === 'connexion') return json_({ ok: true });
+    if (d.action === 'stock') return json_({ ok: true, items: lire_(), rayons: lireRayons_(), demandes: listeDemandes_().items, infos: lireInfos_() });
+    if (d.action === 'demandes') return json_(listeDemandes_());
+    if (d.action === 'reglages' && !d.infos) return json_({ ok: true, infos: lireInfos_() });
+  } catch (x) {
+    return json_({ ok: false, erreur: 'Erreur : ' + x.message });
+  }
+
   var verrou = LockService.getScriptLock();
   try {
     verrou.waitLock(20000);
