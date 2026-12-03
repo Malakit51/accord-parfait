@@ -133,6 +133,58 @@ function installer() {
   else Logger.log('Installation terminée. Le code de l’Espace Mathieu reste inchangé (lancer nouveauCode() pour en créer un autre).');
 }
 
+// ───────────── Bascule sur le compte Google du magasin (à lancer une fois, dans la COPIE du tableur) ─────────────
+// La copie du tableur garde les adresses des photos rangées dans le Drive de l’ancien compte : si l’ancien
+// compte les efface, elles disparaissent du site. Cette fonction recopie chaque photo dans un dossier de
+// CE compte, met les adresses à jour, et repart de réglages propres. Elle peut être relancée sans risque :
+// elle reprend là où elle s’est arrêtée (Google limite un lancement à 6 minutes).
+// Prérequis : le dossier photos de l’ancien compte partagé en lecture avec ce compte.
+function basculerSurCeCompte() {
+  var debut = Date.now(), moi = Session.getEffectiveUser().getEmail(), props = PropertiesService.getScriptProperties();
+  Logger.log('Compte : ' + moi);
+  // 1. Dossier photos à ce compte (la copie a pu garder celui de l’ancien compte)
+  var idDossier = props.getProperty('DOSSIER_PHOTOS'), dossier = null;
+  try { dossier = DriveApp.getFolderById(idDossier); if (dossier.getOwner().getEmail() !== moi) dossier = null; } catch (x) { dossier = null; }
+  if (!dossier) {
+    dossier = DriveApp.createFolder('L’Accord Parfait — photos du site');
+    dossier.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    props.setProperty('DOSSIER_PHOTOS', dossier.getId());
+    Logger.log('Nouveau dossier photos créé dans ce Drive.');
+  }
+  // 2. Réglages propres : e-mails au propriétaire de ce compte, compteurs remis à zéro
+  ['EMAIL_MAGASIN', 'VISITES_JOUR', 'EMAILS_JOUR'].forEach(function (k) { props.deleteProperty(k); });
+  // 3. Photos : copie de celles qui n’appartiennent pas à ce compte
+  var f = feuille_(), n = f.getLastRow();
+  if (n < 2) { Logger.log('Catalogue vide.'); return; }
+  var cP = COLONNES.indexOf('photo') + 1, cPs = COLONNES.indexOf('photos') + 1;
+  var photos = f.getRange(2, cP, n - 1, 1).getValues(), autres = f.getRange(2, cPs, n - 1, 1).getValues();
+  var faites = 0, deja = 0, echecs = 0, fini = true, memo = {};
+  function copier(url) {
+    var m = String(url).match(/[?&]id=([\w-]+)/);
+    if (!m) return url;  // photo du site (GitHub) : rien à faire
+    if (memo[m[1]]) return url.replace(m[1], memo[m[1]]);
+    var fichier = DriveApp.getFileById(m[1]);
+    if (fichier.getOwner() && fichier.getOwner().getEmail() === moi) { deja++; return url; }
+    var copie = fichier.makeCopy(fichier.getName(), dossier);
+    copie.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    memo[m[1]] = copie.getId(); faites++;
+    return url.replace(m[1], copie.getId());
+  }
+  for (var i = 0; i < n - 1; i++) {
+    if (Date.now() - debut > 270000) { fini = false; break; }  // 4 min 30 : on s’arrête proprement
+    try {
+      var p0 = String(photos[i][0] || ''), p1 = p0 ? copier(p0) : '';
+      var l = String(autres[i][0] || '').split(/\s*\n\s*/).filter(String), l1 = l.map(copier);
+      if (p1 !== p0) f.getRange(i + 2, cP).setValue(p1);
+      if (l1.join('\n') !== l.join('\n')) f.getRange(i + 2, cPs).setValue(l1.join('\n'));
+    } catch (x) { echecs++; Logger.log('Ligne ' + (i + 2) + ' : ' + x.message); }
+  }
+  viderCache_();
+  Logger.log('Photos recopiées : ' + faites + ' · déjà à ce compte : ' + deja + ' · échecs : ' + echecs);
+  Logger.log(fini ? 'Terminé. Code de l’Espace : ' + (props.getProperty('CODE') ? 'présent (inchangé).' : 'ABSENT : lancer nouveauCode() ou le saisir dans les propriétés.')
+                  : 'Pas fini (limite de temps) : relancez basculerSurCeCompte().');
+}
+
 function nouveauCode() {
   var code = String(Math.floor(100000 + Math.random() * 900000));
   PropertiesService.getScriptProperties().setProperty('CODE', code);
