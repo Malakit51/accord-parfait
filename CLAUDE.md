@@ -98,7 +98,7 @@ Décidé le 01/12/2026, **à coder** (étape 4 bis de la feuille de route). Maqu
 - Commencée le 02/12/2026 avec Maxime, menée sur la branche `refonte` sans toucher `main`. Essai visible pendant la refonte sur https://malakit51.github.io/accord-parfait-essai/ (dépôt `Malakit51/accord-parfait-essai`, remote git `essai` ; mise à jour : `git push essai refonte:main`). Le site d’essai lit le vrai tableur : ses formulaires sont réels.
 - `css/pistes.css` : 2 thèmes par variables, **Enseigne** (par défaut : couleurs de la devanture raffinées, Big Shoulders Display + Libre Franklin) et **Origine** (couleurs et polices actuelles). **Enseigne choisi le 03/12/2026** : thème fixé dans toutes les pages, sélecteur « Thème » retiré ; les variables d’Origine restent dans le CSS (inutilisées). Atelier, Nuit et Bordeaux ont été essayés puis retirés (historique git).
 - Fait : accueil (ouverture plein écran, dernier arrivé en vitrine, services en photo fixe + textes qui défilent, histoire en bas), page rayon (bandeau photo, nouvelles cartes), fiche instrument « vitrine ». Photos du site agrandies par IA (Real-ESRGAN), sauf `luthier.webp` (visage lissé) ; à remplacer par de vraies photos haute définition.
-- Fait le 03/12/2026 : thème Enseigne, fusion de `refonte` dans `main`, fenêtre « Du nouveau sur le site » (`js/nouveautes.js`, une fois par appareil, `?nouveautes` pour la revoir). Reste : supprimer le dépôt d’essai, polices hébergées avec le site.
+- Fait le 03/12/2026 : thème Enseigne, fusion de `refonte` dans `main`, fenêtre « Du nouveau sur le site » (`js/nouveautes.js`, une fois par appareil, `?nouveautes` pour la revoir). Reste : supprimer le dépôt d’essai.
 
 ## État actuel du dépôt
 
@@ -156,8 +156,8 @@ Décidé le 01/12/2026, **à coder** (étape 4 bis de la feuille de route). Maqu
 Relecture du 02/12/2026. Rien d'urgent ; à faire **au moment de la bascule** sur le compte de Mathieu (code) et **avant le lancement** (sécurité).
 
 **Sécurité et confidentialité**
-1. **Purge des demandes** : déclencheur Apps Script mensuel qui efface les demandes traitées de plus de 12 mois (durée annoncée dans la politique de confidentialité, à confirmer avec Mathieu). Aujourd'hui l'onglet « Demandes » grossit sans limite.
-2. **Polices hébergées avec le site** (Anton, Inter en `woff2` dans le dépôt) au lieu de Google Fonts, qui transmet l'IP des visiteurs à Google (jugement LG München, 2022). Retirer les `preconnect` vers Google.
+1. ✅ **Purge des demandes** (fait le 03/12/2026) : `purgerDemandes_()` efface les demandes de plus de 12 mois (traitées ou non), une fois par mois, au même moment que le bilan du mois (`bilanDuMois_`, première visite ou ouverture de l’Espace du mois) : pas de déclencheur à installer. S’arrête à la première date illisible, par prudence.
+2. ✅ **Polices hébergées avec le site** (fait le 03/12/2026) : `fonts/` (Anton, Inter, Big Shoulders Display, Libre Franklin ; sous-ensembles latin et latin étendu, licence OFL) et `css/polices.css`, chargé par toutes les pages à la place de Google Fonts. Plus aucune requête vers Google à l’affichage d’une page.
 3. **Blocage après 8 codes faux** : il est global, donc quelqu'un qui connaît l'adresse de l'Espace peut bloquer Mathieu. Acceptable tant qu'aucun lien n'est visible ; si ça arrive, envisager un code plus long ou un blocage plus court mais progressif.
 4. **Après la bascule** : supprimer le tableur, le dossier photos et les demandes du Gmail de démo de Maxime ; déconnecter clasp de ce compte.
 5. Rappeler à Mathieu : « rester connecté » garde le code sur l'iPhone (ne pas prêter le téléphone déverrouillé).

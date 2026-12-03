@@ -1174,12 +1174,28 @@ function bilanDuMois_() {
   var mois = auj_().slice(0, 7), fait = props.getProperty('BILAN_MOIS');
   if (fait === mois) return;
   props.setProperty('BILAN_MOIS', mois);
+  try { purgerDemandes_(); } catch (x) {}
   if (!fait) return;  // première fois : on commence à compter, premier bilan le mois suivant
   var cle = moisAvant_(mois), m = +cle.slice(5, 7) - 1;
   try {
     MailApp.sendEmail({ to: destinataire_(), name: 'Site L’Accord Parfait',
       subject: '[Site] Bilan de ' + MOIS_FR[m] + ' ' + cle.slice(0, 4), body: texteBilan_(cle) });
   } catch (x) {}
+}
+// Une fois par mois (avec le bilan) : efface les demandes de plus de 12 mois, comme annoncé dans la politique
+// de confidentialité. Les demandes sont rangées par date (ajoutées en bas) : on retire les premières lignes.
+function purgerDemandes_() {
+  var f = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DEMANDES);
+  if (!f || f.getLastRow() < 2) return 0;
+  var limite = Utilities.formatDate(new Date(Date.now() - 365 * 864e5), 'Europe/Paris', 'yyyy-MM-dd'), n = 0;
+  var dates = f.getRange(2, 1, f.getLastRow() - 1, 1).getValues();
+  for (var i = 0; i < dates.length; i++) {
+    var x = dates[i][0], d = x instanceof Date ? Utilities.formatDate(x, 'Europe/Paris', 'yyyy-MM-dd') : (String(x).match(/^(\d\d)\/(\d\d)\/(\d{4})/) || []).slice(1).reverse().join('-');
+    if (!d || d >= limite) break;  // date illisible : on s’arrête, par prudence
+    n++;
+  }
+  if (n) { f.deleteRows(2, n); viderCache_(); }
+  return n;
 }
 function moisAvant_(c) { var a = +c.slice(0, 4), m = +c.slice(5, 7) - 1; return m ? a + '-' + ('0' + m).slice(-2) : (a - 1) + '-12'; }
 function pluriel_(n, un, plusieurs) { return n + ' ' + (n > 1 ? plusieurs : un); }
