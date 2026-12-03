@@ -207,8 +207,17 @@
       rdPhotos.forEach(function (f, j) {
         var vu = j <= i;
         if (f.classList.contains('vu') === vu) return;
-        if (j !== anime) { f.classList.add('net'); f.classList.toggle('vu', vu); f.offsetWidth; f.classList.remove('net'); }
-        else f.classList.toggle('vu', vu);
+        if (j !== anime) { f.classList.add('net'); f.classList.toggle('vu', vu); f.offsetWidth; f.classList.remove('net'); return; }
+        // Photo pas encore téléchargée (première visite) : le glissement attend qu’elle soit prête
+        var img = $('img', f);
+        if (vu && img && !img.complete) {
+          img.loading = 'eager';
+          var pret = function () { f.classList.toggle('vu', j <= rdActuel); };
+          img.addEventListener('load', pret, { once: true });
+          img.addEventListener('error', pret, { once: true });
+          return;
+        }
+        f.classList.toggle('vu', vu);
       });
       rdActuel = i;
       rdTextes.forEach(function (t, j) { t.classList.toggle('actif', j === i); });
@@ -218,6 +227,12 @@
     // Recaler quand la mise en page bouge : polices chargées, photos et catalogue affichés au-dessus, page restaurée
     var rdRecale = function () { rdMesures(); rdActuel = -1; rdMaj(true); };
     rdRecale();
+    // Les photos se téléchargent dès que la section approche (un écran avant), pas au dernier moment
+    var rdPrecharger = function () { rdPhotos.forEach(function (f) { var img = $('img', f); if (img) img.loading = 'eager'; }); };
+    if (window.IntersectionObserver) {
+      var rdVue = new IntersectionObserver(function (e) { if (e.some(function (x) { return x.isIntersecting; })) { rdPrecharger(); rdVue.disconnect(); } }, { rootMargin: '100% 0px' });
+      rdVue.observe(defile);
+    } else rdPrecharger();
     window.addEventListener('scroll', rdDemande, { passive: true });
     window.addEventListener('resize', function () { rdMesures(); rdDemande(); });
     window.addEventListener('load', rdRecale);
