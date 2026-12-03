@@ -84,6 +84,10 @@ var DEMANDES_MAX_HEURE = 30;  // au-delà, on suppose un robot (commandes, parti
 // Réservations (03/12/2026) : 5 par heure pour tout le site, et une seule en cours par numéro de téléphone
 var RESA_MAX_HEURE = 5;
 var RESA_JOURS = 7;           // une réservation non traitée de moins de 7 jours compte comme « en cours »
+// E-mails : au-delà de 20 demandes dans la journée, un seul e-mail d’alerte, puis plus rien jusqu’au lendemain
+// (les demandes restent toutes dans l’onglet « Demandes » et dans l’Espace). Protège la boîte du magasin
+// et le quota Google (100 e-mails par jour pour un compte gratuit).
+var EMAILS_MAX_JOUR = 20;
 // Onglet « Infos du site » : réglages que Mathieu change lui-même (écran « Paramètres » de l’Espace).
 // Une ligne par réglage (cle, valeur, aide). Le site les lit avec doGet ?action=infos.
 var INFOS = 'Infos du site';
@@ -243,6 +247,10 @@ function doGet(e) {
   var limite = Utilities.formatDate(new Date(Date.now() - JOURS_VENDU * 864e5), 'Europe/Paris', 'yyyy-MM-dd');
   var items = lire_().filter(function (it) {
     return it.statut === 'disponible' || it.statut === 'réservé' || (it.statut === 'vendu' && it.date_vendu && it.date_vendu >= limite);
+  }).map(function (it) {
+    // Seules les colonnes prévues partent sur Internet : une colonne ajoutée à la main
+    // dans le tableur (prix d’achat, fournisseur, note…) reste privée.
+    var o = {}; COLONNES.forEach(function (c) { if (it[c] != null) o[c] = it[c]; }); return o;
   });
   var sortie = JSON.stringify({ ok: true, items: items, marques: lireMarques_(), rayons: lireRayons_() });
   cacheEcrire_('catalogue', sortie);
@@ -293,16 +301,24 @@ function doPost(e) {
 }
 
 function verifierCode_(code) {
-  var cache = CacheService.getScriptCache();
-  var echecs = Number(cache.get('echecs') || 0);
-  if (echecs >= ESSAIS_MAX) return 'Trop d’essais. Réessayez dans 15 minutes.';
-  var bon = PropertiesService.getScriptProperties().getProperty('CODE');
-  if (!bon || String(code) !== bon) {
-    cache.put('echecs', String(echecs + 1), BLOCAGE_SECONDES);
-    return 'Code incorrect.';
+  // Sous verrou : des essais envoyés en même temps ne peuvent pas lire tous le même compteur
+  // et dépasser ainsi les 8 essais.
+  var verrou = LockService.getScriptLock();
+  if (!verrou.tryLock(15000)) return 'Serveur occupé, réessayez dans un instant.';
+  try {
+    var cache = CacheService.getScriptCache();
+    var echecs = Number(cache.get('echecs') || 0);
+    if (echecs >= ESSAIS_MAX) return 'Trop d’essais. Réessayez dans 15 minutes.';
+    var bon = PropertiesService.getScriptProperties().getProperty('CODE');
+    if (!bon || String(code) !== bon) {
+      cache.put('echecs', String(echecs + 1), BLOCAGE_SECONDES);
+      return 'Code incorrect.';
+    }
+    cache.remove('echecs');
+    return null;
+  } finally {
+    verrou.releaseLock();
   }
-  cache.remove('echecs');
-  return null;
 }
 
 function ajouter_(d) {
@@ -531,7 +547,13 @@ function demande_(d) {
     viderCache_();
     var mail = { to: destinataire_(), subject: '[Site] ' + sujet, body: corps, name: 'Site L’Accord Parfait' };
     if (repondreA) mail.replyTo = repondreA;
-    try { MailApp.sendEmail(mail); } catch (x) { /* la demande reste dans l’onglet Demandes */ }
+    var nMails = emailsDuJour_();
+    if (nMails === EMAILS_MAX_JOUR) mail = { to: destinataire_(), name: 'Site L’Accord Parfait',
+      subject: '[Site] Beaucoup de demandes aujourd’hui',
+      body: 'Le site a reçu ' + (nMails + 1) + ' demandes aujourd’hui : c’est inhabituel (peut-être un robot). ' +
+        'Pour ne pas remplir votre boîte, les suivantes n’envoient plus d’e-mail jusqu’à demain. ' +
+        'Elles sont toutes enregistrées : ouvrez « Mon stock » › Demandes pour les voir.' };
+    if (nMails <= EMAILS_MAX_JOUR) try { MailApp.sendEmail(mail); } catch (x) { /* la demande reste dans l’onglet Demandes */ }
     return { ok: true };
   } finally {
     try { verrou.releaseLock(); } catch (x) {}
@@ -539,6 +561,16 @@ function demande_(d) {
 }
 
 // Espace Mathieu : les 150 dernières demandes, les plus récentes d’abord
+// Compte les e-mails de la journée (renvoie le nombre avant celui-ci). Appelé sous verrou.
+function emailsDuJour_() {
+  var props = PropertiesService.getScriptProperties();
+  var jour = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');
+  var v = String(props.getProperty('EMAILS_JOUR') || '').split('|');
+  var n = v[0] === jour ? Number(v[1]) || 0 : 0;
+  props.setProperty('EMAILS_JOUR', jour + '|' + (n + 1));
+  return n;
+}
+
 function listeDemandes_() {
   var f = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DEMANDES);
   if (!f || f.getLastRow() < 2) return { ok: true, items: [] };

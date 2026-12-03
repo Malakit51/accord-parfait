@@ -133,6 +133,13 @@
       return it;
     });
   }
+  function avisPanne() {
+    if ($('#avis-panne')) return;
+    var m = $('main') || document.body, p = document.createElement('p');
+    p.id = 'avis-panne'; p.className = 'demo-note'; p.setAttribute('role', 'status');
+    p.innerHTML = 'Le catalogue en ligne ne répond pas pour le moment. Pour savoir ce qui est en rayon, appelez le magasin au <a href="tel:+33326473368">03 26 47 33 68</a>.';
+    m.insertBefore(p, m.firstChild);
+  }
   function chargerCatalogue(rendre) {
     // Mode démo : on reprend les changements faits dans l’Espace Mathieu de ce navigateur
     if (!CFG.API_URL) { rendre(normaliser(store.get('ap-demo-stock-v' + window.STOCK_DEMO_VERSION) || window.STOCK_DEMO), 'demo'); return; }
@@ -151,7 +158,8 @@
       })
       .catch(function () {
         clearTimeout(t);
-        if (!cache) rendre(normaliser(window.STOCK_DEMO), 'secours');
+        // Tableur injoignable et rien en mémoire : surtout pas le stock de démo (faux prix, faux instruments)
+        if (!cache) { avisPanne(); rendre([], 'panne', {}); }
       });
   }
 
