@@ -997,6 +997,7 @@ var COLONNES_VENTES = ['date', 'id', 'nom', 'marque', 'categorie', 'etat', 'prix
 var VISITES = 'Visites';
 var COLONNES_VISITES = ['date', 'visiteurs', 'pages_vues', 'sources', 'pages'];
 var SOURCES = ['google', 'moteurs', 'fiche', 'facebook', 'instagram', 'direct', 'autre'];
+var VENTES_DEPUIS = '2026-12-04';  // les 13 « vendu » saisis les 1er et 2/12/2026 sont des ventes d’avant le site : hors bilan
 var PAGES_MAX = 150;      // pages différentes suivies par jour (au-delà : « autres »)
 var BILAN_JOURS = 400;    // historique envoyé à l’écran Bilan
 var MOIS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -1021,8 +1022,8 @@ function feuilleVentes_() {
   f = ss.insertSheet(VENTES);
   enTete_(f, COLONNES_VENTES);
   f.getRange('B:F').setNumberFormat('@');
-  // Ventes passées : les instruments déjà marqués « vendu » (un exemplaire chacun ; réservation inconnue)
-  var l = lire_().filter(function (it) { return it.statut === 'vendu' && jour_(it.date_vendu); }).map(function (it) {
+  // Ventes passées : les instruments marqués « vendu » depuis VENTES_DEPUIS (un exemplaire chacun ; réservation inconnue)
+  var l = lire_().filter(function (it) { return it.statut === 'vendu' && jour_(it.date_vendu) >= VENTES_DEPUIS; }).map(function (it) {
     return [jour_(it.date_vendu), sur_(it.id), sur_(it.nom), sur_(it.marque), sur_(it.categorie), sur_(it.etat), Number(it.prix) || 0, '', joursEntre_(it.date_ajout, it.date_vendu)];
   }).sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
   if (l.length) f.getRange(2, 1, l.length, COLONNES_VENTES.length).setValues(l);
