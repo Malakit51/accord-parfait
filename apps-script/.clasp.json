@@ -1,5 +1,7 @@
 {
-  "scriptId": "1lxfqXuosozLOsYCt7XnG5m3NIFxBVrSZDhltjX9IA-dkWNwdZqM0IrTt",
+  "scriptId": "1nln_9EbOzMQbqUWL9vszxrmOiwPXNukcO103ZxlpzfaQ6D7bGp-s_f2J",
   "rootDir": ".",
-  "scriptExtensions": [".gs"]
+  "scriptExtensions": [
+    ".gs"
+  ]
 }
