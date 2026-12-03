@@ -232,16 +232,15 @@ function doGet(e) {
   var action = (e && e.parameter && e.parameter.action) || 'catalogue';
   if (action === 'infos') return infosPubliques_();
   if (action !== 'catalogue') return json_({ ok: false, erreur: 'Action inconnue' });
-  var cache = CacheService.getScriptCache();
-  var enCache = cache.get('catalogue');
-  if (enCache) return ContentService.createTextOutput(enCache).setMimeType(ContentService.MimeType.JSON);
+  var enCache = cacheLire_('catalogue');
+  if (enCache) return texteJson_(enCache);
   var limite = Utilities.formatDate(new Date(Date.now() - JOURS_VENDU * 864e5), 'Europe/Paris', 'yyyy-MM-dd');
   var items = lire_().filter(function (it) {
     return it.statut === 'disponible' || it.statut === 'réservé' || (it.statut === 'vendu' && it.date_vendu && it.date_vendu >= limite);
   });
   var sortie = JSON.stringify({ ok: true, items: items, marques: lireMarques_(), rayons: lireRayons_() });
-  if (sortie.length < 90000) cache.put('catalogue', sortie, 60);
-  return ContentService.createTextOutput(sortie).setMimeType(ContentService.MimeType.JSON);
+  cacheEcrire_('catalogue', sortie);
+  return texteJson_(sortie);
 }
 
 // ───────────────────────────── Espace Mathieu ─────────────────────────────
@@ -256,7 +255,7 @@ function doPost(e) {
   // Lectures : sans verrou (elles ne se gênent pas), et tout ce que l’Espace affiche en une seule réponse
   try {
     if (d.action === 'connexion') return json_({ ok: true });
-    if (d.action === 'stock') return json_({ ok: true, items: lire_(), rayons: lireRayons_(), demandes: listeDemandes_().items, infos: lireInfos_() });
+    if (d.action === 'stock') return stockEspace_();
     if (d.action === 'demandes') return json_(listeDemandes_());
     if (d.action === 'reglages' && !d.infos) return json_({ ok: true, infos: lireInfos_() });
   } catch (x) {
@@ -473,6 +472,7 @@ function demande_(d) {
     fd.appendRow([Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm')].concat(ligne).concat([false, idInstrument]));
     fd.getRange(fd.getLastRow(), 7).insertCheckboxes();
     cache.put('demandes-heure', String(n + 1), 3600);
+    viderCache_();
     var mail = { to: destinataire_(), subject: '[Site] ' + sujet, body: corps, name: 'Site L’Accord Parfait' };
     if (repondreA) mail.replyTo = repondreA;
     try { MailApp.sendEmail(mail); } catch (x) { /* la demande reste dans l’onglet Demandes */ }
@@ -508,6 +508,7 @@ function traiter_(d) {
   if (String(date) !== String(d.date)) return { ok: false, erreur: 'La liste a changé : rechargez-la.' };
   var c = f.getRange(n, COLONNES_DEMANDES.indexOf('traitée') + 1);
   c.insertCheckboxes(); c.setValue(!!d.traitee);
+  viderCache_();
   return { ok: true };
 }
 
@@ -856,10 +857,46 @@ function enregistrerInfos_(nouv) {
     return [/^[=+\-@]/.test(v) ? "'" + v : v];  // jamais de formule
   }));
   CacheService.getScriptCache().remove('infos');
+  viderCache_();
   return { ok: true, infos: lireInfos_() };
 }
 
-function viderCache_() { CacheService.getScriptCache().remove('catalogue'); }
+// ───────────────────────────── Mémoire (CacheService) ─────────────────────────────
+// Le catalogue du site et l’écran de l’Espace sont gardés 6 heures : relire le tableur prend 1 à 3 secondes.
+// Tout changement fait par le site ou l’Espace vide la mémoire (viderCache_), et une modification faite
+// à la main dans le tableur aussi (onEdit) : le site n’est donc jamais en retard.
+var CACHE_DUREE = 6 * 3600;
+var CACHE_MORCEAU = 40000;  // CacheService : 100 Ko au plus par valeur (un caractère accentué compte double)
+
+function cacheLire_(cle) {
+  var c = CacheService.getScriptCache(), n = Number(c.get(cle + '#n'));
+  if (!n) return null;
+  var cles = []; for (var i = 0; i < n; i++) cles.push(cle + '#' + i);
+  var m = c.getAll(cles), s = '';
+  for (i = 0; i < n; i++) { if (m[cles[i]] == null) return null; s += m[cles[i]]; }
+  return s;
+}
+function cacheEcrire_(cle, s) {
+  var o = {}, n = Math.ceil(s.length / CACHE_MORCEAU);
+  for (var i = 0; i < n; i++) o[cle + '#' + i] = s.substr(i * CACHE_MORCEAU, CACHE_MORCEAU);
+  o[cle + '#n'] = String(n);
+  try { CacheService.getScriptCache().putAll(o, CACHE_DUREE); } catch (x) { /* trop gros : on relira le tableur */ }
+}
+function texteJson_(s) { return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.JSON); }
+
+// Écran de l’Espace : stock complet, demandes des clients et paramètres, en une seule réponse
+function stockEspace_() {
+  var enCache = cacheLire_('espace');
+  if (enCache) return texteJson_(enCache);
+  var sortie = JSON.stringify({ ok: true, items: lire_(), rayons: lireRayons_(), demandes: listeDemandes_().items, infos: lireInfos_() });
+  cacheEcrire_('espace', sortie);
+  return texteJson_(sortie);
+}
+
+function viderCache_() { CacheService.getScriptCache().removeAll(['catalogue#n', 'espace#n']); }
+
+// Modification à la main dans le tableur (déclencheur simple, rien à installer)
+function onEdit() { CacheService.getScriptCache().removeAll(['catalogue#n', 'espace#n', 'infos']); }
 
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);

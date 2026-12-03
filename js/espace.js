@@ -61,6 +61,7 @@
   }
   function api(action, d) {
     d = d || {}; d.action = action; d.code = code;
+    if (d.id) touches[d.id] = 1;  // changé par Mathieu pendant le chargement : on garde sa version
     if (DEMO) return apiDemo(action, d);
     return fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) })
       .then(function (r) { return r.json(); })
@@ -166,28 +167,31 @@
   // Le stock s’affiche tout de suite avec la dernière copie gardée sur ce téléphone (pas les demandes
   // des clients : données personnelles), puis le tableur répond (2 à 4 s) avec stock, demandes et paramètres.
   var CLE_COPIE = 'ap-espace-stock';
+  var touches = {};
   function chargerStock(suite) {
-    var copie = !DEMO && ls.get(CLE_COPIE);
-    if (copie && copie.items && !charge) {
+    touches = {};
+    var copie = !DEMO && !charge && ls.get(CLE_COPIE);
+    if (copie && copie.items) {
       window.appliquerRayons(copie.rayons) && construireRayons();
       STOCK = copie.items.map(window.categoriser); charge = true;
       if (suite) suite(); else afficherListe();
-      suite = null;
-      $('#chargement').hidden = false; $('#chargement').textContent = 'Mise à jour…';
+      suite = null; $('#chargement').hidden = true;  // la mise à jour se fait ensuite en silence
     } else { $('#chargement').hidden = false; $('#chargement').textContent = 'Chargement du stock…'; $('#liste').innerHTML = ''; }
     api('stock').then(function (r) {
       $('#chargement').hidden = true;
       if (!r.ok) { if (code) toast(r.erreur); return; }
       if (window.appliquerRayons(r.rayons)) construireRayons(); // rayons modifiés dans le tableur
+      // Rien n’a changé depuis la copie : on ne touche pas à l’écran
+      var pareil = copie && copie.items && JSON.stringify(copie.items) === JSON.stringify(r.items) && JSON.stringify(copie.rayons) === JSON.stringify(r.rayons);
       // Mise à jour des fiches déjà affichées (sans les remplacer : une fiche ouverte reste la même)
       var avant = {}; STOCK.forEach(function (it) { avant[it.id] = it; });
-      STOCK = r.items.map(function (x) { x = window.categoriser(x); return avant[x.id] ? Object.assign(avant[x.id], x) : x; });
+      STOCK = r.items.map(function (x) { x = window.categoriser(x); return avant[x.id] ? (touches[x.id] ? avant[x.id] : Object.assign(avant[x.id], x)) : x; });
       charge = true;
       if (!DEMO) ls.set(CLE_COPIE, { items: r.items, rayons: r.rayons });
       if (r.demandes) { DEMANDES = r.demandes; $('#chargement-demandes').hidden = true; afficherDemandes(); } else chargerDemandes(true);
       if (r.infos) { var inf = IS.completer(r.infos); if (!DEMO) IS.memoriser(inf); resumeParam(inf); }
       if (suite) suite();
-      else if (!$('#v-stock').hidden) { afficherListe(); if (courant && !$('#panneau').hidden) majStatut(); }
+      else if (!pareil && !$('#v-stock').hidden) { afficherListe(); if (courant && !$('#panneau').hidden) majStatut(); }
     });
   }
   function parDate(a, b) { return a.date_ajout < b.date_ajout ? 1 : a.date_ajout > b.date_ajout ? -1 : 0; }
