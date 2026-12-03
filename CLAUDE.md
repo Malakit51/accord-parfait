@@ -130,7 +130,7 @@ Décidé le 01/12/2026, **à coder** (étape 4 bis de la feuille de route). Maqu
 
 ## Feuille de route
 
-1. [ ] Validation de la démo par Mathieu. À lui faire confirmer : tarifs de lutherie et du studio repris de l'ancien site (studio encore proposé ?), « réglages et entretien offerts » sur les guitares achetées, moyens de paiement, durée de réservation, 2 avis Google à citer (sinon le bouton « Lire les avis » suffit), date de reprise officielle et société qui éditera le site (mentions légales), adresse e-mail du magasin, durée de conservation des données (12 mois proposés). Et aussi :
+1. [ ] Validation de la démo par Mathieu. À lui faire confirmer : tarifs de lutherie et du studio repris de l'ancien site (studio encore proposé ?), « réglages et entretien offerts » sur les guitares achetées, moyens de paiement, durée de réservation, 2 avis Google à citer (sinon le bouton « Lire les avis » suffit), date de reprise officielle et société qui éditera le site (mentions légales), durée de conservation des données. **Réponses du 03/12/2026** : e-mails du site vers sa Hotmail (seule adresse du magasin, aucune boîte @accord-parfait.fr utilisée : la messagerie Ikoula peut être abandonnée) ; conservation 12 mois validée ; d’accord pour un compte GitHub ; identifiants Google et Ikoula transmis à Maxime ; mentions légales inchangées (SARL L’Accord Parfait) jusqu’à la reprise des parts. Et aussi :
    - tarif de la pose de micros ;
    - place des guitares classiques, violons, ukulélés et percussions dans ses ventes ;
    - **commandes** : marques et fournisseurs avec lesquels il commande, délais habituels, acompte ou non ;
