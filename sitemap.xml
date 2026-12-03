@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Plan du site pour les moteurs de recherche. Au lancement : remplacer https://malakit51.github.io/accord-parfait/ par https://accord-parfait.fr/ -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://malakit51.github.io/accord-parfait/</loc></url>
+  <url><loc>https://malakit51.github.io/accord-parfait/en-rayon.html</loc></url>
+  <url><loc>https://malakit51.github.io/accord-parfait/en-rayon.html?etat=occasion</loc></url>
+  <url><loc>https://malakit51.github.io/accord-parfait/en-rayon.html?cat=electriques</loc></url>
+  <url><loc>https://malakit51.github.io/accord-parfait/en-rayon.html?cat=folk</loc></url>
+  <url><loc>https://malakit51.github.io/accord-parfait/en-rayon.html?cat=classiques</loc></url>
+  <url><loc>https://malakit51.github.io/accord-parfait/en-rayon.html?cat=basses</loc></url>
+  <url><loc>https://malakit51.github.io/accord-parfait/en-rayon.html?cat=amplis</loc></url>
+  <url><loc>https://malakit51.github.io/accord-parfait/en-rayon.html?cat=claviers</loc></url>
+  <url><loc>https://malakit51.github.io/accord-parfait/en-rayon.html?cat=pedales</loc></url>
+  <url><loc>https://malakit51.github.io/accord-parfait/en-rayon.html?cat=autres</loc></url>
+  <url><loc>https://malakit51.github.io/accord-parfait/partitions.html</loc></url>
+  <url><loc>https://malakit51.github.io/accord-parfait/services.html</loc></url>
+  <url><loc>https://malakit51.github.io/accord-parfait/infos.html</loc></url>
+  <url><loc>https://malakit51.github.io/accord-parfait/mentions-legales.html</loc></url>
+  <url><loc>https://malakit51.github.io/accord-parfait/confidentialite.html</loc></url>
+</urlset>

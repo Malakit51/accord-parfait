@@ -119,6 +119,16 @@
       $$('[data-horaires="heures"]').forEach(function (el) { el.textContent = [g[0].heures].concat(g.slice(1).map(function (x) { return x.jours + ' : ' + x.heures; })).join(' · '); });
     }
     $$('#horaires li[data-jour]').forEach(function (li) { var s = li.querySelector('strong'); if (s) s.textContent = texteHeures(infos['horaires_' + JOURS[+li.dataset.jour]]); });
+    // Fiche du magasin lue par Google (accueil, Infos pratiques) : mêmes horaires et fermeture que le site
+    var ld = document.getElementById('ld-magasin');
+    if (ld) try {
+      var o = JSON.parse(ld.textContent), EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], hh = function (m) { return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); };
+      o.openingHoursSpecification = [];
+      SEMAINE.forEach(function (j) { plages(infos['horaires_' + JOURS[j]]).forEach(function (c) { o.openingHoursSpecification.push({ '@type': 'OpeningHoursSpecification', dayOfWeek: EN[j], opens: hh(c[0]), closes: hh(c[1]) }); }); });
+      if (infos.fermeture_debut && infos.fermeture_fin) o.specialOpeningHoursSpecification = [{ '@type': 'OpeningHoursSpecification', validFrom: infos.fermeture_debut, validThrough: infos.fermeture_fin, opens: '00:00', closes: '00:00' }];
+      else delete o.specialOpeningHoursSpecification;
+      ld.textContent = JSON.stringify(o);
+    } catch (e) {}
 
     // Bandeau en haut de chaque page
     var n = maintenant(), msg = messages(infos, n.jour), b = $('#annonce-site');

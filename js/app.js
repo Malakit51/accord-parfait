@@ -163,6 +163,20 @@
       });
   }
 
+  // Référencement : description de la page, et fiche « produit » lisible par Google (prix, état, disponibilité)
+  function decrire(t) { var m = document.querySelector('meta[name=description]'); if (m) m.setAttribute('content', t); }
+  function ficheGoogle(it) {
+    var el = document.getElementById('ld-produit');
+    if (!el) { el = document.createElement('script'); el.type = 'application/ld+json'; el.id = 'ld-produit'; document.head.appendChild(el); }
+    var ph = toutesPhotos(it).filter(function (u) { return /^https?:/.test(u) || /^img\//.test(u); }).map(function (u) { return new URL(u, location.href).href; });
+    var o = { '@context': 'https://schema.org', '@type': 'Product', name: it.nom, image: ph.slice(0, 5), category: it.categorie || undefined,
+      description: it.description || undefined, brand: it.marque ? { '@type': 'Brand', name: it.marque } : undefined };
+    if (Number(it.prix)) o.offers = { '@type': 'Offer', price: Number(it.prix), priceCurrency: 'EUR', url: location.href,
+      itemCondition: 'https://schema.org/' + (it.etat === 'Occasion' ? 'UsedCondition' : 'NewCondition'),
+      availability: 'https://schema.org/' + (it.statut === 'vendu' ? 'SoldOut' : it.statut === 'réservé' ? 'LimitedAvailability' : 'InStoreOnly'),
+      seller: { '@type': 'MusicStore', name: 'L’Accord Parfait' } };
+    el.textContent = JSON.stringify(o);
+  }
   function photo(it) { return it.photo || ''; }
   // Version légère pour les vignettes : photos du site (…/1.jpg → …/1-640.jpg) et photos Google Drive (sz=w640)
   function vignette(u) { return String(u || '').replace(/(\/img\/instruments\/[^\/]+\/1)\.jpg$/, '$1-640.jpg').replace(/^(img\/instruments\/[^\/]+\/1)\.jpg$/, '$1-640.jpg').replace(/([?&]sz=)w\d+/, '$1w640'); }
@@ -430,6 +444,7 @@
       var titre = r ? r.nom : S.etat === 'occasion' ? 'Toutes les occasions' : S.etat === 'neuf' ? 'Tout le neuf' : 'Tout le rayon';
       $('#titre').textContent = titre; $('#fil-ici').textContent = titre;
       document.title = titre + ' — En rayon — L’Accord Parfait, Reims';
+      decrire(titre + ' à L’Accord Parfait, Reims : neuf et occasion, à réserver en ligne et à essayer au magasin. Ce qui n’est pas en rayon, Mathieu le commande.');
       $('#rv-tete').classList.add('avec-photo');
       if (!pret) return;
       var dispo = STOCK.filter(enStock);
@@ -647,6 +662,8 @@
       }
       fiche.hidden = false; $('#introuvable').hidden = true;
       document.title = it.nom + ' — L’Accord Parfait, Reims';
+      decrire(it.nom + ' (' + String(it.etat || 'Neuf').toLowerCase() + (Number(it.prix) ? ', ' + euros(it.prix) : '') + ') à L’Accord Parfait, Reims. Réservez en ligne, essayez et payez au magasin.');
+      ficheGoogle(it);
       // Photos en grand : on les fait défiler au doigt sur téléphone, empilées sur ordinateur ; un appui ouvre la visionneuse.
       var photos = toutesPhotos(it), bloc = $('#f-photos'), compte = $('#f-compte');
       bloc.innerHTML = photos.length ? photos.map(function (u, i) {
