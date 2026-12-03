@@ -178,6 +178,11 @@ Proposées le 30/11/2026, appréciées par Maxime, **à trancher avant le déplo
 3. **Dupliquer une annonce** : pour les neufs en plusieurs exemplaires ou modèles proches ; seuls la photo et le prix changent.
 4. **Badge « Nouveau »** automatique sur le site pour les instruments ajoutés depuis moins de 15 jours (calculé à partir de `date_ajout`, ne demande rien à Mathieu).
 5. ✅ **Fait le 03/12/2026** (écran « Mon bilan », voir Décisions prises) — **Petit bilan** : nombre de ventes et chiffre du mois, à partir des instruments passés en « vendu ». Utilise la colonne `date_vendu` prévue par la refonte du rayon.
+6. **Prix d’achat et marges** (idée de Maxime, 03/12/2026, notée pour plus tard) : champ facultatif « Prix d’achat » dans l’Espace (colonne privée, jamais publiée : liste blanche des colonnes), marge en € et % sur la fiche ; dans le Bilan, marge réalisée sur la période, marge par rayon, marge « en attente » du stock ; **inventaire au prix d’achat** en un bouton (au 31/12, pour le comptable). **À trancher avec Mathieu avant de coder** : prix d’achat HT ou TTC, régime de TVA sur la marge pour les occasions rachetées à des particuliers. Pas de comptabilité (expert-comptable de la SARL).
+7. **Instruments qui dorment** : dans le Bilan, en rayon depuis plus de 3 ou 6 mois (fiable seulement pour les nouveaux arrivages : les `date_ajout` actuelles ne sont pas les vraies dates d’arrivée) ; avec le prix d’achat, voir jusqu’où baisser sans perte.
+8. **Prix barré** : champ « ancien prix », « −15 % » et prix barré sur le site (complément de l’idée 7).
+9. **Regardés mais pas vendus** : dans le Bilan, fiches très consultées jamais réservées (signal de prix ou de photos).
+Ordre proposé : 6 (débloque 7 et 8), puis 7, 8, 9 ; ensuite 2, 3, 4.
 
 ## Façon de travailler
 
