@@ -241,6 +241,7 @@ function mettreAJourPhotosDemo() {
 function doGet(e) {
   var action = (e && e.parameter && e.parameter.action) || 'catalogue';
   if (action === 'infos') return infosPubliques_();
+  if (action === 'vu') { try { visite_(e.parameter); } catch (x) {} return ContentService.createTextOutput('1'); }
   if (action !== 'catalogue') return json_({ ok: false, erreur: 'Action inconnue' });
   var enCache = cacheLire_('catalogue');
   if (enCache) return texteJson_(enCache);
@@ -269,7 +270,8 @@ function doPost(e) {
   // Lectures : sans verrou (elles ne se gênent pas), et tout ce que l’Espace affiche en une seule réponse
   try {
     if (d.action === 'connexion') return json_({ ok: true });
-    if (d.action === 'stock') return stockEspace_();
+    if (d.action === 'stock') { avecVerrouVisites_(bilanDuMois_, 200); return stockEspace_(); }
+    if (d.action === 'bilan') return json_(bilan_());
     if (d.action === 'demandes') return json_(listeDemandes_());
     if (d.action === 'reglages' && !d.infos) return json_({ ok: true, infos: lireInfos_() });
   } catch (x) {
@@ -384,19 +386,24 @@ function mouvement_(f, n, statut, quantite, reservation) {
   var v = f.getRange(n, 1, 1, COLONNES.length).getValues()[0], it = {};
   COLONNES.forEach(function (k, i) { it[k] = v[i]; });
   var s = stockDe_(it), avant = String(it.statut), st = avant;
+  var vente = false, venteResa = false, annule = false;  // pour l’onglet « Ventes » (bilan)
   if (quantite >= 1) {
     if (st === 'vendu') { st = 'disponible'; s.r = 0; }
     s.q = Math.min(QUANTITE_MAX, quantite); s.r = Math.min(s.r, s.q);
   }
   if (statut === 'vendu' && st !== 'vendu') {
-    if (s.q > 1) { if (s.r > 0 && (reservation || s.r >= s.q)) s.r--; s.q--; }
-    else { st = 'vendu'; s.r = 0; }
+    vente = true;
+    if (s.q > 1) { venteResa = s.r > 0 && (reservation || s.r >= s.q); if (venteResa) s.r--; s.q--; }
+    else { venteResa = s.r > 0; st = 'vendu'; s.r = 0; }
   } else if (statut === 'réservé') {
-    if (st === 'vendu') { st = 'disponible'; s.r = 0; }
+    if (st === 'vendu') { st = 'disponible'; s.r = 0; annule = true; }
     if (s.r < s.q) s.r++;
   } else if (statut === 'disponible') {
-    if (st === 'vendu') { st = 'disponible'; s.r = 0; } else if (s.r > 0) s.r--;
+    if (st === 'vendu') { st = 'disponible'; s.r = 0; annule = true; } else if (s.r > 0) s.r--;
   }
+  // Avant d’écrire : à sa création, l’onglet « Ventes » reprend les instruments déjà vendus
+  if (vente) noterVente_(it, venteResa);
+  if (annule) annulerVente_(it.id);  // « vendu » touché par erreur, puis remis en vente
   if (st !== 'vendu') st = s.r >= s.q ? 'réservé' : 'disponible';
   var auj = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');
   var r = { quantite: s.q, reserves: s.r, statut: st, date_vendu: st === 'vendu' ? (avant === 'vendu' && jour_(it.date_vendu) || auj) : '' };
@@ -978,6 +985,197 @@ function enregistrerInfos_(nouv) {
   CacheService.getScriptCache().remove('infos');
   viderCache_();
   return { ok: true, infos: lireInfos_() };
+}
+
+// ───────────────────────────── Bilan : ventes, visites, e-mail du mois ─────────────────────────────
+// Onglet « Ventes » : une ligne par exemplaire vendu (écrite quand Mathieu touche « Vendu » dans l’Espace).
+// Onglet « Visites » : une ligne par jour (nombre de visiteurs, pages vues, provenance, pages).
+// Le jour en cours est compté dans les propriétés du script, puis rangé dans l’onglet le lendemain.
+// Aucune donnée personnelle : pas d’adresse IP, pas de cookie, seulement des nombres.
+var VENTES = 'Ventes';
+var COLONNES_VENTES = ['date', 'id', 'nom', 'marque', 'categorie', 'etat', 'prix', 'reservation', 'jours_en_rayon'];
+var VISITES = 'Visites';
+var COLONNES_VISITES = ['date', 'visiteurs', 'pages_vues', 'sources', 'pages'];
+var SOURCES = ['google', 'moteurs', 'fiche', 'facebook', 'instagram', 'direct', 'autre'];
+var VENTES_DEPUIS = '2026-12-04';  // les 13 « vendu » saisis les 1er et 2/12/2026 sont des ventes d’avant le site : hors bilan
+var PAGES_MAX = 150;      // pages différentes suivies par jour (au-delà : « autres »)
+var BILAN_JOURS = 400;    // historique envoyé à l’écran Bilan
+var MOIS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+function auj_() { return Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd'); }
+function sur_(v) { v = String(v == null ? '' : v); return /^[=+\-@]/.test(v) ? "'" + v : v; }  // jamais de formule
+function joursEntre_(a, b) {
+  a = jour_(a); b = jour_(b);
+  if (!a || !b) return '';
+  var n = Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8))) / 864e5);
+  return n >= 0 ? n : '';
+}
+function enTete_(f, colonnes) {
+  f.getRange(1, 1, 1, colonnes.length).setValues([colonnes]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+  f.setFrozenRows(1);
+  f.getRange('A:A').setNumberFormat('@');
+}
+
+function feuilleVentes_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), f = ss.getSheetByName(VENTES);
+  if (f) return f;
+  f = ss.insertSheet(VENTES);
+  enTete_(f, COLONNES_VENTES);
+  f.getRange('B:F').setNumberFormat('@');
+  // Ventes passées : les instruments marqués « vendu » depuis VENTES_DEPUIS (un exemplaire chacun ; réservation inconnue)
+  var l = lire_().filter(function (it) { return it.statut === 'vendu' && jour_(it.date_vendu) >= VENTES_DEPUIS; }).map(function (it) {
+    return [jour_(it.date_vendu), sur_(it.id), sur_(it.nom), sur_(it.marque), sur_(it.categorie), sur_(it.etat), Number(it.prix) || 0, '', joursEntre_(it.date_ajout, it.date_vendu)];
+  }).sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+  if (l.length) f.getRange(2, 1, l.length, COLONNES_VENTES.length).setValues(l);
+  return f;
+}
+function noterVente_(it, resa) {
+  var a = auj_();
+  feuilleVentes_().appendRow([a, sur_(it.id), sur_(it.nom), sur_(it.marque), sur_(it.categorie), sur_(it.etat), Number(it.prix) || 0, resa ? 'oui' : '', joursEntre_(it.date_ajout, a)]);
+}
+function annulerVente_(id) {
+  var f = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(VENTES);
+  if (!f || f.getLastRow() < 2) return;
+  var n = f.getLastRow(), debut = Math.max(2, n - 199), v = f.getRange(debut, 2, n - debut + 1, 1).getValues();
+  for (var i = v.length - 1; i >= 0; i--) if (String(v[i][0]) === String(id)) { f.deleteRow(debut + i); return; }
+}
+
+// Verrou à part (celui du document) : compter une visite ne retarde jamais l’Espace ni les réservations
+function avecVerrouVisites_(fn, attente) {
+  var v = LockService.getDocumentLock();
+  if (!v || !v.tryLock(attente)) return;
+  try { fn(); } catch (x) {} finally { v.releaseLock(); }
+}
+function visite_(p) {
+  p = p || {};
+  var page = String(p.p || '').replace(/[^\w:\-]/g, '').slice(0, 60) || 'autre';
+  var nouvelle = p.n === '1', src = SOURCES.indexOf(p.s) !== -1 ? p.s : 'autre';
+  avecVerrouVisites_(function () {
+    var props = PropertiesService.getScriptProperties(), a = auj_(), j = null;
+    try { j = JSON.parse(props.getProperty('VISITES_JOUR') || 'null'); } catch (x) {}
+    if (j && j.d !== a) { rangerVisites_(j); j = null; }
+    if (!j) j = { d: a, v: 0, p: 0, s: {}, pg: {} };
+    j.p++;
+    if (nouvelle) { j.v++; j.s[src] = (j.s[src] || 0) + 1; }
+    var cle = j.pg[page] || Object.keys(j.pg).length < PAGES_MAX ? page : 'autres';
+    j.pg[cle] = (j.pg[cle] || 0) + 1;
+    props.setProperty('VISITES_JOUR', JSON.stringify(j));
+    bilanDuMois_();
+  }, 3000);
+}
+function rangerVisites_(j) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), f = ss.getSheetByName(VISITES);
+  if (!f) { f = ss.insertSheet(VISITES); enTete_(f, COLONNES_VISITES); f.getRange('D:E').setNumberFormat('@'); }
+  f.appendRow([j.d, j.v || 0, j.p || 0, JSON.stringify(j.s || {}), JSON.stringify(j.pg || {})]);
+  var trop = f.getLastRow() - 1 - 396;  // 13 mois au plus (annoncé dans la politique de confidentialité)
+  if (trop > 0) f.deleteRows(2, trop);
+}
+
+// Tout ce que l’écran Bilan affiche (le stock et les demandes récentes, l’Espace les a déjà)
+function donneesBilan_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var limite = Utilities.formatDate(new Date(Date.now() - BILAN_JOURS * 864e5), 'Europe/Paris', 'yyyy-MM-dd');
+  var r = { ventes: [], visites: [], demandes: [] };
+  var fv = ss.getSheetByName(VENTES);
+  if (fv && fv.getLastRow() >= 2) fv.getRange(2, 1, fv.getLastRow() - 1, COLONNES_VENTES.length).getValues().forEach(function (l) {
+    var d = jour_(l[0]); if (!d || d < limite) return;
+    r.ventes.push({ d: d, id: String(l[1]), nom: String(l[2]), marque: String(l[3]), cat: String(l[4]), etat: String(l[5]), prix: Number(l[6]) || 0, resa: l[7] === 'oui', jours: l[8] === '' ? null : Number(l[8]) });
+  });
+  var pages = [];
+  var fi = ss.getSheetByName(VISITES);
+  if (fi && fi.getLastRow() >= 2) fi.getRange(2, 1, fi.getLastRow() - 1, COLONNES_VISITES.length).getValues().forEach(function (l) {
+    var d = jour_(l[0]); if (!d || d < limite) return;
+    var src = {}, pg = {};
+    try { src = JSON.parse(l[3] || '{}'); } catch (x) {}
+    try { pg = JSON.parse(l[4] || '{}'); } catch (x) {}
+    r.visites.push({ d: d, v: Number(l[1]) || 0, p: Number(l[2]) || 0, s: src });
+    pages.push({ d: d, pg: pg });
+  });
+  var j = null;
+  try { j = JSON.parse(PropertiesService.getScriptProperties().getProperty('VISITES_JOUR') || 'null'); } catch (x) {}
+  if (j && j.d) { r.visites.push({ d: j.d, v: j.v || 0, p: j.p || 0, s: j.s || {} }); pages.push({ d: j.d, pg: j.pg || {} }); }
+  // Pages les plus vues, déjà additionnées pour chaque période de l’écran (7 jours, 30 jours, 12 mois)
+  var a = auj_();
+  r.pages = {};
+  [7, 30, 365].forEach(function (n) {
+    var debut = Utilities.formatDate(new Date(Date.now() - (n - 1) * 864e5), 'Europe/Paris', 'yyyy-MM-dd'), t = {};
+    pages.forEach(function (x) { if (x.d >= debut && x.d <= a) Object.keys(x.pg).forEach(function (k) { t[k] = (t[k] || 0) + Number(x.pg[k]); }); });
+    r.pages[n] = Object.keys(t).map(function (k) { return [k, t[k]]; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 30);
+  });
+  var fd = ss.getSheetByName(DEMANDES);
+  if (fd && fd.getLastRow() >= 2) fd.getRange(2, 1, fd.getLastRow() - 1, 2).getValues().forEach(function (l) {
+    var x = l[0], d = x instanceof Date ? Utilities.formatDate(x, 'Europe/Paris', 'yyyy-MM-dd') : (String(x).match(/^(\d\d)\/(\d\d)\/(\d{4})/) || []).slice(1).reverse().join('-');
+    if (d && d >= limite) r.demandes.push({ d: d, t: String(l[1]) });
+  });
+  return r;
+}
+function bilan_() {
+  var r = donneesBilan_();
+  r.ok = true;
+  r.aujourdhui = auj_();
+  return r;
+}
+
+// E-mail du 1er du mois : envoyé une seule fois, à la première visite du site ou ouverture de l’Espace du mois
+function bilanDuMois_() {
+  var props = PropertiesService.getScriptProperties();
+  var mois = auj_().slice(0, 7), fait = props.getProperty('BILAN_MOIS');
+  if (fait === mois) return;
+  props.setProperty('BILAN_MOIS', mois);
+  if (!fait) return;  // première fois : on commence à compter, premier bilan le mois suivant
+  var cle = moisAvant_(mois), m = +cle.slice(5, 7) - 1;
+  try {
+    MailApp.sendEmail({ to: destinataire_(), name: 'Site L’Accord Parfait',
+      subject: '[Site] Bilan de ' + MOIS_FR[m] + ' ' + cle.slice(0, 4), body: texteBilan_(cle) });
+  } catch (x) {}
+}
+function moisAvant_(c) { var a = +c.slice(0, 4), m = +c.slice(5, 7) - 1; return m ? a + '-' + ('0' + m).slice(-2) : (a - 1) + '-12'; }
+function pluriel_(n, un, plusieurs) { return n + ' ' + (n > 1 ? plusieurs : un); }
+function texteBilan_(cle) {
+  var b = donneesBilan_();
+  var an = +cle.slice(0, 4), m = +cle.slice(5, 7) - 1;
+  var avant = moisAvant_(cle);
+  var nom = MOIS_FR[m] + ' ' + an, nomAvant = MOIS_FR[(m + 11) % 12];
+  var dans = function (x, c) { return x.d.slice(0, 7) === c; };
+  var nb = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); };
+  var eur = function (n) { return nb(n) + ' €'; };
+  var l = ['Bonjour Mathieu,', '', 'Voici le bilan du site pour ' + nom + '.', ''];
+
+  var vis = b.visites.filter(function (x) { return dans(x, cle); }), visAv = b.visites.filter(function (x) { return dans(x, avant); });
+  var nv = vis.reduce(function (t, x) { return t + x.v; }, 0), nvAv = visAv.reduce(function (t, x) { return t + x.v; }, 0);
+  l.push('LE SITE');
+  if (!vis.length) l.push('- Visites : pas encore comptées ce mois-là.');
+  else {
+    l.push('- ' + nb(nv) + ' visiteurs' + (visAv.length && nvAv ? ' (' + nomAvant + ' : ' + nb(nvAv) + ', ' + (nv >= nvAv ? '+' : '−') + Math.abs(Math.round((nv - nvAv) / nvAv * 100)) + ' %)' : ''));
+    var src = {}; vis.forEach(function (x) { Object.keys(x.s || {}).forEach(function (k) { src[k] = (src[k] || 0) + Number(x.s[k]); }); });
+    var noms = { google: 'Google', moteurs: 'autres moteurs', fiche: 'fiche Google du magasin', facebook: 'Facebook', instagram: 'Instagram', direct: 'adresse tapée ou favori', autre: 'autres sites' };
+    var tot = Object.keys(src).reduce(function (t, k) { return t + src[k]; }, 0);
+    if (tot) l.push('- D’où ils viennent : ' + Object.keys(src).sort(function (x, y) { return src[y] - src[x]; }).slice(0, 3).map(function (k) { return (noms[k] || k) + ' ' + Math.round(src[k] / tot * 100) + ' %'; }).join(', '));
+  }
+  var dem = b.demandes.filter(function (x) { return dans(x, cle); });
+  var compte = function (t) { return dem.filter(function (x) { return x.t === t; }).length; };
+  l.push('', 'LES DEMANDES');
+  l.push('- ' + pluriel_(compte('réservation'), 'réservation en ligne', 'réservations en ligne'));
+  l.push('- ' + pluriel_(compte('commande'), 'demande de commande', 'demandes de commande') + ', ' + pluriel_(compte('partition'), 'partition', 'partitions') + ', ' + pluriel_(compte('message'), 'message', 'messages'));
+
+  var ve = b.ventes.filter(function (x) { return dans(x, cle); });
+  l.push('', 'LES VENTES D’INSTRUMENTS (marqués « vendu » dans Mon stock)');
+  if (!ve.length) l.push('- Aucune ce mois-là.');
+  else {
+    var ca = ve.reduce(function (t, x) { return t + x.prix; }, 0), resa = ve.filter(function (x) { return x.resa; }).length;
+    l.push('- ' + pluriel_(ve.length, 'vente', 'ventes') + ' pour ' + eur(ca) + (resa ? ', dont ' + resa + ' après une réservation en ligne' : ''));
+    var j = ve.filter(function (x) { return x.jours != null; });
+    if (j.length) l.push('- Temps moyen en rayon : ' + Math.round(j.reduce(function (t, x) { return t + x.jours; }, 0) / j.length) + ' jours');
+    var cats = {}; ve.forEach(function (x) { cats[x.cat] = (cats[x.cat] || 0) + 1; });
+    var top = Object.keys(cats).sort(function (x, y) { return cats[y] - cats[x]; })[0];
+    if (top) l.push('- Rayon le plus vendu : ' + top + ' (' + cats[top] + ')');
+  }
+  var stock = lire_().filter(function (it) { return it.statut !== 'vendu'; });
+  var pieces = 0, valeur = 0;
+  stock.forEach(function (it) { var q = stockDe_(it).q; pieces += q; valeur += q * (Number(it.prix) || 0); });
+  l.push('', 'EN RAYON AUJOURD’HUI', '- ' + nb(pieces) + ' pièces pour ' + eur(valeur));
+  l.push('', 'Le détail jour par jour, avec les courbes : Mon stock › Mon bilan.');
+  return l.join('\n');
 }
 
 // ───────────────────────────── Mémoire (CacheService) ─────────────────────────────

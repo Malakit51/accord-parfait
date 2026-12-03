@@ -51,6 +51,7 @@
         var s = stockDemo(), i;
         if (action === 'connexion') return ok({ ok: true });
         if (action === 'stock') return ok({ ok: true, items: s });
+        if (action === 'bilan') return ok(window.Bilan.demo(s));
         if (action === 'demandes') return ok({ ok: true, items: ls.get('ap-demo-demandes') || [] });
         if (action === 'reglages') {
           if (d.infos) { var inf = window.InfosSite.completer(Object.assign(window.InfosSite.lire(), d.infos)); window.InfosSite.memoriser(inf); return ok({ ok: true, infos: inf }); }
@@ -155,9 +156,17 @@
     reg.hidden = !code;
     if (h0 === 'parametres') reg.setAttribute('aria-current', 'page'); else reg.removeAttribute('aria-current');
     if (!code) { montrer('v-connexion'); setTimeout(function () { $('#code').focus(); }, 50); return; }
+    // Ce téléphone est celui de Mathieu : ses propres passages sur le site ne comptent pas dans le bilan
+    if (!DEMO) try { localStorage.setItem('ap-pas-compter', '1'); } catch (x) {}
     var h = location.hash.replace('#', '');
     if (h === 'ajouter') { preparerAjout(); montrer('v-ajouter'); return; }
     if (h === 'parametres') { montrer('v-parametres'); chargerParametres(); return; }
+    if (h === 'bilan') {
+      montrer('v-bilan');
+      var bilan = function () { window.Bilan.ouvrir(CTX_BILAN); };
+      if (charge) bilan(); else chargerStock(bilan);
+      return;
+    }
     if (h === 'demandes') { montrer('v-demandes'); if (charge) chargerDemandes(); else { $('#chargement-demandes').hidden = false; chargerStock(function () {}); } return; }
     if (h.indexOf('modifier/') === 0) {
       if (!charge) { chargerStock(router); return; }
@@ -170,6 +179,7 @@
     if (!charge) chargerStock(); else afficherListe();
   }
   window.addEventListener('hashchange', router);
+  var CTX_BILAN = { stock: function () { return STOCK; }, demandes: function () { return DEMANDES; }, stockDe: stockDe, api: api, demo: DEMO };
 
   // ───────────── Connexion ─────────────
   $('#f-connexion').addEventListener('submit', function (e) {
@@ -246,6 +256,9 @@
       tri === 'nom' ? function (a, b) { return sansAccents(a.nom) < sansAccents(b.nom) ? -1 : 1; } :
       tri === 'ancien' ? function (a, b) { return -parDate(a, b); } : parDate);
     $('#f-compte').textContent = l.length + (l.length > 1 ? ' instruments' : ' instrument');
+    // Valeur du rayon sur le lien « Mon bilan »
+    var valeur = 0; STOCK.forEach(function (it) { if (it.statut !== 'vendu') valeur += stockDe(it).q * (Number(it.prix) || 0); });
+    $('#valeur-bilan').textContent = euros(valeur) + ' en rayon';
     $('#liste').innerHTML = l.map(function (it) {
       return '<li><button type="button" class="ligne" data-id="' + esc(it.id) + '">' +
         '<span class="mini' + (it.photo ? '' : ' sans-photo') + '">' + (it.photo ? '<img src="' + esc(String(it.photo).replace(/(\/1)\.jpg$/, '$1-640.jpg').replace(/([?&]sz=)w\d+/, '$1w320')) + '" alt="" loading="lazy">' : '') + '</span>' +
