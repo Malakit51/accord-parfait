@@ -354,8 +354,7 @@
 :root[data-piste=enseigne] .r-histoire{--bord-photo:var(--fond-2)}
 .r-histoire-img{position:relative;padding:0 14% 16% 0}
 .r-histoire-img .r-histoire-2{position:absolute;right:0;bottom:0;width:50%;aspect-ratio:4/3;object-fit:cover;border:6px solid var(--bord-photo);border-radius:var(--rayon)}
-.r-histoire-img figcaption{position:absolute;left:0;bottom:0;width:46%;margin:0}
-@media (max-width:820px){.r-histoire-img{padding:0 10% 22% 0}.r-histoire-img figcaption{display:none}}
+@media (max-width:820px){.r-histoire-img{padding:0 10% 22% 0}}
 :root[data-piste] .r-hero .kicker,:root[data-piste] .r-histoire .kicker{color:var(--vif)}
 :root[data-piste=enseigne] .r-histoire .kicker{color:var(--accent)}
 :root[data-piste] .une{color:var(--encre)}
