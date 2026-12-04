@@ -52,8 +52,6 @@ window.RAYONS = [
   { nom: 'Partitions', slug: 'partitions', court: 'Partition', image: 'img/librairie.webp?v=2', sousNom: 'Type', sous: [] }
 ];
 window.RAYON_SECOURS = 'Autres instruments';
-// Anciennes adresses de rayons → nouvelles (liens déjà partagés)
-window.ANCIENS_SLUGS = { acoustiques: 'folk' };
 // Remplace la liste des rayons sans changer d’objet (les scripts gardent une référence). Garde la copie dans le navigateur.
 window.appliquerRayons = function (liste, garder) {
   if (!Array.isArray(liste) || !liste.length || !liste.every(function (r) { return r && r.nom && r.slug; })) return false;
@@ -66,27 +64,9 @@ window.appliquerRayons = function (liste, garder) {
   return true;
 };
 try { window.appliquerRayons(JSON.parse(localStorage.getItem('ap-rayons')), false); } catch (e) {}
-// Ancienne colonne « type » → catégorie (copie d’un ancien catalogue gardée par un téléphone)
-window.ANCIENS_TYPES = { 'Électrique': ['Guitares électriques', ''], 'Folk': ['Guitares folk', 'Acoustique'], 'Basse': ['Basses', ''],
-  'Ampli': ['Amplis', 'Guitare électrique'], 'Clavier': ['Claviers', ''], 'Pédales': ['Pédales d’effets', ''] };
-// Catégories du 01/12/2026 → rayons du 02/12/2026 (« catégorie|sous-type », * = n’importe lequel). Même table que le script.
-window.ANCIENNES_CATEGORIES = {
-  'Guitares acoustiques|Folk': ['Guitares folk', 'Acoustique'], 'Guitares acoustiques|': ['Guitares folk', 'Acoustique'],
-  'Guitares acoustiques|Électro-acoustique': ['Guitares folk', 'Électro-acoustique'],
-  'Guitares acoustiques|Classique': ['Guitares classiques', 'Classique 4/4'],
-  'Amplis|Guitare': ['Amplis', 'Guitare électrique'], 'Pédales et effets|*': ['Pédales d’effets', null]
-};
 window.categoriser = function (it) {
-  if (!it.categorie && it.type && window.ANCIENS_TYPES[it.type]) {
-    it.categorie = window.ANCIENS_TYPES[it.type][0];
-    if (!it.sous_type) it.sous_type = window.ANCIENS_TYPES[it.type][1];
-  }
   it.sous_type = it.sous_type || '';
   var noms = window.RAYONS.map(function (r) { return r.nom; });
-  if (noms.indexOf(it.categorie) === -1) {
-    var a = window.ANCIENNES_CATEGORIES, c = a[it.categorie + '|' + it.sous_type] || a[it.categorie + '|*'];
-    if (c) { it.categorie = c[0]; if (c[1] != null) it.sous_type = c[1]; }
-  }
   // Rayon disparu ou inconnu : l’instrument reste visible dans « Autres instruments »
   if (noms.indexOf(it.categorie) === -1) it.categorie = noms.indexOf(window.RAYON_SECOURS) !== -1 ? window.RAYON_SECOURS : noms[noms.length - 1];
   return it;

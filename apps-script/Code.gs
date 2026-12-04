@@ -26,12 +26,11 @@
  *  - pour renommer un rayon qui contient déjà des instruments : renommerRayon('Ancien nom', 'Nouveau nom') ;
  *  - un instrument dont le rayon a disparu s’affiche dans « Autres instruments » (rien n’est perdu) ;
  *    verifierRayons() liste ces instruments.
- * Pour remplir le tableur avec les 28 instruments de démonstration : lancer importerDemo().
  */
 
 var FEUILLE = 'Catalogue';
 // « photos » : photos supplémentaires facultatives (une adresse par ligne), après la photo principale.
-// « categorie » (un nom de l’onglet « Rayons ») et « sous_type » remplacent l’ancienne colonne « type » (conversion automatique : migrer_).
+// « categorie » (un nom de l’onglet « Rayons ») et « sous_type » remplacent l’ancienne colonne « type ».
 // « date_vendu » : remplie quand un instrument passe en « vendu » ; le site le montre encore 30 jours.
 // « gaucher » : « oui » pour un instrument gaucher (vide = droitier). Proposé seulement dans les rayons où la colonne « gaucher » de l’onglet Rayons vaut « oui ».
 // « quantite » : exemplaires en magasin (vide = 1). « reserves » : combien sont réservés (vide = tous si « réservé », sinon aucun).
@@ -41,7 +40,6 @@ var QUANTITE_MAX = 99;
 var PHOTOS_MAX = 15;
 var RAYONS = 'Rayons';
 var COLONNES_RAYONS = ['nom', 'adresse', 'nom_court', 'titre_sous_types', 'sous_types', 'photo_secours', 'gaucher'];
-var RAYONS_GAUCHER = ['electriques', 'folk', 'classiques', 'basses'];  // case « Gaucher » proposée (colonne ajoutée le 02/12/2026)
 // Rayons de départ (décidés avec Mathieu le 02/12/2026). Ensuite, c’est l’onglet « Rayons » qui fait foi.
 var RAYONS_DEFAUT = [
   ['Guitares électriques', 'electriques', 'Électrique', '', '', 'img/interieur.webp', 'oui'],
@@ -55,26 +53,11 @@ var RAYONS_DEFAUT = [
   ['Partitions', 'partitions', 'Partition', '', '', 'img/librairie.webp', '']
 ];
 var RAYON_SECOURS = 'Autres instruments';
-// Anciens types → catégorie (+ sous-type). Sert aussi pour un téléphone qui aurait encore un ancien Espace en mémoire.
-var ANCIENS_TYPES = { 'Électrique': ['Guitares électriques', ''], 'Folk': ['Guitares folk', 'Acoustique'], 'Basse': ['Basses', ''],
-  'Ampli': ['Amplis', 'Guitare électrique'], 'Clavier': ['Claviers', ''], 'Pédales': ['Pédales d’effets', ''] };
-// Catégories du 01/12/2026 (« catégorie|sous-type », * = n’importe lequel) → rayons du 02/12/2026
-var ANCIENNES_CATEGORIES = {
-  'Guitares acoustiques|Folk': ['Guitares folk', 'Acoustique'], 'Guitares acoustiques|': ['Guitares folk', 'Acoustique'],
-  'Guitares acoustiques|Électro-acoustique': ['Guitares folk', 'Électro-acoustique'],
-  'Guitares acoustiques|Classique': ['Guitares classiques', 'Classique 4/4'],
-  'Amplis|Guitare': ['Amplis', 'Guitare électrique'], 'Pédales et effets|*': ['Pédales d’effets', null]
-};
-function convertirCategorie_(cat, sous) {
-  cat = String(cat || ''); sous = String(sous || '');
-  var c = ANCIENNES_CATEGORIES[cat + '|' + sous] || ANCIENNES_CATEGORIES[cat + '|*'];
-  return c ? [c[0], c[1] == null ? sous : c[1]] : [cat, sous];
-}
 var JOURS_VENDU = 30;
 var MARQUES = 'Marques sur commande';
 var ETATS = ['Neuf', 'Occasion'];
 var STATUTS = ['disponible', 'réservé', 'vendu'];
-var SITE_DEMO = 'https://malakit51.github.io/accord-parfait/';
+var SITE = 'https://malakit51.github.io/accord-parfait/';  // adresse du site (liens des e-mails) : https://accord-parfait.fr/ au lancement
 var ESSAIS_MAX = 8;          // codes faux tolérés…
 var BLOCAGE_SECONDES = 900;  // …avant 15 minutes de blocage
 var DEMANDES = 'Demandes';
@@ -247,7 +230,7 @@ function remplacerPhotosCorrigees() {
     if (!n) { sautees++; Logger.log('Fiche absente : ' + x[0]); return; }
     var ancienne = String(f.getRange(n, cP).getValue());
     if (ancienne.indexOf(x[1]) === -1) { sautees++; Logger.log('Photo déjà changée, pas touchée : ' + x[0]); return; }
-    var r = UrlFetchApp.fetch(SITE_DEMO + 'img/corrige/' + x[0] + '.jpg', { muteHttpExceptions: true });
+    var r = UrlFetchApp.fetch(SITE + 'img/corrige/' + x[0] + '.jpg', { muteHttpExceptions: true });
     if (r.getResponseCode() !== 200) { echecs++; Logger.log('Introuvable : ' + x[0]); return; }
     var fichier = dossier.createFile(r.getBlob().setName(x[0] + '.jpg'));
     fichier.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
@@ -263,103 +246,6 @@ function nouveauCode() {
   var code = String(Math.floor(100000 + Math.random() * 900000));
   PropertiesService.getScriptProperties().setProperty('CODE', code);
   Logger.log('Code de l’Espace Mathieu : ' + code + '  (à noter, puis à transmettre à Mathieu de vive voix)');
-}
-
-function importerDemo() {
-  // Même liste que js/data.js : id, nom, marque, type, état, prix, statut, description
-  var demo = [
-    ['gretsch-hot-rod-setzer','Gretsch Hot Rod Brian Setzer','Gretsch','Électrique','Occasion',1950,'réservé',''],
-    ['eastman-ac622ce','Eastman AC622CE','Eastman','Folk','Neuf',2299,'disponible',''],
-    ['taylor-gp-317','Taylor GP-317','Taylor','Folk','Occasion',1550,'disponible','Étui fourni.'],
-    ['maybach-teleman-t54','Maybach Teleman T54 Vintage Cream','Maybach','Électrique','Neuf',1990,'disponible','Finition Vintage Cream vieillie (aged).'],
-    ['musicman-stingray-iv','Music Man Stingray IV (années 90)','Music Man','Basse','Occasion',2000,'disponible',''],
-    ['mesa-boogie-lonestar','Mesa Boogie Lonestar Special','Mesa/Boogie','Ampli','Occasion',2000,'disponible','Housse et footswitch fournis.'],
-    ['gibson-les-paul-studio','Gibson Les Paul Studio','Gibson','Électrique','Occasion',950,'disponible',''],
-    ['martin-d1','Martin D1 USA','Martin','Folk','Occasion',950,'disponible',''],
-    ['fender-am-pro-p-bass','Fender American Pro P Bass','Fender','Basse','Occasion',1300,'disponible','Étui fourni.'],
-    ['eastman-l-om-qs','Eastman Luthier L-OM-QS','Eastman','Folk','Neuf',1799,'disponible','Étui luxe fourni.'],
-    ['gl-fullerton-s500','G&L Fullerton Deluxe S500','G&L','Électrique','Neuf',2450,'disponible','Étui fourni.'],
-    ['gl-fullerton-legacy','G&L Fullerton Deluxe Legacy','G&L','Électrique','Neuf',2199,'disponible',''],
-    ['maybach-lester-60s','Maybach Lester 60s Tobacco Sunburst','Maybach','Électrique','Neuf',2490,'disponible',''],
-    ['eastman-ar580ce','Eastman AR580CE-HB','Eastman','Électrique','Neuf',2249,'disponible','Étui luxe fourni.'],
-    ['eastman-t486','Eastman T486-GB','Eastman','Électrique','Neuf',1699,'disponible','Étui fourni.'],
-    ['sigma-sj200','Sigma SJ200 Antique électro','Sigma','Folk','Neuf',1250,'disponible',''],
-    ['magneto-rd3','Magneto Eric Gayles RD3','Magneto','Électrique','Neuf',1195,'disponible',''],
-    ['eastman-ac720ce','Eastman AC720CE','Eastman','Folk','Occasion',950,'disponible','Étui fourni.'],
-    ['sigma-hummingbird','Sigma Hummingbird électro','Sigma','Folk','Neuf',890,'disponible',''],
-    ['tokai-firebird-60','Tokai Firebird 60 Violin Finish','Tokai','Électrique','Neuf',760,'disponible',''],
-    ['eastman-e1p-cla','Eastman E1P-CLA','Eastman','Folk','Neuf',679,'disponible','Housse Deluxe fournie.'],
-    ['koch-studiotone','Koch Studiotone','Koch','Ampli','Occasion',650,'disponible','Housse et footswitch fournis.'],
-    ['magneto-us-2300','Magneto US-2300RC','Magneto','Électrique','Neuf',525,'disponible',''],
-    ['ltd-ec256','LTD EC256 Naturel','LTD','Électrique','Occasion',489,'disponible',''],
-    ['magneto-us-1200','Magneto US-1200MC','Magneto','Électrique','Neuf',465,'disponible','Housse fournie.'],
-    ['artesia-performer','Artesia Performer','Artesia','Clavier','Neuf',300,'disponible','Piano numérique 88 touches, toucher dynamique réglable. Un excellent rapport qualité-prix.'],
-    ['peavey-valveking-8','Peavey Valveking Royal 8','Peavey','Ampli','Occasion',140,'disponible',''],
-    ['fender-champion-600','Fender Champion 600','Fender','Ampli','Occasion',120,'disponible','']
-  ];
-  var t0 = new Date(2026, 10, 28).getTime();
-  var lignes = demo.map(function (d, i) {
-    var date = Utilities.formatDate(new Date(t0 - i * 2 * 864e5), 'Europe/Paris', 'yyyy-MM-dd');
-    var ph = PHOTOS_DEMO[d[0]] || [];
-    var cat = ANCIENS_TYPES[d[3]] || [d[3], ''];
-    if (/électro/.test(d[1]) || /^eastman-ac/.test(d[0])) cat = ['Guitares folk', 'Électro-acoustique'];
-    var it = { id: d[0], nom: d[1], marque: d[2], categorie: cat[0], sous_type: cat[1], etat: d[4], prix: d[5], statut: d[6],
-      photo: ph.length ? SITE_DEMO + ph[0] : '', description: d[7], date_ajout: date, date_vendu: '',
-      photos: ph.slice(1).map(function (p) { return SITE_DEMO + p; }).join('\n') };
-    return COLONNES.map(function (c) { return it[c] == null ? '' : it[c]; });
-  });
-  var f = feuille_();
-  f.getRange(f.getLastRow() + 1, 1, lignes.length, COLONNES.length).setValues(lignes);
-  viderCache_();
-  Logger.log(lignes.length + ' instruments de démonstration ajoutés.');
-}
-
-// Photos de démonstration (reprises de l’ancien site), hébergées avec le site.
-var PHOTOS_DEMO = {
-    'artesia-performer': ["img/instruments/artesia-performer/1.jpg", "img/instruments/artesia-performer/2.jpg", "img/instruments/artesia-performer/3.jpg"],
-    'eastman-ac622ce': ["img/instruments/eastman-ac622ce/1.jpg", "img/instruments/eastman-ac622ce/2.jpg", "img/instruments/eastman-ac622ce/3.jpg", "img/instruments/eastman-ac622ce/4.jpg", "img/instruments/eastman-ac622ce/5.jpg", "img/instruments/eastman-ac622ce/6.jpg", "img/instruments/eastman-ac622ce/7.jpg", "img/instruments/eastman-ac622ce/8.jpg", "img/instruments/eastman-ac622ce/9.jpg", "img/instruments/eastman-ac622ce/10.jpg"],
-    'eastman-ac720ce': ["img/instruments/eastman-ac720ce/1.jpg", "img/instruments/eastman-ac720ce/2.jpg", "img/instruments/eastman-ac720ce/3.jpg", "img/instruments/eastman-ac720ce/4.jpg", "img/instruments/eastman-ac720ce/5.jpg", "img/instruments/eastman-ac720ce/6.jpg"],
-    'eastman-ar580ce': ["img/instruments/eastman-ar580ce/1.jpg", "img/instruments/eastman-ar580ce/2.jpg", "img/instruments/eastman-ar580ce/3.jpg", "img/instruments/eastman-ar580ce/4.jpg", "img/instruments/eastman-ar580ce/5.jpg", "img/instruments/eastman-ar580ce/6.jpg"],
-    'eastman-e1p-cla': ["img/instruments/eastman-e1p-cla/1.jpg", "img/instruments/eastman-e1p-cla/2.jpg", "img/instruments/eastman-e1p-cla/3.jpg", "img/instruments/eastman-e1p-cla/4.jpg", "img/instruments/eastman-e1p-cla/5.jpg", "img/instruments/eastman-e1p-cla/6.jpg", "img/instruments/eastman-e1p-cla/7.jpg"],
-    'eastman-l-om-qs': ["img/instruments/eastman-l-om-qs/1.jpg", "img/instruments/eastman-l-om-qs/2.jpg", "img/instruments/eastman-l-om-qs/3.jpg", "img/instruments/eastman-l-om-qs/4.jpg", "img/instruments/eastman-l-om-qs/5.jpg", "img/instruments/eastman-l-om-qs/6.jpg", "img/instruments/eastman-l-om-qs/7.jpg"],
-    'eastman-t486': ["img/instruments/eastman-t486/1.jpg", "img/instruments/eastman-t486/2.jpg", "img/instruments/eastman-t486/3.jpg", "img/instruments/eastman-t486/4.jpg", "img/instruments/eastman-t486/5.jpg", "img/instruments/eastman-t486/6.jpg"],
-    'fender-am-pro-p-bass': ["img/instruments/fender-am-pro-p-bass/1.jpg", "img/instruments/fender-am-pro-p-bass/2.jpg", "img/instruments/fender-am-pro-p-bass/3.jpg", "img/instruments/fender-am-pro-p-bass/4.jpg", "img/instruments/fender-am-pro-p-bass/5.jpg"],
-    'fender-champion-600': ["img/instruments/fender-champion-600/1.jpg", "img/instruments/fender-champion-600/2.jpg"],
-    'gibson-les-paul-studio': ["img/instruments/gibson-les-paul-studio/1.jpg", "img/instruments/gibson-les-paul-studio/2.jpg", "img/instruments/gibson-les-paul-studio/3.jpg", "img/instruments/gibson-les-paul-studio/4.jpg", "img/instruments/gibson-les-paul-studio/5.jpg"],
-    'gl-fullerton-legacy': ["img/instruments/gl-fullerton-legacy/1.jpg", "img/instruments/gl-fullerton-legacy/2.jpg", "img/instruments/gl-fullerton-legacy/3.jpg", "img/instruments/gl-fullerton-legacy/4.jpg", "img/instruments/gl-fullerton-legacy/5.jpg"],
-    'gl-fullerton-s500': ["img/instruments/gl-fullerton-s500/1.jpg", "img/instruments/gl-fullerton-s500/2.jpg", "img/instruments/gl-fullerton-s500/3.jpg", "img/instruments/gl-fullerton-s500/4.jpg", "img/instruments/gl-fullerton-s500/5.jpg"],
-    'gretsch-hot-rod-setzer': ["img/instruments/gretsch-hot-rod-setzer/1.jpg", "img/instruments/gretsch-hot-rod-setzer/2.jpg", "img/instruments/gretsch-hot-rod-setzer/3.jpg", "img/instruments/gretsch-hot-rod-setzer/4.jpg", "img/instruments/gretsch-hot-rod-setzer/5.jpg"],
-    'koch-studiotone': ["img/instruments/koch-studiotone/1.jpg", "img/instruments/koch-studiotone/2.jpg", "img/instruments/koch-studiotone/3.jpg"],
-    'ltd-ec256': ["img/instruments/ltd-ec256/1.jpg", "img/instruments/ltd-ec256/2.jpg", "img/instruments/ltd-ec256/3.jpg", "img/instruments/ltd-ec256/4.jpg"],
-    'magneto-rd3': ["img/instruments/magneto-rd3/1.jpg", "img/instruments/magneto-rd3/2.jpg", "img/instruments/magneto-rd3/3.jpg", "img/instruments/magneto-rd3/4.jpg", "img/instruments/magneto-rd3/5.jpg"],
-    'magneto-us-1200': ["img/instruments/magneto-us-1200/1.jpg", "img/instruments/magneto-us-1200/2.jpg", "img/instruments/magneto-us-1200/3.jpg", "img/instruments/magneto-us-1200/4.jpg"],
-    'magneto-us-2300': ["img/instruments/magneto-us-2300/1.jpg", "img/instruments/magneto-us-2300/2.jpg", "img/instruments/magneto-us-2300/3.jpg", "img/instruments/magneto-us-2300/4.jpg", "img/instruments/magneto-us-2300/5.jpg", "img/instruments/magneto-us-2300/6.jpg", "img/instruments/magneto-us-2300/7.jpg"],
-    'martin-d1': ["img/instruments/martin-d1/1.jpg", "img/instruments/martin-d1/2.jpg", "img/instruments/martin-d1/3.jpg", "img/instruments/martin-d1/4.jpg", "img/instruments/martin-d1/5.jpg", "img/instruments/martin-d1/6.jpg"],
-    'maybach-lester-60s': ["img/instruments/maybach-lester-60s/1.jpg", "img/instruments/maybach-lester-60s/2.jpg", "img/instruments/maybach-lester-60s/3.jpg", "img/instruments/maybach-lester-60s/4.jpg", "img/instruments/maybach-lester-60s/5.jpg"],
-    'maybach-teleman-t54': ["img/instruments/maybach-teleman-t54/1.jpg", "img/instruments/maybach-teleman-t54/2.jpg", "img/instruments/maybach-teleman-t54/3.jpg", "img/instruments/maybach-teleman-t54/4.jpg", "img/instruments/maybach-teleman-t54/5.jpg", "img/instruments/maybach-teleman-t54/6.jpg", "img/instruments/maybach-teleman-t54/7.jpg", "img/instruments/maybach-teleman-t54/8.jpg", "img/instruments/maybach-teleman-t54/9.jpg", "img/instruments/maybach-teleman-t54/10.jpg"],
-    'mesa-boogie-lonestar': ["img/instruments/mesa-boogie-lonestar/1.jpg", "img/instruments/mesa-boogie-lonestar/2.jpg", "img/instruments/mesa-boogie-lonestar/3.jpg"],
-    'musicman-stingray-iv': ["img/instruments/musicman-stingray-iv/1.jpg", "img/instruments/musicman-stingray-iv/2.jpg", "img/instruments/musicman-stingray-iv/3.jpg", "img/instruments/musicman-stingray-iv/4.jpg", "img/instruments/musicman-stingray-iv/5.jpg"],
-    'peavey-valveking-8': ["img/instruments/peavey-valveking-8/1.jpg", "img/instruments/peavey-valveking-8/2.jpg"],
-    'sigma-hummingbird': ["img/instruments/sigma-hummingbird/1.jpg", "img/instruments/sigma-hummingbird/2.jpg", "img/instruments/sigma-hummingbird/3.jpg"],
-    'sigma-sj200': ["img/instruments/sigma-sj200/1.jpg", "img/instruments/sigma-sj200/2.jpg", "img/instruments/sigma-sj200/3.jpg", "img/instruments/sigma-sj200/4.jpg", "img/instruments/sigma-sj200/5.jpg"],
-    'taylor-gp-317': ["img/instruments/taylor-gp-317/1.jpg", "img/instruments/taylor-gp-317/2.jpg", "img/instruments/taylor-gp-317/3.jpg", "img/instruments/taylor-gp-317/4.jpg"],
-    'tokai-firebird-60': ["img/instruments/tokai-firebird-60/1.jpg", "img/instruments/tokai-firebird-60/2.jpg", "img/instruments/tokai-firebird-60/3.jpg", "img/instruments/tokai-firebird-60/4.jpg", "img/instruments/tokai-firebird-60/5.jpg"]
-};
-
-// À lancer une fois sur un tableur déjà rempli avec importerDemo() : met les photos de l’ancien site
-// (photo principale + photos supplémentaires) sur les instruments de démonstration, sans toucher au reste.
-function mettreAJourPhotosDemo() {
-  var f = feuille_(), v = f.getDataRange().getValues(), n = 0;
-  var cP = COLONNES.indexOf('photo'), cPs = COLONNES.indexOf('photos');
-  for (var r = 1; r < v.length; r++) {
-    var l = PHOTOS_DEMO[v[r][0]];
-    if (!l) continue;
-    f.getRange(r + 1, cP + 1).setValue(SITE_DEMO + l[0]);
-    f.getRange(r + 1, cPs + 1).setValue(l.slice(1).map(function (p) { return SITE_DEMO + p; }).join('\n'));
-    n++;
-  }
-  viderCache_();
-  Logger.log(n + ' instruments mis à jour.');
 }
 
 // ───────────────────────────── Site public ─────────────────────────────
@@ -656,7 +542,7 @@ function demande_(d) {
         'Rappelez le client pour confirmer. Gardé jusqu’au ' + dateLongue_(garde) + ' : s’il ne vient pas, ' +
         (sq.q > 1 ? 'l’exemplaire est' : 'l’instrument est') + ' remis en vente tout seul. ' +
         'Pour le garder plus longtemps : « Mon stock » › Demandes › Prolonger.\n\n' +
-        'Fiche : ' + SITE_DEMO + 'instrument.html?id=' + encodeURIComponent(it.id);
+        'Fiche : ' + SITE + 'instrument.html?id=' + encodeURIComponent(it.id);
     } else if (d.action === 'commande') {
       var modele = t('modele', 200), budget = t('budget', 60), rayon = t('categorie', 60), precisions = t('message', 1000);
       if (!modele || !contact) return { ok: false, erreur: 'Indiquez le modèle recherché et un moyen de vous joindre.' };
@@ -950,53 +836,11 @@ function texte_(v, max) {
 function feuille_() {
   var f = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(FEUILLE);
   if (!f) throw new Error('Onglet « ' + FEUILLE + ' » introuvable : lancer installer().');
-  if (String(f.getRange(1, 4).getValue()) === 'type') migrer_(f);
   if (f.getLastColumn() < COLONNES.length) {
     f.getRange(1, 1, 1, COLONNES.length).setValues([COLONNES]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
     f.setColumnWidth(COLONNES.length, 220);
   }
-  if (!SpreadsheetApp.getActiveSpreadsheet().getSheetByName(RAYONS)) migrerRayons_(f);
   return f;
-}
-
-// Une seule fois, automatiquement : « type » devient « categorie » (+ « sous_type »), et la colonne « date_vendu » apparaît.
-// Rien n’est demandé à Mathieu. Les instruments déjà vendus reçoivent la date du jour (ils restent visibles 30 jours).
-function migrer_(f) {
-  var n = f.getLastRow();
-  f.getRange(1, 1, 1, COLONNES.length).setValues([COLONNES]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
-  if (n >= 2) {
-    var cCat = 4, cSous = COLONNES.indexOf('sous_type') + 1, cVendu = COLONNES.indexOf('date_vendu') + 1, cStatut = COLONNES.indexOf('statut') + 1;
-    var types = f.getRange(2, cCat, n - 1, 1).getValues(), statuts = f.getRange(2, cStatut, n - 1, 1).getValues();
-    var aujourdhui = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');
-    f.getRange(2, cCat, n - 1, 1).clearDataValidations();
-    f.getRange(2, cCat, n - 1, 1).setValues(types.map(function (l) { return [(ANCIENS_TYPES[l[0]] || [l[0]])[0]]; }));
-    f.getRange(2, cSous, n - 1, 1).setValues(types.map(function (l) { return [(ANCIENS_TYPES[l[0]] || ['', ''])[1]]; }));
-    f.getRange(2, cVendu, n - 1, 1).setNumberFormat('@').setValues(statuts.map(function (l) { return [l[0] === 'vendu' ? aujourdhui : '']; }));
-  }
-  f.getRange(1, COLONNES.indexOf('date_vendu') + 1, 1000, 1).setNumberFormat('@');
-  viderCache_();
-}
-
-// Une seule fois, automatiquement (02/12/2026) : création de l’onglet « Rayons » et passage des fiches aux nouveaux rayons
-// (acoustiques → folk ou classiques, amplis « Guitare » → « Guitare électrique », « Pédales et effets » → « Pédales d’effets »).
-function migrerRayons_(f) {
-  feuilleRayons_();
-  var n = f.getLastRow();
-  if (n >= 2) {
-    var cC = COLONNES.indexOf('categorie') + 1, cS = COLONNES.indexOf('sous_type') + 1;
-    var cats = f.getRange(2, cC, n - 1, 1).getValues(), sous = f.getRange(2, cS, n - 1, 1).getValues();
-    var conv = cats.map(function (l, i) { return convertirCategorie_(l[0], sous[i][0]); });
-    f.getRange(2, cC, n - 1, 1).clearDataValidations().setValues(conv.map(function (c) { return [c[0]]; }));
-    f.getRange(2, cS, n - 1, 1).clearDataValidations().setValues(conv.map(function (c) { return [c[1]]; }));
-  }
-  validations_(f);
-  var fm = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(MARQUES);
-  if (fm && fm.getLastRow() >= 2) {
-    var a = fm.getRange(2, 1, fm.getLastRow() - 1, 1);
-    a.setValues(a.getValues().map(function (l) { return [convertirCategorie_(l[0], '')[0]]; }));
-  }
-  feuilleMarques_();
-  viderCache_();
 }
 
 // Listes déroulantes du Catalogue. La catégorie suit l’onglet « Rayons » ; le sous-type reste libre (dépend du rayon).
@@ -1029,20 +873,10 @@ function feuilleRayons_() {
     'gaucher : « oui » pour proposer la case « Gaucher » (saisie, étiquette et filtre) dans ce rayon.');
   return f;
 }
-// Onglet créé avant la colonne « gaucher » : on l’ajoute une fois, cochée pour guitares et basses
-function colonneGaucher_(f) {
-  if (String(f.getRange(1, 7).getValue()) === 'gaucher') return;
-  f.getRange(1, 7).setValue('gaucher').setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
-  var n = f.getLastRow();
-  if (n >= 2) f.getRange(2, 7, n - 1, 1).setValues(f.getRange(2, 2, n - 1, 1).getValues().map(function (l) { return [RAYONS_GAUCHER.indexOf(String(l[0])) !== -1 ? 'oui' : '']; }));
-  f.getRange('A1').setNote(f.getRange('A1').getNote() + '\ngaucher : « oui » pour proposer la case « Gaucher » (saisie, étiquette et filtre) dans ce rayon.');
-}
-
 var rayonsLus_ = null;
 function lireRayons_() {
   if (rayonsLus_) return rayonsLus_;
   var f = feuilleRayons_(), vus = {}, l = [];
-  colonneGaucher_(f);
   var n = f.getLastRow();
   if (n >= 2) f.getRange(2, 1, n - 1, COLONNES_RAYONS.length).getValues().forEach(function (v, i) {
     var nom = String(v[0] || '').trim();
@@ -1140,8 +974,6 @@ function ligneDe_(id) {
 
 function nettoyer_(o) {
   var r = {};
-  if (o.type && !o.categorie && ANCIENS_TYPES[o.type]) { o.categorie = ANCIENS_TYPES[o.type][0]; if (o.sous_type == null) o.sous_type = ANCIENS_TYPES[o.type][1]; }
-  if (o.categorie && nomsRayons_().indexOf(o.categorie) === -1) { var c = convertirCategorie_(o.categorie, o.sous_type); o.categorie = c[0]; o.sous_type = c[1]; }
   if (o.categorie && o.sous_type && sousTypes_(o.categorie).indexOf(o.sous_type) === -1) o.sous_type = '';
   ['nom', 'marque', 'categorie', 'sous_type', 'etat', 'statut', 'description'].forEach(function (k) {
     if (o[k] != null) r[k] = String(o[k]).replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, k === 'description' ? 1500 : 120);

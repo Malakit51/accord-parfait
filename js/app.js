@@ -111,7 +111,7 @@
   // Sans adresse d’API : catalogue de démonstration.
   var CLE_CACHE = 'ap-catalogue-v2';
   var RAYONS = window.RAYONS || [];
-  function rayonParSlug(slug) { slug = (window.ANCIENS_SLUGS || {})[slug] || slug; return RAYONS.filter(function (r) { return r.slug === slug; })[0] || null; }
+  function rayonParSlug(slug) { return RAYONS.filter(function (r) { return r.slug === slug; })[0] || null; }
   // Partitions : un rayon à part (pas de neuf / occasion, formulaire de commande toujours visible)
   function estPartitions(r) { return !!r && r.slug === 'partitions'; }
   function mot(r, n) { return estPartitions(r) ? (n > 1 ? 'partitions' : 'partition') : (n > 1 ? 'instruments' : 'instrument'); }
@@ -354,7 +354,6 @@
     function lireUrl() {
       var p = new URLSearchParams(location.search), etat = p.get('etat');
       var cat = rayonParSlug(p.get('cat'));
-      if (!cat && p.get('type') && window.ANCIENS_TYPES[p.get('type')]) cat = rayonParNom(window.ANCIENS_TYPES[p.get('type')][0]); // anciens liens
       return {
         cat: cat ? cat.slug : '',
         tout: !cat && (etat === 'neuf' || etat === 'occasion' || p.get('tout') === '1'),

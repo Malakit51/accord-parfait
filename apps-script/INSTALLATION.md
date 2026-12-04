@@ -22,7 +22,6 @@
    - écran « Google n’a pas validé cette application » : cliquer sur **Paramètres avancés**, puis **Accéder à … (non sécurisé)**. C’est normal : c’est votre propre script ;
    - **Autoriser**.
 3. Le **journal d’exécution** affiche : `Code de l’Espace Mathieu : 123456`. **Noter ce code** (il ne sera plus affiché). Le transmettre à Mathieu de vive voix ou par SMS, jamais par écrit dans le dépôt.
-4. *(Facultatif, pour la démo)* choisir **importerDemo** puis **▶ Exécuter** : le tableur se remplit avec les 28 instruments de démonstration.
 
 L’onglet **Catalogue** apparaît dans le tableur, avec des listes déroulantes pour le type, l’état et le statut. Un dossier **L’Accord Parfait — photos du site** est créé dans Google Drive.
 
