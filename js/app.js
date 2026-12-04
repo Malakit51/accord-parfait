@@ -288,6 +288,16 @@
     if (window.ResizeObserver) new ResizeObserver(function () { rdMesures(); rdDemande(); }).observe(document.body);
   }
 
+  // ---------- Accueil : avis clients, 4 tirés au hasard à chaque visite ----------
+  // Tous les avis sont écrits dans index.html (bloc « Ils en parlent ») ; ajouter ou retirer un avis = ajouter ou retirer son <figure>.
+  // Sans JavaScript, les 4 premiers s’affichent (les autres portent « hidden »).
+  var listeAvis = $('.r-avis-liste');
+  if (listeAvis) {
+    var avis = [].slice.call(listeAvis.querySelectorAll('figure'));
+    for (var ai = avis.length - 1; ai > 0; ai--) { var aj = Math.floor(Math.random() * (ai + 1)), at = avis[ai]; avis[ai] = avis[aj]; avis[aj] = at; }
+    avis.forEach(function (f, i) { f.hidden = i >= 4; listeAvis.appendChild(f); });
+  }
+
   // ---------- Partitions : les incontournables (rayon « Partitions » du catalogue) ----------
   var inc = $('#incontournables');
   if (inc) {

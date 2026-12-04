@@ -99,6 +99,7 @@
 .r-note span{font-size:88px;color:var(--encre)}
 .r-avis-source{color:var(--encre-2);margin-bottom:10px}
 .r-avis-liste{display:grid;grid-template-columns:1fr;gap:28px}
+.r-avis-liste figure[hidden]{display:none}
 .r-avis-liste figure{margin:0;padding-top:20px;border-top:2px solid var(--accent);display:flex;flex-direction:column;gap:14px}
 .r-avis-liste blockquote{margin:0;font-family:var(--f-citation);font-size:19px;line-height:1.5;color:var(--encre)}
 .r-avis-liste figcaption{font-size:14px;font-weight:600;color:var(--encre-2)}
