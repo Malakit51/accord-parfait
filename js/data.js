@@ -71,6 +71,18 @@ window.categoriser = function (it) {
   if (noms.indexOf(it.categorie) === -1) it.categorie = noms.indexOf(window.RAYON_SECOURS) !== -1 ? window.RAYON_SECOURS : noms[noms.length - 1];
   return it;
 };
+// Exemplaires en magasin (q) et réservés (r) : colonnes « quantite » et « reserves » (vides = 1 exemplaire ;
+// « reserves » vide = tous si la fiche est « réservé »). Même calcul que stockDe_ dans Code.gs.
+window.stockDe = function (it) {
+  var q = Math.max(1, Math.min(99, Math.floor(Number(it.quantite)) || 1)), rs = String(it.reserves == null ? '' : it.reserves).trim();
+  var r = rs === '' ? (it.statut === 'réservé' ? q : 0) : Math.max(0, Math.min(q, Math.floor(Number(rs)) || 0));
+  return { q: q, r: r };
+};
+window.estGaucher = function (it) { return /^oui$/i.test(String(it.gaucher || '').trim()); };
+// Version légère d’une photo pour les vignettes : photos Google Drive (sz=w…) et photos du site (…/1.jpg → …/1-640.jpg)
+window.vignette = function (u, largeur) {
+  return String(u || '').replace(/((?:^|\/)img\/instruments\/[^\/]+\/1)\.jpg$/, '$1-640.jpg').replace(/([?&]sz=)w\d+/, '$1w' + (largeur || 640));
+};
 // Marques que Mathieu peut commander, par rayon : remplacées par l’onglet « Marques sur commande » du tableur quand il est rempli.
 // Vide = on montre les marques déjà vues en rayon. [À COMPLÉTER avec Mathieu]
 window.MARQUES_COMMANDE = {};

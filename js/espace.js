@@ -6,7 +6,7 @@
   var DEMO = !CFG.API_URL;
   var RAYONS = window.RAYONS || [];
   var rayon = function (nom) { return RAYONS.filter(function (r) { return r.nom === nom; })[0] || null; };
-  var court = function (it) { var r = rayon(it.categorie); return (it.sous_type || (r ? r.court : it.categorie || '')) + (/^oui$/i.test(it.gaucher || '') ? ' · gaucher' : ''); };
+  var court = function (it) { var r = rayon(it.categorie); return (it.sous_type || (r ? r.court : it.categorie || '')) + (window.estGaucher(it) ? ' · gaucher' : ''); };
   var ETATS = ['Neuf', 'Occasion'];
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -14,12 +14,7 @@
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
   var sansAccents = function (s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
   var prixSaisi = function (v) { return Math.round(Number(String(v).replace(/\s/g, '').replace(',', '.').replace(/[^\d.]/g, ''))); };
-  // Quantité : exemplaires en magasin (q) et réservés (r). Fiches d’avant la quantité : 1 exemplaire.
-  function stockDe(it) {
-    var q = Math.max(1, Math.min(99, Math.floor(Number(it.quantite)) || 1)), rs = String(it.reserves == null ? '' : it.reserves).trim();
-    var r = rs === '' ? (it.statut === 'réservé' ? q : 0) : Math.max(0, Math.min(q, Math.floor(Number(rs)) || 0));
-    return { q: q, r: r };
-  }
+  var stockDe = window.stockDe;  // exemplaires en magasin (q) et réservés (r) : js/data.js
   // Un mouvement (vendu / réservé / disponible, ou nouvelle quantité) : même calcul que le script, pour afficher tout de suite
   function mouvement(it, statut, quantite, resa) {
     var s = stockDe(it), st = it.statut;
@@ -284,7 +279,7 @@
     $('#valeur-bilan').textContent = euros(valeur) + ' en rayon';
     $('#liste').innerHTML = l.map(function (it) {
       return '<li><button type="button" class="ligne" data-id="' + esc(it.id) + '">' +
-        '<span class="mini' + (it.photo ? '' : ' sans-photo') + '">' + (it.photo ? '<img src="' + esc(String(it.photo).replace(/(\/1)\.jpg$/, '$1-640.jpg').replace(/([?&]sz=)w\d+/, '$1w320')) + '" alt="" loading="lazy">' : '') + '</span>' +
+        '<span class="mini' + (it.photo ? '' : ' sans-photo') + '">' + (it.photo ? '<img src="' + esc(window.vignette(it.photo, 320)) + '" alt="" loading="lazy">' : '') + '</span>' +
         '<span class="txt"><strong>' + esc(it.nom) + '</strong><span>' + euros(it.prix) + ' · ' + esc(court(it)) + ' · ' + esc(it.etat) +
         (photosDe(it).length ? ' · ' + (photosDe(it).length + 1) + ' photos' : '') + texteStock(it, ' · ') + '</span></span>' +
         '<span class="pastille s-' + sansAccents(it.statut) + '">' + esc(it.statut) + '</span></button></li>';
@@ -442,7 +437,7 @@
     courant = trouver(id); if (!courant) return;
     var img = $('#p-img'); img.hidden = !courant.photo; if (courant.photo) img.src = courant.photo;
     $('#p-nom').textContent = courant.nom;
-    $('#p-infos').textContent = courant.categorie + (courant.sous_type ? ' (' + courant.sous_type + ')' : '') + (/^oui$/i.test(courant.gaucher || '') ? ' · gaucher' : '') + ' · ' + courant.etat + ' · ajouté le ' + courant.date_ajout.split('-').reverse().join('/');
+    $('#p-infos').textContent = courant.categorie + (courant.sous_type ? ' (' + courant.sous_type + ')' : '') + (window.estGaucher(courant) ? ' · gaucher' : '') + ' · ' + courant.etat + (courant.date_ajout ? ' · ajouté le ' + String(courant.date_ajout).split('-').reverse().join('/') : '');
     $('#p-prix-champ').value = courant.prix;
     $('#p-voir').href = 'instrument.html?id=' + encodeURIComponent(courant.id);
     if (window.Partage && courant.photo) Partage.preparer(courant.photo);
@@ -576,7 +571,7 @@
     $('#a-photos-aide').textContent = '★ : en faire la photo principale. × : retirer. Les changements de photos sont enregistrés tout de suite.';
     $$('#f-ajout input[name=categorie]').forEach(function (x) { x.checked = x.value === it.categorie; });
     majSous(it.sous_type || '');
-    $('#gaucher').checked = /^oui$/i.test(it.gaucher || '');
+    $('#gaucher').checked = window.estGaucher(it);
     var e = $('#f-ajout input[name=etat][value="' + it.etat + '"]'); if (e) e.checked = true;
     $('#marque').value = it.marque || ''; $('#modele').value = it.nom || '';
     $('#prix').value = it.prix || ''; $('#desc').value = it.description || '';
@@ -837,9 +832,8 @@
   // Affichage immédiat avec les derniers réglages connus sur ce téléphone, puis relecture du tableur
   // (2 à 4 secondes) : on remplace seulement si Mathieu n’a encore rien touché.
   var paramTouche = false;
-  function paramEnMemoire() { try { var c = JSON.parse(localStorage.getItem('ap-infos')); return c && c.infos; } catch (e) { return null; } }
   function chargerParametres() {
-    var m = !DEMO && paramEnMemoire();
+    var m = !DEMO && IS.enMemoire();
     paramTouche = false; $('#f-param .erreur').hidden = true;
     if (m) remplirParam(IS.completer(m));
     $('#chargement-param').hidden = !!m; $('#f-param').hidden = !m;
@@ -879,7 +873,7 @@
   // Partager un instrument (Facebook, Instagram, WhatsApp…) avec sa photo et un texte prêt
   function partagerInstrument(it, nouveau) {
     if (!it || !window.Partage) return;
-    var resume = Partage.resume(it, euros, /^partitions$/i.test(it.categorie || ''));
+    var resume = Partage.resume(it, euros, (rayon(it.categorie) || {}).slug === 'partitions');
     Partage.partager({ photo: it.photoLocale || it.photo, message: toast,
       url: new URL('instrument.html?id=' + encodeURIComponent(it.id), location.href).href,
       texte: (nouveau ? 'Nouveau au magasin : ' : '') + resume + '. À essayer à L’Accord Parfait, 5 rue Gambetta, Reims' });

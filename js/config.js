@@ -6,6 +6,5 @@
 //   Ce qui protège l’Espace Mathieu, c’est le code à 6 chiffres, qui n’est jamais dans ce dépôt.
 window.CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbwanLqBi6D3xbBH4YOxwa_6TMBpLJKDgQ1aGlBAkfnOveCk4_jzM8cEtLBj1J9m-3-i/exec',
-  TELEPHONE: '03 26 47 33 68',
   DUREE_RESERVATION: '48 h'
 };

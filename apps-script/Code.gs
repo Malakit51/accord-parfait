@@ -4,14 +4,14 @@
  * Ce script vit dans le tableur Google du magasin (Extensions > Apps Script).
  * Il est déployé en « Application web » : exécuter en tant que « Moi », accès « Tout le monde ».
  *
- *  - GET  ?action=catalogue      → instruments « disponible » et « réservé », pour le site public.
+ *  - GET  ?action=catalogue      → instruments « disponible » et « réservé » (+ neufs vendus depuis moins de 30 jours) ;
+ *         ?action=infos / vu     → Paramètres du site et avis ; compteur de visites (Mon bilan).
  *  - POST {action, code, …}      → actions de l’Espace Mathieu, protégées par le code à 6 chiffres.
- *  - POST {action: reserver | partition | contact, …} → formulaires publics du site :
+ *  - POST {action: reserver | commande | partition | contact, …} → formulaires publics du site :
  *    une ligne dans l’onglet « Demandes » + un e-mail au magasin. Une réservation passe
  *    l’instrument en « réservé ».
  *
  * E-mails : envoyés au propriétaire du script (le compte Google qui l’a déployé).
- * Pour une autre adresse : Paramètres du projet › Propriétés du script › EMAIL_MAGASIN.
  * Après une mise à jour qui ajoute les e-mails : lancer testerEmail() une fois pour autoriser l’envoi.
  *
  * Première installation : lancer la fonction installer() une fois (menu ▶ Exécuter).
@@ -21,7 +21,7 @@
  * Pour changer le code : lancer nouveauCode().
  *
  * Rayons (catégories) : onglet « Rayons » du tableur, une ligne par rayon, dans l’ordre d’affichage.
- * Le site et l’Espace le relisent tout seuls (une minute au plus). Garde-fous :
+ * Le site et l’Espace le relisent tout seuls. Garde-fous :
  *  - l’« adresse » (en-rayon.html?cat=…) se remplit toute seule et ne change plus, même si on renomme ;
  *  - pour renommer un rayon qui contient déjà des instruments : renommerRayon('Ancien nom', 'Nouveau nom') ;
  *  - un instrument dont le rayon a disparu s’affiche dans « Autres instruments » (rien n’est perdu) ;
@@ -78,7 +78,7 @@ var EMAILS_MAX_JOUR = 20;
 var INFOS = 'Infos du site';
 var JOURS_SEMAINE = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 var AMBIANCES = ['noir', 'rouge', 'clair'];
-var DUREES = ['24 h', '48 h', '3 jours', '1 semaine'];
+var DUREES = Object.keys(DUREES_HEURES);
 var HORAIRES_DEFAUT = '10:00-12:00, 14:00-19:00';
 var ANNONCE_MAX = 160;
 // Onglet « Avis » : avis Google cités sur l’accueil, gérés par Mathieu (écran « Avis clients » de l’Espace).
@@ -102,7 +102,7 @@ var INFOS_DEFAUT = [
 function installer() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var f = ss.getSheetByName(FEUILLE) || ss.insertSheet(FEUILLE, 0);
-  f.getRange(1, 1, 1, COLONNES.length).setValues([COLONNES]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+  enTete_(f, COLONNES);
   f.setFrozenRows(1);
   f.getRange('A:A').setNumberFormat('@');
   f.getRange('J:J').setNumberFormat('@');
@@ -121,58 +121,6 @@ function installer() {
   feuilleInfos_();
   if (!props.getProperty('CODE')) nouveauCode();
   else Logger.log('Installation terminée. Le code de l’Espace Mathieu reste inchangé (lancer nouveauCode() pour en créer un autre).');
-}
-
-// ───────────── Bascule sur le compte Google du magasin (à lancer une fois, dans la COPIE du tableur) ─────────────
-// La copie du tableur garde les adresses des photos rangées dans le Drive de l’ancien compte : si l’ancien
-// compte les efface, elles disparaissent du site. Cette fonction recopie chaque photo dans un dossier de
-// CE compte, met les adresses à jour, et repart de réglages propres. Elle peut être relancée sans risque :
-// elle reprend là où elle s’est arrêtée (Google limite un lancement à 6 minutes).
-// Prérequis : le dossier photos de l’ancien compte partagé en lecture avec ce compte.
-function basculerSurCeCompte() {
-  var debut = Date.now(), moi = Session.getEffectiveUser().getEmail(), props = PropertiesService.getScriptProperties();
-  Logger.log('Compte : ' + moi);
-  // 1. Dossier photos à ce compte (la copie a pu garder celui de l’ancien compte)
-  var idDossier = props.getProperty('DOSSIER_PHOTOS'), dossier = null;
-  try { dossier = DriveApp.getFolderById(idDossier); if (dossier.getOwner().getEmail() !== moi) dossier = null; } catch (x) { dossier = null; }
-  if (!dossier) {
-    dossier = DriveApp.createFolder('L’Accord Parfait — photos du site');
-    dossier.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    props.setProperty('DOSSIER_PHOTOS', dossier.getId());
-    Logger.log('Nouveau dossier photos créé dans ce Drive.');
-  }
-  // 2. Réglages propres : e-mails au propriétaire de ce compte, compteurs remis à zéro
-  ['EMAIL_MAGASIN', 'VISITES_JOUR', 'EMAILS_JOUR'].forEach(function (k) { props.deleteProperty(k); });
-  // 3. Photos : copie de celles qui n’appartiennent pas à ce compte
-  var f = feuille_(), n = f.getLastRow();
-  if (n < 2) { Logger.log('Catalogue vide.'); return; }
-  var cP = COLONNES.indexOf('photo') + 1, cPs = COLONNES.indexOf('photos') + 1;
-  var photos = f.getRange(2, cP, n - 1, 1).getValues(), autres = f.getRange(2, cPs, n - 1, 1).getValues();
-  var faites = 0, deja = 0, echecs = 0, fini = true, memo = {};
-  function copier(url) {
-    var m = String(url).match(/[?&]id=([\w-]+)/);
-    if (!m) return url;  // photo du site (GitHub) : rien à faire
-    if (memo[m[1]]) return url.replace(m[1], memo[m[1]]);
-    var fichier = DriveApp.getFileById(m[1]);
-    if (fichier.getOwner() && fichier.getOwner().getEmail() === moi) { deja++; return url; }
-    var copie = fichier.makeCopy(fichier.getName(), dossier);
-    copie.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    memo[m[1]] = copie.getId(); faites++;
-    return url.replace(m[1], copie.getId());
-  }
-  for (var i = 0; i < n - 1; i++) {
-    if (Date.now() - debut > 270000) { fini = false; break; }  // 4 min 30 : on s’arrête proprement
-    try {
-      var p0 = String(photos[i][0] || ''), p1 = p0 ? copier(p0) : '';
-      var l = String(autres[i][0] || '').split(/\s*\n\s*/).filter(String), l1 = l.map(copier);
-      if (p1 !== p0) f.getRange(i + 2, cP).setValue(p1);
-      if (l1.join('\n') !== l.join('\n')) f.getRange(i + 2, cPs).setValue(l1.join('\n'));
-    } catch (x) { echecs++; Logger.log('Ligne ' + (i + 2) + ' : ' + x.message); }
-  }
-  viderCache_();
-  Logger.log('Photos recopiées : ' + faites + ' · déjà à ce compte : ' + deja + ' · échecs : ' + echecs);
-  Logger.log(fini ? 'Terminé. Code de l’Espace : ' + (props.getProperty('CODE') ? 'présent (inchangé).' : 'ABSENT : lancer nouveauCode() ou le saisir dans les propriétés.')
-                  : 'Pas fini (limite de temps) : relancez basculerSurCeCompte().');
 }
 
 // ───────────── Photos encore servies par le dépôt GitHub (16 instruments de l’ancien site) ─────────────
@@ -258,16 +206,17 @@ function doGet(e) {
   if (action !== 'catalogue') return json_({ ok: false, erreur: 'Action inconnue' });
   var enCache = cacheLire_('catalogue');
   if (enCache) return texteJson_(enCache);
+  var gen = generation_();
   var limite = Utilities.formatDate(new Date(Date.now() - JOURS_VENDU * 864e5), 'Europe/Paris', 'yyyy-MM-dd');
   var items = lire_().filter(function (it) {
-    return it.statut === 'disponible' || it.statut === 'réservé' || (it.statut === 'vendu' && it.date_vendu && it.date_vendu >= limite);
+    return it.statut === 'disponible' || it.statut === 'réservé' || (it.statut === 'vendu' && it.etat !== 'Occasion' && it.date_vendu && it.date_vendu >= limite);
   }).map(function (it) {
     // Seules les colonnes prévues partent sur Internet : une colonne ajoutée à la main
     // dans le tableur (prix d’achat, fournisseur, note…) reste privée.
     var o = {}; COLONNES.forEach(function (c) { if (it[c] != null) o[c] = it[c]; }); return o;
   });
   var sortie = JSON.stringify({ ok: true, items: items, marques: lireMarques_(), rayons: lireRayons_() });
-  cacheEcrire_('catalogue', sortie);
+  cacheEcrire_('catalogue', sortie, gen);
   return texteJson_(sortie);
 }
 
@@ -281,7 +230,8 @@ function doPost(e) {
   if (verif) return json_({ ok: false, erreur: verif, code: 'refuse' });
 
   if (d.action === 'stock' || d.action === 'demandes') try { verifierEcheances_(); } catch (x) {}
-  // Lectures : sans verrou (elles ne se gênent pas), et tout ce que l’Espace affiche en une seule réponse
+  // Lectures : sans verrou (elles ne se gênent pas), et tout ce que l’Espace affiche en une seule réponse.
+  // Les écritures passent ensuite, une à la fois, sous le verrou du script.
   try {
     if (d.action === 'connexion') return json_({ ok: true });
     if (d.action === 'stock') { avecVerrouVisites_(bilanDuMois_, 200); return stockEspace_(); }
@@ -297,20 +247,17 @@ function doPost(e) {
   try {
     verrou.waitLock(20000);
     switch (d.action) {
-      case 'connexion': return json_({ ok: true });
-      case 'stock':     return json_({ ok: true, items: lire_(), rayons: lireRayons_() });
       case 'ajouter':   return json_(ajouter_(d));
       case 'modifier':  return json_(modifier_(d));
       case 'supprimer': return json_(supprimer_(d));
       case 'ajouterPhoto': return json_(ajouterPhoto_(d));
       case 'retirerPhoto': return json_(retirerPhoto_(d));
       case 'photoPrincipale': return json_(photoPrincipale_(d));
-      case 'demandes': return json_(listeDemandes_());
       case 'traiter': return json_(traiter_(d));
       case 'prolonger': return json_(prolonger_(d));
       case 'supprimerDemandes': return json_(supprimerDemandes_(d));
-      case 'reglages': return json_(d.infos ? enregistrerInfos_(d.infos) : { ok: true, infos: lireInfos_() });
-      case 'avis':     return json_(d.liste ? enregistrerAvis_(d.liste) : { ok: true, avis: lireAvis_() });
+      case 'reglages': return json_(enregistrerInfos_(d.infos));
+      case 'avis':     return json_(enregistrerAvis_(d.liste));
       default:          return json_({ ok: false, erreur: 'Action inconnue' });
     }
   } catch (x) {
@@ -351,7 +298,7 @@ function ajouter_(d) {
   it.statut = 'disponible';
   it.quantite = it.quantite >= 1 ? it.quantite : 1;
   it.reserves = 0;
-  it.date_ajout = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');
+  it.date_ajout = auj_();
   it.photo = d.photo ? enregistrerPhoto_(d.photo, it.id) : '';
   feuille_().appendRow(COLONNES.map(function (c) { return it[c] == null ? '' : it[c]; }));
   viderCache_();
@@ -401,8 +348,7 @@ function stockDe_(it) {
 //  - quantite : nouvelle quantité en magasin (une fiche vendue revient en vente : nouvel arrivage).
 // Avec 1 exemplaire, c’est exactement le fonctionnement d’avant (trois statuts).
 function mouvement_(f, n, statut, quantite, reservation, sansClore) {
-  var v = f.getRange(n, 1, 1, COLONNES.length).getValues()[0], it = {};
-  COLONNES.forEach(function (k, i) { it[k] = v[i]; });
+  var it = fiche_(f.getRange(n, 1, 1, COLONNES.length).getValues()[0]);
   var s = stockDe_(it), avant = String(it.statut), st = avant;
   var vente = false, venteResa = false, annule = false;  // pour l’onglet « Ventes » (bilan)
   if (quantite >= 1) {
@@ -427,7 +373,7 @@ function mouvement_(f, n, statut, quantite, reservation, sansClore) {
   var rendue = !annule && (venteResa || (statut === 'disponible' && s.r < stockDe_(it).r));
   if (rendue && !sansClore) try { clore_(it.id, (statut === 'vendu' ? 'Vendu' : 'Remis en vente à la main') + ' le ' + dateCourte_(maintenantParis_())); } catch (x) {}
   if (st !== 'vendu') st = s.r >= s.q ? 'réservé' : 'disponible';
-  var auj = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');
+  var auj = auj_();
   var r = { quantite: s.q, reserves: s.r, statut: st, date_vendu: st === 'vendu' ? (avant === 'vendu' && jour_(it.date_vendu) || auj) : '' };
   f.getRange(n, COLONNES.indexOf('date_vendu') + 1).setNumberFormat('@');
   ['quantite', 'reserves', 'statut', 'date_vendu'].forEach(function (k) { f.getRange(n, COLONNES.indexOf(k) + 1).setValue(r[k]); });
@@ -496,6 +442,8 @@ function corbeille_(url) {
 
 // ───────────────────────────── Formulaires du site ─────────────────────────────
 
+// Formulaires publics. Chaque type de demande prépare sa ligne et son e-mail (demandeReservation_, …) ;
+// cette fonction fait le reste : anti-spam, limites, verrou, onglet « Demandes », e-mail au magasin.
 function demande_(d) {
   var c = d.champs || {};
   // Anti-spam : champ piège invisible rempli, ou formulaire envoyé en moins de 3 secondes → on fait semblant d’accepter
@@ -505,80 +453,37 @@ function demande_(d) {
   var cleHeure = resa ? 'reservations-heure' : 'demandes-heure', maxHeure = resa ? RESA_MAX_HEURE : DEMANDES_MAX_HEURE;
 
   var t = function (k, max) { return texte_(c[k], max); };
-  var nom = t('nom', 80), tel = t('tel', 40), contact = t('contact', 120);
+  var client = { nom: t('nom', 80), tel: t('tel', 40), contact: t('contact', 120) };
   if (!c.consentement) return { ok: false, erreur: 'Merci de cocher la case de consentement.' };
-  if (!nom) return { ok: false, erreur: 'Indiquez votre nom.' };
+  if (!client.nom) return { ok: false, erreur: 'Indiquez votre nom.' };
   if (resa) {
-    var telNorm = telephone_(tel);
-    if (!telNorm) return { ok: false, erreur: 'Ce numéro de téléphone ne semble pas valide : indiquez vos 10 chiffres (06…, 07…, 03…), ou +XX pour un numéro étranger.' };
-    tel = telAffiche_(telNorm);
+    client.telNorm = telephone_(client.tel);
+    if (!client.telNorm) return { ok: false, erreur: 'Ce numéro de téléphone ne semble pas valide : indiquez vos 10 chiffres (06…, 07…, 03…), ou +XX pour un numéro étranger.' };
+    client.tel = telAffiche_(client.telNorm);
   }
 
   var verrou = LockService.getScriptLock();
   try {
     verrou.waitLock(20000);
+  } catch (x) {
+    return { ok: false, erreur: 'Le site est très demandé en ce moment : réessayez dans une minute, ou appelez le magasin au 03 26 47 33 68.' };
+  }
+  try {
     // Compteur lu et écrit sous verrou : des envois simultanés ne peuvent pas le contourner
     var n = Number(cache.get(cleHeure) || 0);
     if (n >= maxHeure) return { ok: false, erreur: resa ? 'Beaucoup de réservations en ce moment : appelez le magasin au 03 26 47 33 68, il vous le met de côté.' : 'Trop de demandes en ce moment. Appelez le 03 26 47 33 68.' };
-    var ligne, sujet, corps, repondreA = '', idInstrument = '', garde = '';
-    if (resa) {
-      if (resaEnCours_(telNorm)) return { ok: false, erreur: 'Vous avez déjà une réservation en cours avec ce numéro. Pour en faire une autre, appelez le magasin au 03 26 47 33 68.' };
-      var n0 = ligneDe_(String(c.id || ''));
-      if (!n0) return { ok: false, erreur: 'Cet instrument n’est plus en rayon.' };
-      var f = feuille_(), v = f.getRange(n0, 1, 1, COLONNES.length).getValues()[0];
-      var it = {}; COLONNES.forEach(function (k, i) { it[k] = v[i]; });
-      var sq = stockDe_(it);
-      if (it.statut === 'vendu' || sq.r >= sq.q) return { ok: false, erreur: 'Désolé, cet instrument vient d’être réservé. Appelez le 03 26 47 33 68 : il sera peut-être de nouveau disponible.', deja: true };
-      mouvement_(f, n0, 'réservé', 0, false);
-      viderCache_();
-      ligne = ['réservation', it.nom + ' (' + it.prix + ' €)' + (sq.q > 1 ? ' — 1 exemplaire sur ' + sq.q : ''), nom, tel, ''];
-      idInstrument = it.id;
-      garde = echeance_(new Date());
-      sujet = 'Réservation : ' + it.nom + ' — ' + nom;
-      corps = 'Nouvelle réservation depuis le site.\n\n' +
-        'Instrument : ' + it.nom + ' — ' + it.prix + ' €\n' +
-        'Client : ' + nom + '\nTéléphone : ' + tel + '\n\n' +
-        (sq.q > 1 ? 'Un exemplaire est mis de côté (' + (sq.r + 1) + ' réservé(s) sur ' + sq.q + ').\n' : 'L’instrument est passé en « réservé » sur le site.\n') +
-        'Rappelez le client pour confirmer. Gardé jusqu’au ' + dateLongue_(garde) + ' : s’il ne vient pas, ' +
-        (sq.q > 1 ? 'l’exemplaire est' : 'l’instrument est') + ' remis en vente tout seul. ' +
-        'Pour le garder plus longtemps : « Mon stock » › Demandes › Prolonger.\n\n' +
-        'Fiche : ' + SITE + 'instrument.html?id=' + encodeURIComponent(it.id);
-    } else if (d.action === 'commande') {
-      var modele = t('modele', 200), budget = t('budget', 60), rayon = t('categorie', 60), precisions = t('message', 1000);
-      if (!modele || !contact) return { ok: false, erreur: 'Indiquez le modèle recherché et un moyen de vous joindre.' };
-      if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact)) repondreA = contact;
-      ligne = ['commande', modele + (budget ? ' (budget : ' + budget + ')' : ''), nom, contact,
-        [rayon ? 'Rayon : ' + rayon : '', precisions].filter(String).join('\n')];
-      sujet = 'Demande de commande : ' + modele + ' — ' + nom;
-      corps = 'Nouvelle demande de commande depuis le site.\n\n' +
-        'Modèle recherché : ' + modele + '\nBudget : ' + (budget || '—') + '\nRayon : ' + (rayon || '—') + '\n' +
-        (precisions ? 'Précisions : ' + precisions + '\n' : '') +
-        'Client : ' + nom + '\nContact : ' + contact + '\n\nRappelez le client avec un prix et un délai.' +
-        (repondreA ? '\n\n(Répondre à cet e-mail écrit directement au client.)' : '');
-    } else if (d.action === 'partition') {
-      var titre = t('titre', 200), instr = t('instrument', 80);
-      if (!titre || !tel) return { ok: false, erreur: 'Indiquez la partition et votre téléphone.' };
-      ligne = ['partition', '', nom, tel, titre + (instr ? ' (' + instr + ')' : '')];
-      sujet = 'Commande de partition : ' + titre + ' — ' + nom;
-      corps = 'Nouvelle commande de partition depuis le site.\n\n' +
-        'Partition : ' + titre + '\nInstrument : ' + (instr || '—') + '\n' +
-        'Client : ' + nom + '\nTéléphone : ' + tel + '\n\nRappelez le client quand elle arrive au magasin.';
-    } else {
-      var msg = t('message', 2000);
-      if (!contact || !msg) return { ok: false, erreur: 'Indiquez un moyen de vous répondre et votre message.' };
-      if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact)) repondreA = contact;
-      ligne = ['message', '', nom, contact, msg];
-      sujet = 'Message du site — ' + nom;
-      corps = 'Nouveau message depuis le site.\n\nDe : ' + nom + '\nContact : ' + contact + '\n\n' + msg +
-        (repondreA ? '\n\n(Répondre à cet e-mail écrit directement au client.)' : '');
-    }
+    var r = (resa ? demandeReservation_ : d.action === 'commande' ? demandeCommande_ : d.action === 'partition' ? demandePartition_ : demandeMessage_)(t, client, c);
+    if (r.erreur) return { ok: false, erreur: r.erreur, deja: r.deja };
     var fd = feuilleDemandes_();
-    fd.appendRow([Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm')].concat(ligne).concat([false, idInstrument]));
+    fd.appendRow([dateDemande_(new Date())].concat(r.ligne).concat([false, r.idInstrument || '']));
     fd.getRange(fd.getLastRow(), 7).insertCheckboxes();
-    if (garde) { fd.getRange(fd.getLastRow(), 9, 1, 2).setNumberFormat('@').setValues([[garde, '']]); noterEcheance_(garde); }
+    if (r.garde) { fd.getRange(fd.getLastRow(), 9, 1, 2).setNumberFormat('@').setValues([[r.garde, '']]); noterEcheance_(r.garde); }
     cache.put(cleHeure, String(n + 1), 3600);
     viderCache_();
-    var mail = { to: destinataire_(), subject: '[Site] ' + sujet, body: corps, name: 'Site L’Accord Parfait' };
+    // Commande et message : si le client a laissé un e-mail, « Répondre » lui écrit directement
+    var repondreA = (d.action === 'commande' || d.action === 'contact') && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(client.contact) ? client.contact : '';
+    var mail = { to: destinataire_(), subject: '[Site] ' + r.sujet, name: 'Site L’Accord Parfait',
+      body: r.corps + (repondreA ? '\n\n(Répondre à cet e-mail écrit directement au client.)' : '') };
     if (repondreA) mail.replyTo = repondreA;
     var nMails = emailsDuJour_();
     if (nMails === EMAILS_MAX_JOUR) mail = { to: destinataire_(), name: 'Site L’Accord Parfait',
@@ -587,34 +492,95 @@ function demande_(d) {
         'Pour ne pas remplir votre boîte, les suivantes n’envoient plus d’e-mail jusqu’à demain. ' +
         'Elles sont toutes enregistrées : ouvrez « Mon stock » › Demandes pour les voir.' };
     if (nMails <= EMAILS_MAX_JOUR) try { MailApp.sendEmail(mail); } catch (x) { /* la demande reste dans l’onglet Demandes */ }
-    return garde ? { ok: true, jusqu: dateLongue_(garde) } : { ok: true };
+    return r.garde ? { ok: true, jusqu: dateLongue_(r.garde) } : { ok: true };
+  } catch (x) {
+    return { ok: false, erreur: 'Un souci technique a empêché l’envoi : appelez le magasin au 03 26 47 33 68.' };
   } finally {
     try { verrou.releaseLock(); } catch (x) {}
   }
 }
 
-// Espace Mathieu : les 150 dernières demandes, les plus récentes d’abord
+// Chaque type de demande renvoie { ligne: [type, instrument, nom, contact, message], sujet, corps } ou { erreur }.
+// Sous verrou.
+function demandeReservation_(t, client, c) {
+  if (resaEnCours_(client.telNorm)) return { erreur: 'Vous avez déjà une réservation en cours avec ce numéro. Pour en faire une autre, appelez le magasin au 03 26 47 33 68.' };
+  var n0 = ligneDe_(String(c.id || ''));
+  if (!n0) return { erreur: 'Cet instrument n’est plus en rayon.' };
+  var f = feuille_(), it = fiche_(f.getRange(n0, 1, 1, COLONNES.length).getValues()[0]);
+  var sq = stockDe_(it);
+  if (it.statut === 'vendu' || sq.r >= sq.q) return { erreur: 'Désolé, cet instrument vient d’être réservé. Appelez le 03 26 47 33 68 : il sera peut-être de nouveau disponible.', deja: true };
+  mouvement_(f, n0, 'réservé', 0, false);
+  var garde = echeance_(new Date());
+  return {
+    ligne: ['réservation', it.nom + ' (' + it.prix + ' €)' + (sq.q > 1 ? ' — 1 exemplaire sur ' + sq.q : ''), client.nom, client.tel, ''],
+    idInstrument: it.id, garde: garde,
+    sujet: 'Réservation : ' + it.nom + ' — ' + client.nom,
+    corps: 'Nouvelle réservation depuis le site.\n\n' +
+      'Instrument : ' + it.nom + ' — ' + it.prix + ' €\n' +
+      'Client : ' + client.nom + '\nTéléphone : ' + client.tel + '\n\n' +
+      (sq.q > 1 ? 'Un exemplaire est mis de côté (' + (sq.r + 1) + ' réservé(s) sur ' + sq.q + ').\n' : 'L’instrument est passé en « réservé » sur le site.\n') +
+      'Rappelez le client pour confirmer. Gardé jusqu’au ' + dateLongue_(garde) + ' : s’il ne vient pas, ' +
+      (sq.q > 1 ? 'l’exemplaire est' : 'l’instrument est') + ' remis en vente tout seul. ' +
+      'Pour le garder plus longtemps : « Mon stock » › Demandes › Prolonger.\n\n' +
+      'Fiche : ' + SITE + 'instrument.html?id=' + encodeURIComponent(it.id)
+  };
+}
+function demandeCommande_(t, client) {
+  var modele = t('modele', 200), budget = t('budget', 60), rayon = t('categorie', 60), precisions = t('message', 1000);
+  if (!modele || !client.contact) return { erreur: 'Indiquez le modèle recherché et un moyen de vous joindre.' };
+  return {
+    ligne: ['commande', modele + (budget ? ' (budget : ' + budget + ')' : ''), client.nom, client.contact,
+      [rayon ? 'Rayon : ' + rayon : '', precisions].filter(String).join('\n')],
+    sujet: 'Demande de commande : ' + modele + ' — ' + client.nom,
+    corps: 'Nouvelle demande de commande depuis le site.\n\n' +
+      'Modèle recherché : ' + modele + '\nBudget : ' + (budget || '—') + '\nRayon : ' + (rayon || '—') + '\n' +
+      (precisions ? 'Précisions : ' + precisions + '\n' : '') +
+      'Client : ' + client.nom + '\nContact : ' + client.contact + '\n\nRappelez le client avec un prix et un délai.'
+  };
+}
+function demandePartition_(t, client) {
+  var titre = t('titre', 200), instr = t('instrument', 80);
+  if (!titre || !client.tel) return { erreur: 'Indiquez la partition et votre téléphone.' };
+  return {
+    ligne: ['partition', '', client.nom, client.tel, titre + (instr ? ' (' + instr + ')' : '')],
+    sujet: 'Commande de partition : ' + titre + ' — ' + client.nom,
+    corps: 'Nouvelle commande de partition depuis le site.\n\n' +
+      'Partition : ' + titre + '\nInstrument : ' + (instr || '—') + '\n' +
+      'Client : ' + client.nom + '\nTéléphone : ' + client.tel + '\n\nRappelez le client quand elle arrive au magasin.'
+  };
+}
+function demandeMessage_(t, client) {
+  var msg = t('message', 2000);
+  if (!client.contact || !msg) return { erreur: 'Indiquez un moyen de vous répondre et votre message.' };
+  return {
+    ligne: ['message', '', client.nom, client.contact, msg],
+    sujet: 'Message du site — ' + client.nom,
+    corps: 'Nouveau message depuis le site.\n\nDe : ' + client.nom + '\nContact : ' + client.contact + '\n\n' + msg
+  };
+}
+
 // Compte les e-mails de la journée (renvoie le nombre avant celui-ci). Appelé sous verrou.
 function emailsDuJour_() {
   var props = PropertiesService.getScriptProperties();
-  var jour = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');
+  var jour = auj_();
   var v = String(props.getProperty('EMAILS_JOUR') || '').split('|');
   var n = v[0] === jour ? Number(v[1]) || 0 : 0;
   props.setProperty('EMAILS_JOUR', jour + '|' + (n + 1));
   return n;
 }
 
+// Espace Mathieu : les 150 dernières demandes, les plus récentes d’abord
 function listeDemandes_() {
   var f = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DEMANDES);
   if (!f || f.getLastRow() < 2) return { ok: true, items: [] };
-  var n = f.getLastRow() - 1, debut = Math.max(2, f.getLastRow() - 149);
+  var debut = Math.max(2, f.getLastRow() - 149);
   var v = f.getRange(debut, 1, f.getLastRow() - debut + 1, COLONNES_DEMANDES.length).getValues();
   var items = v.map(function (l, i) {
     var it = { ligne: debut + i };
     COLONNES_DEMANDES.forEach(function (c, k) {
       var x = l[k];
       if (c === 'garde_jusqu_au') { it[c] = echTexte_(x); return; }
-      it[c === 'traitée' ? 'traitee' : c] = c === 'traitée' ? x === true : (x instanceof Date ? Utilities.formatDate(x, 'Europe/Paris', 'dd/MM/yyyy HH:mm') : String(x == null ? '' : x));
+      it[c === 'traitée' ? 'traitee' : c] = c === 'traitée' ? x === true : dateDemande_(x);
     });
     return it;
   }).filter(function (it) { return it.nom; }).reverse();  // sans nom : demande supprimée (voir supprimerDemandes_)
@@ -625,9 +591,7 @@ function listeDemandes_() {
 function traiter_(d) {
   var f = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DEMANDES), n = Number(d.ligne);
   if (!f || !(n >= 2) || n > f.getLastRow()) return { ok: false, erreur: 'Demande introuvable.' };
-  var date = f.getRange(n, 1).getValue();
-  if (date instanceof Date) date = Utilities.formatDate(date, 'Europe/Paris', 'dd/MM/yyyy HH:mm');
-  if (String(date) !== String(d.date)) return { ok: false, erreur: 'La liste a changé : rechargez-la.' };
+  if (dateDemande_(f.getRange(n, 1).getValue()) !== String(d.date)) return { ok: false, erreur: 'La liste a changé : rechargez-la.' };
   var c = f.getRange(n, COLONNES_DEMANDES.indexOf('traitée') + 1);
   c.insertCheckboxes(); c.setValue(!!d.traitee);
   viderCache_();
@@ -761,8 +725,7 @@ function supprimerDemandes_(d) {
     var ligne = Number(x && x.ligne);
     if (!(ligne >= 2) || ligne > fd.getLastRow()) { refusees++; return; }
     var l = fd.getRange(ligne, 1, 1, largeur).getValues()[0];
-    var date = l[0] instanceof Date ? Utilities.formatDate(l[0], 'Europe/Paris', 'dd/MM/yyyy HH:mm') : String(l[0]);
-    if (date !== String(x.date) || !String(l[3] || '')) { refusees++; return; }
+    if (dateDemande_(l[0]) !== String(x.date) || !String(l[3] || '')) { refusees++; return; }
     if (l[1] === 'réservation' && echTexte_(l[8]) && !String(l[9] || '')) { refusees++; return; }
     fd.getRange(ligne, 4, 1, 3).setNumberFormat('@').setValues([['', '', quand]]);
     n++;
@@ -772,13 +735,18 @@ function supprimerDemandes_(d) {
   return { ok: true, n: n, refusees: refusees };
 }
 
+// Date d’une demande telle que l’Espace l’affiche et la renvoie (« 04/12/2026 15:30 ») ; sert aussi de contrôle
+// (la ligne n’a pas bougé entre l’affichage et l’action). jourDemande_ : la même en « 2026-12-04 » (bilan, purge).
+function dateDemande_(x) { return x instanceof Date ? Utilities.formatDate(x, 'Europe/Paris', 'dd/MM/yyyy HH:mm') : String(x == null ? '' : x); }
+function jourDemande_(x) { return x instanceof Date ? Utilities.formatDate(x, 'Europe/Paris', 'yyyy-MM-dd') : (String(x).match(/^(\d\d)\/(\d\d)\/(\d{4})/) || []).slice(1).reverse().join('-'); }
+
 function feuilleDemandes_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var f = ss.getSheetByName(DEMANDES);
-  if (f && f.getLastColumn() < COLONNES_DEMANDES.length) f.getRange(1, 1, 1, COLONNES_DEMANDES.length).setValues([COLONNES_DEMANDES]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+  if (f && f.getLastColumn() < COLONNES_DEMANDES.length) enTete_(f, COLONNES_DEMANDES);
   if (!f) {
     f = ss.insertSheet(DEMANDES);
-    f.getRange(1, 1, 1, COLONNES_DEMANDES.length).setValues([COLONNES_DEMANDES]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+    enTete_(f, COLONNES_DEMANDES);
     f.setFrozenRows(1);
     f.getRange('A:G').setNumberFormat('@');
     f.setColumnWidth(3, 260); f.setColumnWidth(6, 400);
@@ -787,7 +755,7 @@ function feuilleDemandes_() {
 }
 
 function destinataire_() {
-  return PropertiesService.getScriptProperties().getProperty('EMAIL_MAGASIN') || Session.getEffectiveUser().getEmail();
+  return Session.getEffectiveUser().getEmail();
 }
 
 // À lancer une fois depuis l’éditeur après la mise à jour : autorise l’envoi d’e-mails et vérifie l’adresse.
@@ -827,20 +795,29 @@ function resaEnCours_(telNorm) {
 }
 
 function texte_(v, max) {
-  var x = String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, max);
-  return /^[=+\-@]/.test(x) ? "'" + x : x;
+  return sur_(String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, max));
 }
+// Une cellule qui commence par = + - @ serait lue comme une formule : l’apostrophe force du texte (invisible dans le tableur)
+function sur_(v) { v = String(v == null ? '' : v); return /^[=+\-@]/.test(v) ? "'" + v : v; }
 
 // ───────────────────────────── Outils ─────────────────────────────
 
+// Les écritures visent les colonnes du Catalogue par leur position (ordre de COLONNES) : si quelqu’un en a inséré
+// ou déplacé une à la main, on refuse d’écrire plutôt que de ranger les prix dans la mauvaise colonne.
+// Les colonnes ajoutées APRÈS les colonnes prévues (prix d’achat, note…) ne gênent pas et restent privées.
+var feuilleVue_ = null;
 function feuille_() {
+  if (feuilleVue_) return feuilleVue_;
   var f = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(FEUILLE);
   if (!f) throw new Error('Onglet « ' + FEUILLE + ' » introuvable : lancer installer().');
   if (f.getLastColumn() < COLONNES.length) {
-    f.getRange(1, 1, 1, COLONNES.length).setValues([COLONNES]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+    enTete_(f, COLONNES);
     f.setColumnWidth(COLONNES.length, 220);
   }
-  return f;
+  var tete = f.getRange(1, 1, 1, COLONNES.length).getValues()[0].map(function (x) { return String(x).trim().toLowerCase(); });
+  var faux = COLONNES.filter(function (c, i) { return tete[i] !== c; });
+  if (faux.length) throw new Error('Colonnes du Catalogue déplacées (' + faux.join(', ') + ') : remettre l’ordre ' + COLONNES.join(', ') + '.');
+  return (feuilleVue_ = f);
 }
 
 // Listes déroulantes du Catalogue. La catégorie suit l’onglet « Rayons » ; le sous-type reste libre (dépend du rayon).
@@ -860,7 +837,7 @@ function feuilleRayons_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), f = ss.getSheetByName(RAYONS);
   if (f) return f;
   f = ss.insertSheet(RAYONS);
-  f.getRange(1, 1, 1, COLONNES_RAYONS.length).setValues([COLONNES_RAYONS]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+  enTete_(f, COLONNES_RAYONS);
   f.getRange(2, 1, RAYONS_DEFAUT.length, COLONNES_RAYONS.length).setValues(RAYONS_DEFAUT);
   f.setFrozenRows(1);
   f.setColumnWidth(1, 200); f.setColumnWidth(2, 110); f.setColumnWidth(3, 110); f.setColumnWidth(4, 130); f.setColumnWidth(5, 420); f.setColumnWidth(6, 180);
@@ -933,7 +910,7 @@ function feuilleMarques_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), f = ss.getSheetByName(MARQUES);
   if (!f) {
     f = ss.insertSheet(MARQUES);
-    f.getRange(1, 1, 1, 2).setValues([['categorie', 'marques']]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+    enTete_(f, ['categorie', 'marques']);
     f.setColumnWidth(1, 200); f.setColumnWidth(2, 520); f.setFrozenRows(1);
   }
   var deja = f.getLastRow() >= 2 ? f.getRange(2, 1, f.getLastRow() - 1, 1).getValues().map(function (l) { return String(l[0]).trim(); }) : [];
@@ -965,6 +942,9 @@ function lire_() {
   });
 }
 
+// Une ligne du Catalogue (valeurs brutes, dans l’ordre de COLONNES) → objet { id, nom, … }
+function fiche_(v) { var it = {}; COLONNES.forEach(function (k, i) { it[k] = v[i]; }); return it; }
+
 function ligneDe_(id) {
   if (!id) return 0;
   var ids = feuille_().getRange('A:A').getValues();
@@ -978,8 +958,7 @@ function nettoyer_(o) {
   ['nom', 'marque', 'categorie', 'sous_type', 'etat', 'statut', 'description'].forEach(function (k) {
     if (o[k] != null) r[k] = String(o[k]).replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, k === 'description' ? 1500 : 120);
   });
-  // Une cellule qui commence par = + - @ serait lue comme une formule : l’apostrophe force du texte (invisible dans le tableur)
-  ['nom', 'marque', 'description'].forEach(function (k) { if (r[k] && /^[=+\-@]/.test(r[k])) r[k] = "'" + r[k]; });
+  ['nom', 'marque', 'description'].forEach(function (k) { if (r[k]) r[k] = sur_(r[k]); });
   if (o.gaucher != null) r.gaucher = oui_(o.gaucher) ? 'oui' : '';
   if (o.prix != null) r.prix = Math.round(Number(String(o.prix).replace(/[^\d.,]/g, '').replace(',', '.')));
   if (o.quantite != null) { var q = Math.floor(Number(o.quantite)); if (q >= 1) r.quantite = Math.min(QUANTITE_MAX, q); }
@@ -1008,7 +987,7 @@ function feuilleInfos_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), f = ss.getSheetByName(INFOS);
   if (!f) {
     f = ss.insertSheet(INFOS);
-    f.getRange(1, 1, 1, 3).setValues([['cle', 'valeur', 'aide']]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+    enTete_(f, ['cle', 'valeur', 'aide']);
     f.setFrozenRows(1); f.setColumnWidth(1, 170); f.setColumnWidth(2, 300); f.setColumnWidth(3, 520);
     f.getRange('B:B').setNumberFormat('@');
     f.getRange('A1').setNote('Réglages modifiés par Mathieu dans l’Espace (écran « Paramètres »). Ne pas changer la colonne « cle ».');
@@ -1061,12 +1040,12 @@ function lireInfos_() {
 }
 
 function infosPubliques_() {
-  var cache = CacheService.getScriptCache(), enCache = cache.get('infos');
+  var cache = CacheService.getScriptCache(), enCache = cache.get('infos'), gen = generation_();
   if (enCache) return ContentService.createTextOutput(enCache).setMimeType(ContentService.MimeType.JSON);
   var o = { ok: true, infos: lireInfos_() }, avis = avisPublics_();
   if (avis) o.avis = avis;
   var sortie = JSON.stringify(o);
-  cache.put('infos', sortie, 120);
+  if (generation_() === gen) cache.put('infos', sortie, 120);
   return ContentService.createTextOutput(sortie).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -1093,9 +1072,8 @@ function enregistrerInfos_(nouv) {
   // Colonne « valeur » en texte brut : pas de formule possible, dates gardées telles quelles
   f.getRange(2, 2, cles.length, 1).setNumberFormat('@').setValues(cles.map(function (l) {
     var c = String(l[0]).trim(), v = c in o ? String(o[c]) : l[1];
-    return [/^[=+\-@]/.test(v) ? "'" + v : v];  // jamais de formule
+    return [sur_(v)];
   }));
-  CacheService.getScriptCache().remove('infos');
   viderCache_();
   return { ok: true, infos: lireInfos_() };
 }
@@ -1153,21 +1131,18 @@ function enregistrerAvis_(liste) {
     if (!(annee >= 2000 && annee <= an)) return { ok: false, erreur: 'Année de l’avis de ' + nom + ' illisible.' };
     if (etoiles !== 4 && etoiles !== 5) return { ok: false, erreur: 'Seuls les avis à 4 ou 5 étoiles sont cités.' };
     if (a.visible !== false) visibles++;
-    lignes.push([texte, nom, annee, etoiles, a.visible === false ? 'non' : 'oui', texteAvis_(a.note).slice(0, 150)].map(function (v) {
-      v = String(v); return /^[=+\-@]/.test(v) ? "'" + v : v;  // jamais de formule
-    }));
+    lignes.push([texte, nom, annee, etoiles, a.visible === false ? 'non' : 'oui', texteAvis_(a.note).slice(0, 150)].map(sur_));
   }
   if (visibles < AVIS_MIN_VISIBLES) return { ok: false, erreur: 'Gardez au moins ' + AVIS_MIN_VISIBLES + ' avis affichés sur le site.' };
   var ss = SpreadsheetApp.getActiveSpreadsheet(), f = ss.getSheetByName(AVIS);
   if (!f) {
     f = ss.insertSheet(AVIS);
-    f.getRange(1, 1, 1, AVIS_COLONNES.length).setValues([AVIS_COLONNES]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+    enTete_(f, AVIS_COLONNES);
     f.setFrozenRows(1); f.setColumnWidth(1, 520); f.setColumnWidth(2, 140); f.setColumnWidth(6, 320);
     f.getRange('A1').setNote('Avis Google cités sur l’accueil du site, gérés par Mathieu dans l’Espace (écran « Avis clients »).');
   }
   if (f.getLastRow() >= 2) f.getRange(2, 1, f.getLastRow() - 1, AVIS_COLONNES.length).clearContent();
   if (lignes.length) f.getRange(2, 1, lignes.length, AVIS_COLONNES.length).setNumberFormat('@').setValues(lignes);
-  CacheService.getScriptCache().remove('infos');
   viderCache_();
   return { ok: true, avis: lireAvis_() };
 }
@@ -1183,29 +1158,25 @@ var VISITES = 'Visites';
 var COLONNES_VISITES = ['date', 'visiteurs', 'pages_vues', 'sources', 'pages'];
 var SOURCES = ['google', 'moteurs', 'fiche', 'facebook', 'instagram', 'direct', 'autre'];
 var VENTES_DEPUIS = '2026-12-04';  // les 13 « vendu » saisis les 1er et 2/12/2026 sont des ventes d’avant le site : hors bilan
-var PAGES_MAX = 150;      // pages différentes suivies par jour (au-delà : « autres »)
+var PAGES_MAX = 80;       // pages différentes suivies par jour (au-delà : « autres ») : la propriété VISITES_JOUR tient en 9 Ko
 var BILAN_JOURS = 400;    // historique envoyé à l’écran Bilan
 var MOIS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
+function enTete_(f, colonnes) { f.getRange(1, 1, 1, colonnes.length).setValues([colonnes]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A'); }
 function auj_() { return Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd'); }
-function sur_(v) { v = String(v == null ? '' : v); return /^[=+\-@]/.test(v) ? "'" + v : v; }  // jamais de formule
 function joursEntre_(a, b) {
   a = jour_(a); b = jour_(b);
   if (!a || !b) return '';
   var n = Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8))) / 864e5);
   return n >= 0 ? n : '';
 }
-function enTete_(f, colonnes) {
-  f.getRange(1, 1, 1, colonnes.length).setValues([colonnes]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
-  f.setFrozenRows(1);
-  f.getRange('A:A').setNumberFormat('@');
-}
+
 
 function feuilleVentes_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), f = ss.getSheetByName(VENTES);
   if (f) return f;
   f = ss.insertSheet(VENTES);
-  enTete_(f, COLONNES_VENTES);
+  enTete_(f, COLONNES_VENTES); f.setFrozenRows(1); f.getRange('A:A').setNumberFormat('@');
   f.getRange('B:F').setNumberFormat('@');
   // Ventes passées : les instruments marqués « vendu » depuis VENTES_DEPUIS (un exemplaire chacun ; réservation inconnue)
   var l = lire_().filter(function (it) { return it.statut === 'vendu' && jour_(it.date_vendu) >= VENTES_DEPUIS; }).map(function (it) {
@@ -1242,7 +1213,7 @@ function visite_(p) {
     if (!j) j = { d: a, v: 0, p: 0, s: {}, pg: {} };
     j.p++;
     if (nouvelle) { j.v++; j.s[src] = (j.s[src] || 0) + 1; }
-    var cle = j.pg[page] || Object.keys(j.pg).length < PAGES_MAX ? page : 'autres';
+    var cle = j.pg[page] || (Object.keys(j.pg).length < PAGES_MAX && JSON.stringify(j).length < 7500) ? page : 'autres';
     j.pg[cle] = (j.pg[cle] || 0) + 1;
     props.setProperty('VISITES_JOUR', JSON.stringify(j));
     bilanDuMois_();
@@ -1250,7 +1221,7 @@ function visite_(p) {
 }
 function rangerVisites_(j) {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), f = ss.getSheetByName(VISITES);
-  if (!f) { f = ss.insertSheet(VISITES); enTete_(f, COLONNES_VISITES); f.getRange('D:E').setNumberFormat('@'); }
+  if (!f) { f = ss.insertSheet(VISITES); enTete_(f, COLONNES_VISITES); f.setFrozenRows(1); f.getRange('A:A').setNumberFormat('@'); f.getRange('D:E').setNumberFormat('@'); }
   f.appendRow([j.d, j.v || 0, j.p || 0, JSON.stringify(j.s || {}), JSON.stringify(j.pg || {})]);
   var trop = f.getLastRow() - 1 - 396;  // 13 mois au plus (annoncé dans la politique de confidentialité)
   if (trop > 0) f.deleteRows(2, trop);
@@ -1289,7 +1260,7 @@ function donneesBilan_() {
   });
   var fd = ss.getSheetByName(DEMANDES);
   if (fd && fd.getLastRow() >= 2) fd.getRange(2, 1, fd.getLastRow() - 1, 2).getValues().forEach(function (l) {
-    var x = l[0], d = x instanceof Date ? Utilities.formatDate(x, 'Europe/Paris', 'yyyy-MM-dd') : (String(x).match(/^(\d\d)\/(\d\d)\/(\d{4})/) || []).slice(1).reverse().join('-');
+    var d = jourDemande_(l[0]);
     if (d && d >= limite) r.demandes.push({ d: d, t: String(l[1]) });
   });
   return r;
@@ -1323,11 +1294,14 @@ function purgerDemandes_() {
   var limite = Utilities.formatDate(new Date(Date.now() - 365 * 864e5), 'Europe/Paris', 'yyyy-MM-dd'), n = 0;
   var dates = f.getRange(2, 1, f.getLastRow() - 1, 1).getValues();
   for (var i = 0; i < dates.length; i++) {
-    var x = dates[i][0], d = x instanceof Date ? Utilities.formatDate(x, 'Europe/Paris', 'yyyy-MM-dd') : (String(x).match(/^(\d\d)\/(\d\d)\/(\d{4})/) || []).slice(1).reverse().join('-');
+    var d = jourDemande_(dates[i][0]);
     if (!d || d >= limite) break;  // date illisible : on s’arrête, par prudence
     n++;
   }
-  if (n) { f.deleteRows(2, n); viderCache_(); }
+  if (!n) return 0;
+  var verrou = LockService.getScriptLock();
+  if (!verrou.tryLock(10000)) return 0;  // quelqu’un écrit : la purge attendra le mois suivant
+  try { f.deleteRows(2, n); viderCache_(); } finally { verrou.releaseLock(); }
   return n;
 }
 function moisAvant_(c) { var a = +c.slice(0, 4), m = +c.slice(5, 7) - 1; return m ? a + '-' + ('0' + m).slice(-2) : (a - 1) + '-12'; }
@@ -1394,7 +1368,11 @@ function cacheLire_(cle) {
   for (i = 0; i < n; i++) { if (m[cles[i]] == null) return null; s += m[cles[i]]; }
   return s;
 }
-function cacheEcrire_(cle, s) {
+// gen : la « génération » lue AVANT de relire le tableur. Si viderCache_ est passé entre-temps (quelqu’un a écrit
+// pendant la lecture), la copie est peut-être déjà périmée : on ne la garde pas.
+function generation_() { return CacheService.getScriptCache().get('generation') || '0'; }
+function cacheEcrire_(cle, s, gen) {
+  if (generation_() !== gen) return;
   var o = {}, n = Math.ceil(s.length / CACHE_MORCEAU);
   for (var i = 0; i < n; i++) o[cle + '#' + i] = s.substr(i * CACHE_MORCEAU, CACHE_MORCEAU);
   o[cle + '#n'] = String(n);
@@ -1406,15 +1384,20 @@ function texteJson_(s) { return ContentService.createTextOutput(s).setMimeType(C
 function stockEspace_() {
   var enCache = cacheLire_('espace');
   if (enCache) return texteJson_(enCache);
+  var gen = generation_();
   var sortie = JSON.stringify({ ok: true, items: lire_(), rayons: lireRayons_(), demandes: listeDemandes_().items, infos: lireInfos_() });
-  cacheEcrire_('espace', sortie);
+  cacheEcrire_('espace', sortie, gen);
   return texteJson_(sortie);
 }
 
-function viderCache_() { CacheService.getScriptCache().removeAll(['catalogue#n', 'espace#n']); }
+function viderCache_() {
+  var c = CacheService.getScriptCache();
+  c.put('generation', String(Date.now()), CACHE_DUREE);
+  c.removeAll(['catalogue#n', 'espace#n', 'infos']);
+}
 
 // Modification à la main dans le tableur (déclencheur simple, rien à installer)
-function onEdit() { CacheService.getScriptCache().removeAll(['catalogue#n', 'espace#n', 'infos']); }
+function onEdit() { viderCache_(); }
 
 function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);

@@ -115,7 +115,7 @@
     var max = Math.max.apply(null, valeurs.concat([1])), n = valeurs.length;
     var x = function (i) { return n < 2 ? W / 2 : i / (n - 1) * W; }, y = function (v) { return H - 6 - v / max * (H - 14); };
     var pts = valeurs.map(function (v, i) { return x(i).toFixed(1) + ',' + y(v).toFixed(1); });
-    return '<div class="b-graph" id="' + id + '" data-n="' + n + '">' +
+    return '<div class="b-graph" id="' + id + '">' +
       '<span class="b-max">' + nb(max) + '</span>' +
       '<div class="b-zone"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
       '<line x1="0" y1="' + (H - 6) + '" x2="' + W + '" y2="' + (H - 6) + '" class="b-axe"/>' +
@@ -127,7 +127,7 @@
   }
   function barres(id, valeurs, cs, texte) {
     var max = Math.max.apply(null, valeurs.concat([1])), n = valeurs.length, l = W / n;
-    return '<div class="b-graph b-graph-barres" id="' + id + '" data-n="' + n + '">' +
+    return '<div class="b-graph b-graph-barres" id="' + id + '">' +
       '<span class="b-max">' + euros(max) + '</span>' +
       '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
       '<line x1="0" y1="' + (H - 6) + '" x2="' + W + '" y2="' + (H - 6) + '" class="b-axe"/>' +
@@ -200,7 +200,7 @@
     l = l.map(function (p) { return { it: stock[p[0].slice(6)], n: p[1] }; }).filter(function (x) { return x.it; }).slice(0, 5);
     if (!l.length) return '';
     return '<section class="card b-bloc"><h2>Les fiches les plus regardées</h2><ol class="b-fiches">' + l.map(function (x, i) {
-      var ph = String(x.it.photo || '').replace(/([?&]sz=)w\d+/, '$1w200');
+      var ph = window.vignette(x.it.photo, 200);
       return '<li><span class="b-rang">' + (i + 1) + '</span>' + (ph ? '<img src="' + esc(ph) + '" alt="" loading="lazy" width="48" height="48">' : '<span class="b-sans-photo"></span>') +
         '<span class="b-fiche-nom">' + esc(x.it.nom) + (x.it.statut === 'vendu' ? ' <em>(vendu)</em>' : '') + '</span><span class="b-fiche-n">' + nb(x.n) + ' fois</span></li>';
     }).join('') + '</ol></section>';

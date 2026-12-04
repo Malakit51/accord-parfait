@@ -114,6 +114,8 @@
   function rayonParSlug(slug) { return RAYONS.filter(function (r) { return r.slug === slug; })[0] || null; }
   // Partitions : un rayon à part (pas de neuf / occasion, formulaire de commande toujours visible)
   function estPartitions(r) { return !!r && r.slug === 'partitions'; }
+  // Le rayon Partitions a sa propre page (librairie, incontournables, commande) : pas de doublon dans En rayon
+  function adresseRayon(slug) { return slug === 'partitions' ? 'partitions.html' : 'en-rayon.html?cat=' + slug; }
   function mot(r, n) { return estPartitions(r) ? (n > 1 ? 'partitions' : 'partition') : (n > 1 ? 'instruments' : 'instrument'); }
   function rayonParNom(nom) { return RAYONS.filter(function (r) { return r.nom === nom; })[0] || null; }
   // Disponibles, réservés, et neufs vendus depuis moins de 30 jours (affichés avec la mention « Vendu »).
@@ -127,10 +129,8 @@
       window.categoriser(it);
       it.prix = Number(it.prix) || 0;
       it.marque = it.marque || '';
-      // Exemplaires en magasin et réservés (colonnes « quantite » et « reserves » ; vides = 1 exemplaire)
-      var q = Math.max(1, Math.floor(Number(it.quantite)) || 1), rs = String(it.reserves == null ? '' : it.reserves).trim();
-      var r = rs === '' ? (it.statut === 'réservé' ? q : 0) : Math.max(0, Math.min(q, Math.floor(Number(rs)) || 0));
-      it.dispo = it.statut === 'disponible' ? Math.max(1, q - r) : 0;
+      var sq = window.stockDe(it);
+      it.dispo = it.statut === 'disponible' ? Math.max(1, sq.q - sq.r) : 0;
       it.date_ajout = it.date_ajout || '';
       return it;
     });
@@ -180,15 +180,14 @@
     el.textContent = JSON.stringify(o);
   }
   function photo(it) { return it.photo || ''; }
-  // Version légère pour les vignettes : photos du site (…/1.jpg → …/1-640.jpg) et photos Google Drive (sz=w640)
-  function vignette(u) { return String(u || '').replace(/(\/img\/instruments\/[^\/]+\/1)\.jpg$/, '$1-640.jpg').replace(/^(img\/instruments\/[^\/]+\/1)\.jpg$/, '$1-640.jpg').replace(/([?&]sz=)w\d+/, '$1w640'); }
+  function vignette(u) { return window.vignette(u, 640); }
   // Photo principale + photos supplémentaires facultatives (colonne « photos », une adresse par ligne)
   function toutesPhotos(it) {
     var l = it.photo ? [it.photo] : [];
     return l.concat(String(it.photos || '').split(/\s*\n\s*/).filter(function (u) { return /^(https?:|data:image|img\/)/.test(u); }));
   }
   function badgeEtat(it) { return '<span class="badge ' + (it.etat === 'Occasion' ? 'occasion' : 'neuf') + '">' + esc(it.etat) + '</span>'; }
-  function estGaucher(it) { return /^oui$/i.test(String(it.gaucher || '').trim()); }
+  function estGaucher(it) { return window.estGaucher(it); }
   // Étiquette « Nouveau » : 15 jours après l’ajout, seulement pour ce qui est arrivé depuis le lancement de l’étiquette
   // (le stock saisi d’un coup début décembre 2026 ne l’a pas).
   var NOUVEAU_DEPUIS = '2026-12-08', NOUVEAU_JOURS = 15;
@@ -341,7 +340,8 @@
   //   en-rayon.html?etat=occasion   → toutes les occasions (même écran, tous rayons)
   // Jamais d’impasse : rayon vide, recherche ou filtres sans résultat → formulaire « Demande de commande » pré-rempli.
   var page = $('#page-rayon');
-  if (page) {
+  if (page && new URLSearchParams(location.search).get('cat') === 'partitions') location.replace('partitions.html');
+  else if (page) {
     var TRIS = { recent: 'Nouveautés', asc: 'Prix croissant', desc: 'Prix décroissant' };
     var TRANCHES = [
       { id: 't1', label: 'Moins de 300 €', ok: function (p) { return p < 300; } },
@@ -380,9 +380,6 @@
       var qs = p.toString();
       history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
     }
-    // Le rayon Partitions a sa propre page (librairie, incontournables, commande) : pas de doublon ici
-    function adresseRayon(slug) { return slug === 'partitions' ? 'partitions.html' : 'en-rayon.html?cat=' + slug; }
-    if (new URLSearchParams(location.search).get('cat') === 'partitions') { location.replace('partitions.html'); return; }
     S = lireUrl();
     window.addEventListener('popstate', function () { S = lireUrl(); rendu(); });
 
@@ -418,16 +415,12 @@
     function commande(ou, titre, texte, modele, r, effacable) {
       ou.appendChild(blocCmd); blocCmd.hidden = false;
       $('#cmd-effacer').hidden = !effacable;
-      var part = estPartitions(r);
-      $('#cmd-lib-modele').textContent = part ? 'Partition recherchée (titre, auteur, méthode) *' : 'Modèle recherché *';
-      $('#cmd-modele').placeholder = part ? 'Méthode Rose, songbook des Beatles…' : 'Gibson SG, basse 5 cordes…';
-      $('#cmd-budget').parentNode.hidden = part;
       var f = $('form', blocCmd);
       if (f.classList.contains('envoye')) return; // déjà envoyé : on laisse la confirmation
       $('#cmd-titre').textContent = titre;
       $('#cmd-texte').textContent = texte;
       var m = r ? marquesCommande(r) : [];
-      $('#cmd-marques').hidden = !r || part;
+      $('#cmd-marques').hidden = !r;
       $('#cmd-marques').innerHTML = m.length ? '<strong>Marques possibles :</strong> ' + m.map(esc).join(', ') + ', et toute la gamme sur demande.' :
         '<strong>Marques possibles :</strong> <span class="a-completer">[À COMPLÉTER : marques que le magasin commande pour ce rayon]</span>';
       if (blocCmd.dataset.prerempli !== modele) { $('#cmd-modele').value = modele; blocCmd.dataset.prerempli = modele; }
@@ -483,32 +476,37 @@
       $('#rv-tete').classList.add('avec-photo');
       if (!pret) return;
       var dispo = STOCK.filter(enStock);
-      // Bandeau : photo du dernier instrument ajouté (sinon photo du rayon) et compteur
+      bandeau(r, dispo);
+      ongletsEtat(dispo);
+      $('#tri').value = S.tri;
+      filtresMarques(dispo);
+      filtresPrix(dispo);
+      sousRayons(r, dispo);
+      caseGaucher(r, dispo);
+      etiquettes();
+      resultats(r, dispo);
+      ecrireUrl();
+    }
+    // Bandeau : photo du dernier instrument ajouté (sinon photo du rayon) et compteur
+    function bandeau(r, dispo) {
       var duR = dispo.filter(function (it) { return r ? it.categorie === r.nom : (S.etat === 'tout' || sansAccents(it.etat) === S.etat); }).sort(parDate);
       var avecPhoto = duR.filter(function (it) { return it.photo; })[0], fond = $('#rv-fond');
       fond.src = avecPhoto ? avecPhoto.photo : (r ? r.image : 'img/occasions.webp?v=2'); fond.hidden = false;
       fond.onerror = function () { fond.hidden = true; };
       var nOcc = duR.filter(function (it) { return it.etat === 'Occasion'; }).length;
       $('#rv-compte').hidden = false;
-      $('#rv-compte').textContent = duR.length ? duR.length + ' ' + mot(r, duR.length) + ' en rayon' + (nOcc && !estPartitions(r) && S.etat !== 'occasion' ? ', dont ' + nOcc + ' d’occasion' : '') + ' · à essayer au 5 rue Gambetta' :
+      $('#rv-compte').textContent = duR.length ? duR.length + ' ' + mot(r, duR.length) + ' en rayon' + (nOcc && S.etat !== 'occasion' ? ', dont ' + nOcc + ' d’occasion' : '') + ' · à essayer au 5 rue Gambetta' :
         'Sur commande : Christophe et Mathieu vous trouvent le modèle qu’il vous faut';
-      // Raccourcis vers les autres rayons
-      $('#raccourcis').innerHTML = RAYONS.map(function (x) {
-        var n = dispo.filter(function (it) { return it.categorie === x.nom && (!S.tout || S.etat === 'tout' || sansAccents(it.etat) === S.etat); }).length;
-        return '<a href="' + (estPartitions(x) ? 'partitions.html' : 'en-rayon.html?cat=' + x.slug + (S.tout && S.etat !== 'tout' ? '&etat=' + S.etat : '')) + '" data-cat="' + x.slug + '"' + (r && r.slug === x.slug ? ' aria-current="page"' : '') + '>' +
-          esc(x.nom) + ' <span class="n">' + (n || 'sur commande') + '</span></a>';
-      }).join('');
-      var actif = $('#raccourcis [aria-current]'), rc = $('#raccourcis');
-      if (actif) rc.scrollLeft = actif.offsetLeft - (rc.clientWidth - actif.offsetWidth) / 2;
-      // Onglets Neuf / Occasions / Tout
+    }
+    // Onglets Neuf / Occasions / Tout
+    function ongletsEtat(dispo) {
       $$('#tabs-etat button').forEach(function (b) {
         var v = b.dataset.v, n = dispo.filter(function (it) { return correspond(it, 'etat') && (v === 'tout' || sansAccents(it.etat) === v); }).length;
         b.setAttribute('aria-pressed', String(v === S.etat));
         $('.n', b).textContent = STOCK.length ? n : '';
       });
-      $('#tabs-etat').hidden = estPartitions(r);
-      if (estPartitions(r)) S.etat = 'tout';
-      $('#tri').value = S.tri;
+    }
+    function filtresMarques(dispo) {
       // Marques : seulement celles présentes, avec compteur
       var marques = {};
       dispo.forEach(function (it) { if (correspond(it, 'marque') && it.marque) marques[it.marque] = (marques[it.marque] || 0) + 1; });
@@ -528,6 +526,8 @@
       bm.hidden = noms.length <= MONTRER + 1;
       bm.setAttribute('aria-expanded', String(!replie));
       bm.textContent = replie ? '+ ' + nCachees + (nCachees > 1 ? ' autres marques' : ' autre marque') : 'Moins de marques';
+    }
+    function filtresPrix(dispo) {
       // Prix en tranches
       $('#liste-prix').innerHTML = TRANCHES.map(function (t) {
         var n = dispo.filter(function (it) { return correspond(it, 'prix') && t.ok(it.prix); }).length, on = S.prix === t.id;
@@ -535,11 +535,12 @@
       }).join('');
       var utiles = TRANCHES.filter(function (t) { return dispo.some(function (it) { return correspond(it, 'prix') && t.ok(it.prix); }); }).length;
       $('#liste-prix').parentNode.hidden = utiles < 2 && !S.prix;
+    }
+    function sousRayons(r, dispo) {
       // Sous-rayons (folk, classiques, amplis…) : mini-tuiles avec photo en haut du rayon, « Tout » en premier.
       // Un sous-rayon vide reste cliquable : il mène à la demande de commande pré-remplie (jamais d’impasse).
       var opts = r && r.sous ? r.sous : [];
       if (opts.indexOf(S.sous) === -1) S.sous = '';
-      $('#f-sous').hidden = true;
       $('#sous-tuiles').hidden = !opts.length;
       if (opts.length) {
         var duRayon = dispo.filter(function (it) { return it.categorie === r.nom; }).sort(parDate);
@@ -554,12 +555,16 @@
           return miniTuile(o, o, duRayon.filter(function (it) { return it.sous_type === o; }));
         }).join('');
       }
+    }
+    function caseGaucher(r, dispo) {
       // Gaucher : une seule case, seulement si le rayon en propose et qu’il y en a en rayon
       var nG = dispo.filter(function (it) { return correspond(it, 'gaucher') && estGaucher(it); }).length;
       $('#f-gaucher').hidden = !(r && r.gaucher && (nG || S.gaucher));
       if (!r || !r.gaucher) S.gaucher = false;
       $('#case-gaucher').checked = S.gaucher; $('#n-gaucher').textContent = nG;
-      // Filtres actifs en étiquettes retirables
+    }
+    // Filtres actifs en étiquettes retirables (et compteur du bouton « Filtrer »)
+    function etiquettes() {
       var actifs = S.marques.map(function (m) { return { k: 'marque', v: m, label: m }; });
       if (S.prix) actifs.push({ k: 'prix', v: S.prix, label: TRANCHES.filter(function (t) { return t.id === S.prix; })[0].label });
       if (S.sous) actifs.push({ k: 'sous', v: S.sous, label: S.sous });
@@ -569,30 +574,27 @@
       }).join('');
       $('#effacer').hidden = !actifs.length;
       $('#btn-filtrer').textContent = 'Filtrer' + (actifs.length ? ' (' + actifs.length + ')' : '');
-      // Résultats : disponibles et réservés, puis vendus récents
+    }
+    // Résultats : disponibles et réservés, puis vendus récents. Jamais d’impasse : rayon vide ou filtres
+    // sans résultat → formulaire « Demande de commande » pré-rempli.
+    function resultats(r, dispo) {
       var l = trier(STOCK.filter(function (it) { return correspond(it); }));
       var n = l.filter(enStock).length;
       $('#compte').textContent = n + ' ' + mot(r, n);
       $('#voir-n').textContent = 'Voir ' + (n > 1 ? 'les ' + n + ' résultats' : n === 1 ? 'le résultat' : 'les résultats');
       $('#catalogue').innerHTML = l.map(carte).join('');
-      // Jamais d’impasse
       var rayonVide = r && !dispo.some(function (it) { return it.categorie === r.nom; });
       $('#corps-rayon').classList.toggle('sans-filtres', !!rayonVide); $('#barre-cat').hidden = !!rayonVide;
-      if (rayonVide) $('#sous-tuiles').hidden = true;
       if (rayonVide) {
-        commande($('#zone-commande'), r.nom + ' : sur commande', estPartitions(r) ?
-          'Plus de 5000 partitions en magasin, et tout le reste se commande : dites à Christophe et Mathieu ce que vous cherchez, ils vous préviennent dès qu’elle arrive.' :
+        $('#sous-tuiles').hidden = true;
+        commande($('#zone-commande'), r.nom + ' : sur commande',
           'Rien en rayon pour l’instant, mais Christophe et Mathieu peuvent vous commander ce qu’il vous faut. Dites-leur ce que vous cherchez : ils vous rappellent avec un prix et un délai.', '', r);
       } else if (!n) {
         var desc = [S.marques.join(' ou '), S.sous, r ? r.court.toLowerCase() : '', S.gaucher ? 'gaucher' : '', S.etat === 'occasion' ? 'd’occasion' : S.etat === 'neuf' ? 'neuf' : '',
           S.prix ? TRANCHES.filter(function (t) { return t.id === S.prix; })[0].label.toLowerCase() : ''].filter(Boolean).join(', ');
         commande($('#zone-commande'), 'Pas en rayon en ce moment, mais Christophe et Mathieu peuvent vous le commander',
           'Aucun instrument ne correspond à ces filtres. Dites à Christophe et Mathieu ce que vous cherchez : ils vous rappellent avec un prix et un délai.', desc.charAt(0).toUpperCase() + desc.slice(1), r, true);
-      } else if (estPartitions(r)) {
-        commande($('#zone-commande-bas'), 'Une partition qui n’est pas dans la sélection ?',
-          'Plus de 5000 partitions en magasin, et tout le reste se commande : dites à Christophe et Mathieu ce que vous cherchez, ils vous préviennent dès qu’elle arrive.', '', r);
       } else cacherCommande();
-      ecrireUrl();
     }
 
     function rendu() { if (S.cat || S.tout) niveau2(); else niveau1(); }
@@ -608,7 +610,6 @@
     });
     $('#liste-prix').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && !b.disabled) { S.prix = S.prix === b.dataset.v ? '' : b.dataset.v; rendu(); } });
     $('#sous-tuiles').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { S.sous = b.dataset.v; rendu(); } });
-    $('#liste-sous').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && !b.disabled) { S.sous = S.sous === b.dataset.v ? '' : b.dataset.v; rendu(); } });
     $('#actifs').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.k === 'marque') S.marques = S.marques.filter(function (x) { return x !== b.dataset.v; });
@@ -616,10 +617,10 @@
       else S[b.dataset.k] = '';
       rendu();
     });
-    function effacer() { S.marques = []; S.prix = ''; S.sous = ''; S.gaucher = false; rendu(); }
+    function effacer(etatAussi) { S.marques = []; S.prix = ''; S.sous = ''; S.gaucher = false; if (etatAussi) S.etat = 'tout'; rendu(); }
     $('#case-gaucher').addEventListener('change', function () { S.gaucher = this.checked; rendu(); });
-    $('#effacer').addEventListener('click', effacer);
-    $('#cmd-effacer').addEventListener('click', function () { S.marques = []; S.prix = ''; S.sous = ''; S.gaucher = false; S.etat = 'tout'; rendu(); });
+    $('#effacer').addEventListener('click', function () { effacer(false); });
+    $('#cmd-effacer').addEventListener('click', function () { effacer(true); });
     // Navigation interne sans recharger (garde le catalogue en mémoire)
     page.addEventListener('click', function (e) {
       var a = e.target.closest('a[href^="en-rayon.html"]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -649,7 +650,7 @@
     rendu();
     chargerCatalogue(function (l, source, marques) {
       STOCK = l; MARQUES_CMD = marques || {}; pret = true; rendu();
-      $('#source-demo').hidden = source !== 'demo' && source !== 'secours';
+      $('#source-demo').hidden = source !== 'demo';
       if (!scrollFait) {
         scrollFait = true;
         try { var y = +sessionStorage.getItem(CLE_SCROLL); if (y) { window.scrollTo(0, y); sessionStorage.removeItem(CLE_SCROLL); } } catch (x) {}
@@ -688,7 +689,7 @@
       appliquer(anim);
     }
     function aller(n) { s = 1; appliquer(false); i = (n + photos.length) % photos.length; im.src = photos[i]; im.alt = nom + ', photo ' + (i + 1); $('.v-compte', v).textContent = photos.length > 1 ? (i + 1) + ' / ' + photos.length : ''; }
-    function fermer() { document.removeEventListener('keydown', clavier); v.remove(); document.body.classList.remove('fige'); if (retour) retour.focus(); }
+    function fermer() { document.removeEventListener('keydown', clavier); window.removeEventListener('resize', redim); v.remove(); document.body.classList.remove('fige'); if (retour) retour.focus(); }
     function clavier(e) { if (e.key === 'Escape') fermer(); if (e.key === 'ArrowLeft') aller(i - 1); if (e.key === 'ArrowRight') aller(i + 1); }
     document.addEventListener('keydown', clavier);
     v.addEventListener('click', function (e) {
@@ -738,7 +739,8 @@
     v.addEventListener('pointercancel', lacher);
     im.addEventListener('dblclick', function (e) { if (typeDoigt !== 'mouse') return; if (s > 1) { s = 1; appliquer(true); } else zoomer(2.5, e.clientX, e.clientY, null, true); });
     v.addEventListener('wheel', function (e) { e.preventDefault(); zoomer(s * (e.deltaY < 0 ? 1.25 : 0.8), e.clientX, e.clientY, null, false); }, { passive: false });
-    window.addEventListener('resize', function () { appliquer(false); });
+    function redim() { appliquer(false); }
+    window.addEventListener('resize', redim);
     aller(i); $('.v-fermer', v).focus();
   }
 
@@ -775,7 +777,7 @@
       $('#f-prix').textContent = euros(it.prix);
       var r = rayonParNom(it.categorie);
       $('#f-badges').innerHTML = (estNouveau(it) ? '<span class="badge nouveau">Nouveau</span>' : '') + badgeEtat(it) + badgeRayon(it) + badgeGaucher(it);
-      if (r) { var rt = $('#f-retour'); rt.href = 'en-rayon.html?cat=' + r.slug; rt.textContent = '← ' + r.nom; }
+      if (r) { var rt = $('#f-retour'); rt.href = adresseRayon(r.slug); rt.textContent = '← ' + r.nom; }
       $('#f-desc').textContent = it.description || ''; $('#f-savoir').hidden = !it.description;
       var res = it.statut === 'réservé', vendu = it.statut === 'vendu';
       var st = $('#f-statut'); st.className = 'fv-statut ' + (vendu ? 'vendu' : res ? 'reserve' : 'dispo');

@@ -100,10 +100,11 @@
     return l;
   }
 
+  // Pour l’Espace (écran « Paramètres ») et l’accueil (avis)
   window.InfosSite = {
-    DEFAUT: DEFAUT, JOURS: JOURS, lire: lire, memoriser: memoriser, completer: completer, plages: plages, heure: heure,
-    texteHeures: texteHeures, resume: resume, maintenant: maintenant, dateLongue: dateLongue, messages: messages, decaler: decaler,
-    avis: avis, memoriserAvis: memoriserAvis
+    JOURS: JOURS, lire: lire, memoriser: memoriser, completer: completer, plages: plages, maintenant: maintenant,
+    messages: messages, decaler: decaler, avis: avis, memoriserAvis: memoriserAvis,
+    enMemoire: function () { var m = lireMemoire(); return m && m.infos; }  // null si rien n’a encore été lu
   };
 
   // ───────────── Pages du site (pas l’Espace) ─────────────
@@ -119,7 +120,7 @@
     var racine = document.documentElement, essai = null;
     try { essai = sessionStorage.getItem('ap-ambiance-essai'); } catch (e) {}
     var amb = essai || infos.ambiance;
-    if (amb && amb !== 'noir') racine.setAttribute('data-ambiance', amb); else racine.removeAttribute('data-ambiance');
+    if (amb === 'rouge' || amb === 'clair') racine.setAttribute('data-ambiance', amb); else racine.removeAttribute('data-ambiance');
 
     $$('[data-config="DUREE_RESERVATION"]').forEach(function (el) { el.textContent = infos.duree_reservation; });
 

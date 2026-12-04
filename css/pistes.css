@@ -68,8 +68,7 @@
 .r-histoire-in{display:flex;flex-direction:column;gap:32px}
 .r-histoire-img{margin:0}
 .r-histoire-img img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:var(--rayon)}
-.r-histoire figcaption,.r-services figcaption{font-size:13px;color:var(--sombre-2);margin-top:8px}
-.r-services figcaption{color:var(--encre-2)}
+.r-histoire figcaption{font-size:13px;color:var(--sombre-2);margin-top:8px}
 .r-histoire-txt{display:flex;flex-direction:column;gap:18px}
 .r-histoire-txt>p:not(.kicker){font-size:17px;line-height:1.7;color:var(--sombre-2);max-width:36em}
 .r-chiffres{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:12px 0 0;padding-top:22px;border-top:1px solid rgba(255,255,255,.16)}
@@ -77,19 +76,6 @@
 .r-chiffres dd{margin:6px 0 0;font-size:13px;color:var(--sombre-2);line-height:1.4}
 @media (min-width:821px){.r-histoire{padding:96px 0}.r-histoire-in{flex-direction:row;align-items:center;gap:64px}.r-histoire-img{flex:1 1 50%}.r-histoire-txt{flex:1 1 50%}}
 @media (max-width:820px){.r-histoire{padding:52px 0}}
-
-/* Services */
-.r-services{display:flex;flex-direction:column;gap:28px}
-.r-services-img{margin:0}
-.r-services-img img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:var(--rayon)}
-.r-liste{list-style:none;margin:0;padding:0}
-.r-liste li{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:22px 0;border-top:1px solid var(--ligne)}
-.r-liste li:last-child{border-bottom:1px solid var(--ligne)}
-.r-num{font-family:var(--f-titre);font-weight:var(--titre-graisse);font-size:26px;color:var(--accent);line-height:1}
-.r-liste h3{font-size:clamp(24px,5vw,30px);margin-bottom:8px}
-.r-liste p{color:var(--encre-2);font-size:15px;line-height:1.6;margin-bottom:8px}
-.r-liste a{font-weight:600;font-size:15px;display:inline-flex;min-height:44px;align-items:center}
-@media (min-width:821px){.r-services{flex-direction:row;align-items:flex-start;gap:56px}.r-services-img{flex:1 1 44%;position:sticky;top:110px}.r-liste{flex:1 1 56%}}
 
 /* Avis */
 .r-avis{background:var(--fond-2);padding:72px 0}
@@ -168,17 +154,15 @@
    puis quelques composants revus (polices, arrondis, ombres).
    ========================================================= */
 :root[data-piste]{--noir:var(--sombre);--rouge:var(--accent);--rouge-fonce:var(--accent-fonce);--or:var(--vif);--creme:var(--fond);--sable:var(--fond-2);--texte:var(--encre-2);--muted:var(--encre-2);--bord:var(--ligne);--clair:var(--sombre-2);--gris:var(--ligne)}
-:root[data-piste] .card.dark{background:var(--sombre);color:var(--sombre-encre);border-color:var(--sombre)}
 :root[data-piste] .btn-or{background:var(--accent);color:var(--accent-encre)}
 :root[data-piste] .btn-or:hover{background:var(--accent-fonce);color:var(--accent-encre);filter:none}
 :root[data-piste] .btn-noir{background:var(--sombre);color:var(--sombre-encre)}
 :root[data-piste] .btn-noir:hover{background:var(--accent);color:var(--accent-encre)}
-:root[data-piste] .card.dark .btn-or,:root[data-piste] .bandeau-occasions .btn-or{background:var(--vif);color:var(--sombre)}
+:root[data-piste] .bandeau-occasions .btn-or{background:var(--vif);color:var(--sombre)}
 :root[data-piste] .form h2,:root[data-piste] .fiche h1,:root[data-piste] .tuile-nom,:root[data-piste] .bo-titre,:root[data-piste] .note{font-family:var(--f-titre);font-weight:var(--titre-graisse);text-transform:var(--titre-casse)}
 :root[data-piste] .form h2{font-size:26px}
-:root[data-piste] .tarifs h3{font-family:var(--f-texte);text-transform:uppercase;font-weight:700}
 :root[data-piste] .field input,:root[data-piste] .field textarea,:root[data-piste] .field select,:root[data-piste] .select select{border-width:1px;border-radius:var(--rayon);background:var(--carte)}
-:root[data-piste] .chips button,:root[data-piste] .raccourcis a,:root[data-piste] .etiquettes button,:root[data-piste] .tabs,:root[data-piste] .sous-tuile,:root[data-piste] .tuile,:root[data-piste] .bandeau-occasions,:root[data-piste] .filtres,:root[data-piste] .map,:root[data-piste] .fiche .photo,:root[data-piste] .miniatures button{border-radius:var(--rayon)}
+:root[data-piste] .chips button,:root[data-piste] .raccourcis a,:root[data-piste] .etiquettes button,:root[data-piste] .tabs,:root[data-piste] .sous-tuile,:root[data-piste] .tuile,:root[data-piste] .bandeau-occasions,:root[data-piste] .filtres,:root[data-piste] .map,:root[data-piste] .fiche .photo{border-radius:var(--rayon)}
 :root[data-piste] .chips button,:root[data-piste] .raccourcis a,:root[data-piste] .sous-tuile{border-width:1px;background:var(--carte)}
 :root[data-piste] .chips button[aria-pressed=true],:root[data-piste] .raccourcis a[aria-current=page]{background:var(--sombre);color:var(--sombre-encre);border-color:var(--sombre)}
 :root[data-piste] .sous-tuile[aria-pressed=true]{background:var(--sombre);color:var(--sombre-encre);border-color:var(--sombre)}
@@ -199,32 +183,19 @@
 :root[data-piste] .page-head p{color:var(--encre-2)}
 :root[data-piste] .fil-ariane{color:var(--encre-2)}
 
-/* Ouverture des pages Partitions et Infos : claire, photo à droite */
-:root[data-piste] .hero{background:var(--fond);color:var(--encre);border-bottom:1px solid var(--ligne)}
-:root[data-piste] .hero .kicker{color:var(--accent)}
-:root[data-piste] .hero p.lead{color:var(--encre-2)}
-:root[data-piste] .hero img.hero-img{border-radius:var(--rayon)}
-:root[data-piste] .hero .btn-ligne{color:var(--encre);border-color:var(--encre)}
-:root[data-piste] .hero .btn-ligne:hover{color:var(--accent);border-color:var(--accent)}
-
 /* Fiche instrument */
 :root[data-piste] .fiche h1{font-size:clamp(28px,5vw,40px);line-height:1.15}
 :root[data-piste] .fiche .prix{font-size:40px}
 :root[data-piste] .atouts{font-weight:500}
 :root[data-piste] .atouts svg{color:var(--accent);stroke:var(--accent)}
-:root[data-piste] .miniatures button[aria-current=true]{border-color:var(--accent)}
 
 /* Services */
-:root[data-piste] .svc-row h2{color:var(--encre);font-size:clamp(30px,5vw,42px)}
 :root[data-piste] .offert{background:var(--fond-2);color:var(--accent-fonce);border-left-color:var(--accent)}
-:root[data-piste] .chips-static span{background:var(--carte);box-shadow:none;border:1px solid var(--ligne);border-radius:var(--rayon);font-weight:500}
 
 /* Pages légales */
 :root[data-piste] .texte-legal h2{font-size:30px}
 :root[data-piste] .fil-ariane[hidden]+.page-head{padding-top:44px}
 @media (max-width:820px){:root[data-piste] .fil-ariane[hidden]+.page-head{padding-top:28px}}
-@media (min-width:821px){:root[data-piste] .svc-row img{height:auto;min-height:340px;align-self:stretch}}
-@media (max-width:820px){:root[data-piste] .hero img.hero-img{height:230px!important}}
 
 /* =========================================================
    Fiche instrument « vitrine »
@@ -365,7 +336,6 @@
 /* Sans animation : une liste simple (photo du premier service, puis les textes) */
 .rd-photos{display:none}
 .rd-textes{max-width:1200px;margin:0 auto;padding:0 16px 56px;display:grid;gap:28px}
-.rd-nav{display:none}
 .rd-num{font-family:var(--f-titre);font-size:18px;color:var(--accent);margin:0}
 .rd-num span{color:var(--encre-2)}
 .rd-texte h3{font-size:clamp(34px,7vw,64px);line-height:1;margin:6px 0 14px}
@@ -412,7 +382,6 @@
 .r-acc-tete h2{font-size:clamp(34px,6vw,52px)}
 .r-acc-tete p:not(.kicker){color:var(--encre-2);max-width:36em}
 .r-acc-k{font-size:12px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent);margin:0 0 12px}
-.r-acc-note{font-size:13px}
 
 /* =========================================================
    Page Services : une grande section par service, photo et texte alternés
@@ -549,8 +518,7 @@
 @media (max-width:820px){:root[data-piste] .nav-plus .btn{display:flex}}
 @media (max-width:820px){:root[data-piste] .nav{padding-bottom:calc(36px + env(safe-area-inset-bottom))}}
 
-/* Page d’un rayon : pas de raccourcis vers les autres rayons (écran allégé) ; retour bien visible */
-:root[data-piste] #raccourcis{display:none}
+/* Page d’un rayon : retour bien visible */
 .rv-tete.avec-photo .fil-ariane a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;margin-left:-2px;border:1px solid rgba(255,255,255,.45);border-radius:var(--rayon);text-decoration:none;font-weight:600}
 .rv-tete.avec-photo .fil-ariane a::before{content:"←"}
 .rv-tete.avec-photo .fil-ariane a:hover{border-color:var(--vif);color:var(--vif)}
@@ -563,7 +531,7 @@
 :root[data-piste][data-ambiance=rouge]{--sombre:#A51E27;--sombre-encre:#FFF8EE;--sombre-2:#F6DCD6;--accent:#161413;--accent-fonce:#000;--accent-encre:#fff;--vif:#F4CD6B}
 :root[data-piste][data-ambiance=clair]{--sombre:#EEE6D8;--sombre-encre:#161413;--sombre-2:#554D47;--fond-2:#F3EDE2}
 /* Clair : l’or reste sur les photos ; sur les bandeaux sable, il devient rouge (lisible) */
-:root[data-piste][data-ambiance=clair] :is(.site-header,.r-pratique,.r-avis,.r-histoire,.site-footer,.callbar,.card.dark,.bandeau-occasions,.sous-tuile[aria-pressed=true]){--vif:#A51E27}
+:root[data-piste][data-ambiance=clair] :is(.site-header,.r-pratique,.r-avis,.r-histoire,.site-footer,.callbar,.bandeau-occasions,.sous-tuile[aria-pressed=true]){--vif:#A51E27}
 :root[data-piste][data-ambiance=clair] .site-header{border-bottom-width:3px}
 :root[data-piste][data-ambiance=clair] .r-chiffres,:root[data-piste][data-ambiance=clair] .r-grenouille{border-color:var(--ligne)}
 :root[data-piste][data-ambiance=clair] .nav a:not(.btn){border-bottom-color:var(--ligne)!important}
