@@ -36,7 +36,7 @@
 
 <div class="wrap">
   <p class="fil"><a class="retour" id="f-retour" href="en-rayon.html" onclick="if(document.referrer.indexOf('en-rayon.html')!==-1){history.back();return false;}">← Retour au rayon</a></p>
-  <div class="card introuvable" id="introuvable" hidden><h1>Cet instrument n’est plus en rayon</h1><p>Il a sans doute trouvé preneur. Jetez un œil aux derniers arrivages, ou appelez Mathieu au <a href="tel:+33326473368">03 26 47 33 68</a> : il a peut-être l’équivalent.</p><a class="btn btn-noir" href="en-rayon.html">Voir tout le rayon</a></div>
+  <div class="card introuvable" id="introuvable" hidden><h1>Cet instrument n’est plus en rayon</h1><p>Il a sans doute trouvé preneur. Jetez un œil aux derniers arrivages, ou appelez Mathieu et Christophe au <a href="tel:+33326473368">03 26 47 33 68</a> : ils ont peut-être l’équivalent.</p><a class="btn btn-noir" href="en-rayon.html">Voir tout le rayon</a></div>
   <div class="fiche-v" id="fiche" hidden>
     <div class="fv-galerie">
       <div class="fv-photos" id="f-photos"></div>
@@ -53,31 +53,31 @@
       <div id="f-form"><form class="card form" data-action="reserver" novalidate>
   <h2>Réservez-le, payez au magasin</h2>
   <div class="avant" style="display:flex;flex-direction:column;gap:14px">
-    <p style="color:var(--texte)">Mathieu vous le garde <span data-config="DUREE_RESERVATION">48 h</span>. Vous l’essayez sur place avant de décider.</p>
+    <p style="color:var(--texte)">Mathieu et Christophe vous le gardent <span data-config="DUREE_RESERVATION">48 h</span>. Vous l’essayez sur place avant de décider.</p>
     <input type="hidden" name="id" id="f-instrument"><div class="piege" aria-hidden="true"><label>Site web <input name="site_web" type="text" tabindex="-1" autocomplete="off"></label></div>
     <div class="fields"><div class="field"><label for="nom">Nom *</label><input id="nom" name="nom" type="text" autocomplete="name" required></div><div class="field"><label for="tel">Téléphone *</label><input id="tel" name="tel" type="tel" autocomplete="tel" required></div></div>
     <label class="rgpd"><input type="checkbox" name="consentement" required> <span>J’accepte que mes coordonnées servent à traiter ma demande (<a href="confidentialite.html">politique de confidentialité</a>).</span></label>
     <p class="erreur" role="alert" hidden></p>
     <button class="btn btn-rouge" type="submit"><span>Réserver pour <span data-config="DUREE_RESERVATION">48 h</span></span></button>
   </div>
-  <div class="ok"><p>C’est noté ! Mathieu vous rappelle pour confirmer. L’instrument vous attend <span data-config="DUREE_RESERVATION">48 h</span> au 5 rue Gambetta.</p><button type="button" class="lien-bouton recommencer">Nouvelle demande</button></div>
+  <div class="ok"><p>C’est noté ! Mathieu ou Christophe vous rappelle pour confirmer. L’instrument vous attend <span data-config="DUREE_RESERVATION">48 h</span> au 5 rue Gambetta.</p><button type="button" class="lien-bouton recommencer">Nouvelle demande</button></div>
 </form></div>
       <div class="card commande-fiche" id="f-vendu" hidden><form class="form" data-action="commande" novalidate>
   <h2>Vendu. Vous voulez le même&nbsp;?</h2>
   <div class="avant" style="display:flex;flex-direction:column;gap:14px">
-    <p style="color:var(--texte)">Cet instrument a trouvé preneur. Mathieu peut vous commander le même, ou vous proposer un modèle proche : il vous rappelle avec un prix et un délai.</p>
+    <p style="color:var(--texte)">Cet instrument a trouvé preneur. Mathieu et Christophe peuvent vous commander le même, ou vous proposer un modèle proche : ils vous rappellent avec un prix et un délai.</p>
     <input type="hidden" name="categorie" id="cmd-categorie"><div class="piege" aria-hidden="true"><label>Site web <input name="site_web" type="text" tabindex="-1" autocomplete="off"></label></div>
     <div class="fields"><div class="field" style="flex-basis:100%"><label for="cmd-modele">Modèle recherché *</label><input id="cmd-modele" name="modele" type="text" required></div><div class="field"><label for="cmd-nom">Nom *</label><input id="cmd-nom" name="nom" type="text" autocomplete="name" required></div><div class="field"><label for="cmd-contact">Téléphone ou e-mail *</label><input id="cmd-contact" name="contact" type="text" autocomplete="tel" required></div><div class="field" style="flex-basis:100%"><label for="cmd-budget">Budget</label><input id="cmd-budget" name="budget" type="text" inputmode="numeric"></div></div>
     <label class="rgpd"><input type="checkbox" name="consentement" required> <span>J’accepte que mes coordonnées servent à traiter ma demande (<a href="confidentialite.html">politique de confidentialité</a>).</span></label>
     <p class="erreur" role="alert" hidden></p>
     <button class="btn btn-rouge" type="submit">Je veux le même ou un modèle proche</button>
   </div>
-  <div class="ok"><p>C’est noté ! Mathieu vous rappelle avec un prix et un délai.</p><button type="button" class="lien-bouton recommencer">Nouvelle demande</button></div>
+  <div class="ok"><p>C’est noté ! Mathieu ou Christophe vous rappelle avec un prix et un délai.</p><button type="button" class="lien-bouton recommencer">Nouvelle demande</button></div>
 </form></div>
       <div class="card" id="f-reserve" hidden style="padding:20px"><strong>Déjà réservé.</strong> Appelez le <a href="tel:+33326473368">03 26 47 33 68</a> : il sera peut-être de nouveau disponible.</div>
       <section class="fv-savoir" id="f-savoir" hidden><h2>Bon à savoir</h2><p id="f-desc" class="desc"></p></section>
       <ul class="atouts"><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Réglé sur place par Mathieu, luthier diplômé</li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Essai en magasin, sans engagement</li><li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Pass Culture accepté</li></ul>
-      <p class="fv-question">Une question sur cet instrument ? <a href="tel:+33326473368">Appelez Mathieu au 03&nbsp;26&nbsp;47&nbsp;33&nbsp;68</a></p>
+      <p class="fv-question">Une question sur cet instrument ? <a href="tel:+33326473368">Appelez Mathieu et Christophe au 03&nbsp;26&nbsp;47&nbsp;33&nbsp;68</a></p>
     </div>
   </div>
   <section class="block-sim"><h2 id="sim-titre">Dans le même rayon</h2><div class="grid grid-prod r-rail" id="similaires"></div></section>

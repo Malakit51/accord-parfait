@@ -394,7 +394,7 @@
       var m = r ? marquesCommande(r) : [];
       $('#cmd-marques').hidden = !r || part;
       $('#cmd-marques').innerHTML = m.length ? '<strong>Marques possibles :</strong> ' + m.map(esc).join(', ') + ', et toute la gamme sur demande.' :
-        '<strong>Marques possibles :</strong> <span class="a-completer">[À COMPLÉTER : marques que Mathieu commande pour ce rayon]</span>';
+        '<strong>Marques possibles :</strong> <span class="a-completer">[À COMPLÉTER : marques que le magasin commande pour ce rayon]</span>';
       if (blocCmd.dataset.prerempli !== modele) { $('#cmd-modele').value = modele; blocCmd.dataset.prerempli = modele; }
       $('#cmd-categorie').value = r ? r.nom : '';
     }
@@ -429,8 +429,8 @@
       var n = l.filter(enStock).length;
       $('#compte-recherche').innerHTML = '<strong>' + n + '</strong> ' + (n > 1 ? 'instruments' : 'instrument') + ' en rayon pour « ' + esc(q) + ' »';
       $('#grille-recherche').innerHTML = l.map(carte).join('');
-      if (!n) commande($('#res-recherche'), 'Pas en rayon en ce moment, mais Mathieu peut vous le commander',
-        'Dites-lui ce que vous cherchez : il vous rappelle avec un prix et un délai.', q);
+      if (!n) commande($('#res-recherche'), 'Pas en rayon en ce moment, mais Mathieu et Christophe peuvent vous le commander',
+        'Dites-leur ce que vous cherchez : ils vous rappellent avec un prix et un délai.', q);
       else cacherCommande();
     }
     var tq;
@@ -444,7 +444,7 @@
       var titre = r ? r.nom : S.etat === 'occasion' ? 'Toutes les occasions' : S.etat === 'neuf' ? 'Tout le neuf' : 'Tout le rayon';
       $('#titre').textContent = titre; $('#fil-ici').textContent = titre;
       document.title = titre + ' — En rayon — L’Accord Parfait, Reims';
-      decrire(titre + ' à L’Accord Parfait, Reims : neuf et occasion, à réserver en ligne et à essayer au magasin. Ce qui n’est pas en rayon, Mathieu le commande.');
+      decrire(titre + ' à L’Accord Parfait, Reims : neuf et occasion, à réserver en ligne et à essayer au magasin. Ce qui n’est pas en rayon, Mathieu et Christophe le commandent.');
       $('#rv-tete').classList.add('avec-photo');
       if (!pret) return;
       var dispo = STOCK.filter(enStock);
@@ -456,7 +456,7 @@
       var nOcc = duR.filter(function (it) { return it.etat === 'Occasion'; }).length;
       $('#rv-compte').hidden = false;
       $('#rv-compte').textContent = duR.length ? duR.length + ' ' + mot(r, duR.length) + ' en rayon' + (nOcc && !estPartitions(r) && S.etat !== 'occasion' ? ', dont ' + nOcc + ' d’occasion' : '') + ' · à essayer au 5 rue Gambetta' :
-        'Sur commande : Mathieu vous trouve le modèle qu’il vous faut';
+        'Sur commande : Mathieu et Christophe vous trouvent le modèle qu’il vous faut';
       // Raccourcis vers les autres rayons
       $('#raccourcis').innerHTML = RAYONS.map(function (x) {
         var n = dispo.filter(function (it) { return it.categorie === x.nom && (!S.tout || S.etat === 'tout' || sansAccents(it.etat) === S.etat); }).length;
@@ -546,16 +546,16 @@
       if (rayonVide) $('#sous-tuiles').hidden = true;
       if (rayonVide) {
         commande($('#zone-commande'), r.nom + ' : sur commande', estPartitions(r) ?
-          'Plus de 5000 partitions en magasin, et tout le reste se commande : dites à Mathieu ce que vous cherchez, il vous prévient dès qu’elle arrive.' :
-          'Rien en rayon pour l’instant, mais Mathieu peut vous commander ce qu’il vous faut. Dites-lui ce que vous cherchez : il vous rappelle avec un prix et un délai.', '', r);
+          'Plus de 5000 partitions en magasin, et tout le reste se commande : dites à Mathieu et Christophe ce que vous cherchez, ils vous préviennent dès qu’elle arrive.' :
+          'Rien en rayon pour l’instant, mais Mathieu et Christophe peuvent vous commander ce qu’il vous faut. Dites-leur ce que vous cherchez : ils vous rappellent avec un prix et un délai.', '', r);
       } else if (!n) {
         var desc = [S.marques.join(' ou '), S.sous, r ? r.court.toLowerCase() : '', S.gaucher ? 'gaucher' : '', S.etat === 'occasion' ? 'd’occasion' : S.etat === 'neuf' ? 'neuf' : '',
           S.prix ? TRANCHES.filter(function (t) { return t.id === S.prix; })[0].label.toLowerCase() : ''].filter(Boolean).join(', ');
-        commande($('#zone-commande'), 'Pas en rayon en ce moment, mais Mathieu peut vous le commander',
-          'Aucun instrument ne correspond à ces filtres. Dites à Mathieu ce que vous cherchez : il vous rappelle avec un prix et un délai.', desc.charAt(0).toUpperCase() + desc.slice(1), r, true);
+        commande($('#zone-commande'), 'Pas en rayon en ce moment, mais Mathieu et Christophe peuvent vous le commander',
+          'Aucun instrument ne correspond à ces filtres. Dites à Mathieu et Christophe ce que vous cherchez : ils vous rappellent avec un prix et un délai.', desc.charAt(0).toUpperCase() + desc.slice(1), r, true);
       } else if (estPartitions(r)) {
         commande($('#zone-commande-bas'), 'Une partition qui n’est pas dans la sélection ?',
-          'Plus de 5000 partitions en magasin, et tout le reste se commande : dites à Mathieu ce que vous cherchez, il vous prévient dès qu’elle arrive.', '', r);
+          'Plus de 5000 partitions en magasin, et tout le reste se commande : dites à Mathieu et Christophe ce que vous cherchez, ils vous préviennent dès qu’elle arrive.', '', r);
       } else cacherCommande();
       ecrireUrl();
     }
