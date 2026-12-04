@@ -421,8 +421,8 @@
       $('#cmd-texte').textContent = texte;
       var m = r ? marquesCommande(r) : [];
       $('#cmd-marques').hidden = !r;
-      $('#cmd-marques').innerHTML = m.length ? '<strong>Marques possibles :</strong> ' + m.map(esc).join(', ') + ', et toute la gamme sur demande.' :
-        '<strong>Marques possibles :</strong> <span class="a-completer">[À COMPLÉTER : marques que le magasin commande pour ce rayon]</span>';
+      $('#cmd-marques').innerHTML = '<strong>Toutes les marques sur commande</strong>' +
+        (m.length ? ', par exemple : ' + m.map(esc).join(', ') + '.' : ' : dites-nous ce que vous cherchez.');
       if (blocCmd.dataset.prerempli !== modele) { $('#cmd-modele').value = modele; blocCmd.dataset.prerempli = modele; }
       $('#cmd-categorie').value = r ? r.nom : '';
     }

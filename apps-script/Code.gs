@@ -57,7 +57,7 @@ var JOURS_VENDU = 30;
 var MARQUES = 'Marques sur commande';
 var ETATS = ['Neuf', 'Occasion'];
 var STATUTS = ['disponible', 'réservé', 'vendu'];
-var SITE = 'https://malakit51.github.io/accord-parfait/';  // adresse du site (liens des e-mails) : https://accord-parfait.fr/ au lancement
+var SITE = 'https://accord-parfait.fr/';  // adresse du site (liens des e-mails)
 var ESSAIS_MAX = 8;          // codes faux tolérés…
 var BLOCAGE_SECONDES = 900;  // …avant 15 minutes de blocage
 var DEMANDES = 'Demandes';
@@ -121,73 +121,6 @@ function installer() {
   feuilleInfos_();
   if (!props.getProperty('CODE')) nouveauCode();
   else Logger.log('Installation terminée. Le code de l’Espace Mathieu reste inchangé (lancer nouveauCode() pour en créer un autre).');
-}
-
-// ───────────── Photos encore servies par le dépôt GitHub (16 instruments de l’ancien site) ─────────────
-// À lancer une fois dans l’éditeur : recopie ces photos dans le dossier photos du Drive du magasin et met les
-// adresses du tableur à jour, comme pour une photo prise depuis l’Espace. Ensuite, le site ne dépend plus du
-// dépôt pour ses photos (déménagement du dépôt et nouveau domaine sans risque). Peut être relancée sans risque.
-function rapatrierPhotosDuDepot() {
-  var debut = Date.now(), f = feuille_(), props = PropertiesService.getScriptProperties();
-  var dossier = DriveApp.getFolderById(props.getProperty('DOSSIER_PHOTOS'));
-  var cP = COLONNES.indexOf('photo'), cPs = COLONNES.indexOf('photos'), cId = COLONNES.indexOf('id');
-  var DEPOT = /^https:\/\/malakit51\.github\.io\/accord-parfait\/img\/instruments\//;
-  var v = f.getDataRange().getValues(), faites = 0, echecs = 0, fini = true;
-  var recopier = function (u, nom) {
-    var r = UrlFetchApp.fetch(u, { muteHttpExceptions: true });
-    if (r.getResponseCode() !== 200) { echecs++; Logger.log('Introuvable : ' + u); return u; }
-    var fichier = dossier.createFile(r.getBlob().setName(nom + '.jpg'));
-    fichier.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    faites++;
-    return 'https://drive.google.com/thumbnail?sz=w1600&id=' + fichier.getId();
-  };
-  for (var r = 1; r < v.length; r++) {
-    if (Date.now() - debut > 270000) { fini = false; break; }
-    var id = String(v[r][cId]), photo = String(v[r][cP] || ''), autres = listePhotos_(v[r][cPs]);
-    if (!DEPOT.test(photo) && !autres.some(function (u) { return DEPOT.test(u); })) continue;
-    if (DEPOT.test(photo)) photo = recopier(photo, id + '-1');
-    autres = autres.map(function (u, i) { return DEPOT.test(u) ? recopier(u, id + '-' + (i + 2)) : u; });
-    f.getRange(r + 1, cP + 1).setValue(photo);
-    f.getRange(r + 1, cPs + 1).setValue(autres.join('\n'));
-  }
-  viderCache_();
-  var reste = f.getDataRange().getValues().slice(1).filter(function (l) { return DEPOT.test(l[cP]) || DEPOT.test(l[cPs]); }).length;
-  Logger.log('Photos recopiées : ' + faites + ' · échecs : ' + echecs + ' · fiches encore liées au dépôt : ' + reste);
-  Logger.log(fini && !reste ? 'Terminé : plus aucune photo ne vient du dépôt.' : fini ? 'Terminé, mais ' + reste + ' fiche(s) gardent une photo du dépôt (voir les lignes « Introuvable »).' : 'Pas fini (limite de temps) : relancez rapatrierPhotosDuDepot().');
-}
-
-// À lancer une fois depuis l’éditeur (04/12/2026), puis à retirer avec le dossier img/corrige/ du dépôt.
-// 8 photos principales avaient des bandes sable (recadrage dézoomé) : elles sont remplacées par la même
-// photo avec un fond flou, préparée à l’avance et servie par le dépôt. Une fiche dont Mathieu a changé
-// la photo entre-temps n’est pas touchée. L’ancienne photo part dans la corbeille du Drive (récupérable 30 jours).
-var PHOTOS_CORRIGEES = [
-  ['sx-sg-sg-19bo', '1okuk6Tnp8N4gZ-55AfS9ho8MyRA8FgcC'],
-  ['prodipe-pronatura-06-3x8m', '1hLhxKY92PsltNrvQDG5gM2n4hC3Afm9M'],
-  ['nux-ac80-stageman-ii-knr8', '1tALuFrbkFx3DLbTVVJsrJMCJhKUgKoTt'],
-  ['nux-mighty-bass-50-iinc', '1MQarh7iIdJsIUSg9MHgTSy5wTQQ92aOm'],
-  ['sx-10w-zqr7', '1wK7BC8-nF2Fdxb0DtF0FqX2pyD9G3t_T'],
-  ['marshall-lead-12-zgep', '1P0cAs3b-RJ6d9uBN2lEGYQERR5GuFWGj'],
-  ['blackstar-idcore20-v4-cjhn', '1FYH5KnwbJjwcBvf2RsjntPyMP_yte-sY'],
-  ['furch-little-jane-03yj', '1fbuX6A3Q98yB7prlLqEX76L996gZSK5V']
-];
-function remplacerPhotosCorrigees() {
-  var f = feuille_(), dossier = DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('DOSSIER_PHOTOS'));
-  var cP = COLONNES.indexOf('photo') + 1, faites = 0, sautees = 0, echecs = 0;
-  PHOTOS_CORRIGEES.forEach(function (x) {
-    var n = ligneDe_(x[0]);
-    if (!n) { sautees++; Logger.log('Fiche absente : ' + x[0]); return; }
-    var ancienne = String(f.getRange(n, cP).getValue());
-    if (ancienne.indexOf(x[1]) === -1) { sautees++; Logger.log('Photo déjà changée, pas touchée : ' + x[0]); return; }
-    var r = UrlFetchApp.fetch(SITE + 'img/corrige/' + x[0] + '.jpg', { muteHttpExceptions: true });
-    if (r.getResponseCode() !== 200) { echecs++; Logger.log('Introuvable : ' + x[0]); return; }
-    var fichier = dossier.createFile(r.getBlob().setName(x[0] + '.jpg'));
-    fichier.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    f.getRange(n, cP).setValue('https://drive.google.com/thumbnail?sz=w1600&id=' + fichier.getId());
-    corbeille_(ancienne);
-    faites++;
-  });
-  viderCache_();
-  Logger.log('Photos remplacées : ' + faites + ' · pas touchées : ' + sautees + ' · échecs : ' + echecs);
 }
 
 function nouveauCode() {

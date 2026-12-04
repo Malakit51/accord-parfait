@@ -1,2 +1,4 @@
 User-agent: *
-Disallow: /
+Disallow: /espace.html
+
+Sitemap: https://accord-parfait.fr/sitemap.xml
