@@ -190,6 +190,39 @@ function basculerSurCeCompte() {
                   : 'Pas fini (limite de temps) : relancez basculerSurCeCompte().');
 }
 
+// ───────────── Photos encore servies par le dépôt GitHub (16 instruments de l’ancien site) ─────────────
+// À lancer une fois dans l’éditeur : recopie ces photos dans le dossier photos du Drive du magasin et met les
+// adresses du tableur à jour, comme pour une photo prise depuis l’Espace. Ensuite, le site ne dépend plus du
+// dépôt pour ses photos (déménagement du dépôt et nouveau domaine sans risque). Peut être relancée sans risque.
+function rapatrierPhotosDuDepot() {
+  var debut = Date.now(), f = feuille_(), props = PropertiesService.getScriptProperties();
+  var dossier = DriveApp.getFolderById(props.getProperty('DOSSIER_PHOTOS'));
+  var cP = COLONNES.indexOf('photo'), cPs = COLONNES.indexOf('photos'), cId = COLONNES.indexOf('id');
+  var DEPOT = /^https:\/\/malakit51\.github\.io\/accord-parfait\/img\/instruments\//;
+  var v = f.getDataRange().getValues(), faites = 0, echecs = 0, fini = true;
+  var recopier = function (u, nom) {
+    var r = UrlFetchApp.fetch(u, { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) { echecs++; Logger.log('Introuvable : ' + u); return u; }
+    var fichier = dossier.createFile(r.getBlob().setName(nom + '.jpg'));
+    fichier.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    faites++;
+    return 'https://drive.google.com/thumbnail?sz=w1600&id=' + fichier.getId();
+  };
+  for (var r = 1; r < v.length; r++) {
+    if (Date.now() - debut > 270000) { fini = false; break; }
+    var id = String(v[r][cId]), photo = String(v[r][cP] || ''), autres = listePhotos_(v[r][cPs]);
+    if (!DEPOT.test(photo) && !autres.some(function (u) { return DEPOT.test(u); })) continue;
+    if (DEPOT.test(photo)) photo = recopier(photo, id + '-1');
+    autres = autres.map(function (u, i) { return DEPOT.test(u) ? recopier(u, id + '-' + (i + 2)) : u; });
+    f.getRange(r + 1, cP + 1).setValue(photo);
+    f.getRange(r + 1, cPs + 1).setValue(autres.join('\n'));
+  }
+  viderCache_();
+  var reste = f.getDataRange().getValues().slice(1).filter(function (l) { return DEPOT.test(l[cP]) || DEPOT.test(l[cPs]); }).length;
+  Logger.log('Photos recopiées : ' + faites + ' · échecs : ' + echecs + ' · fiches encore liées au dépôt : ' + reste);
+  Logger.log(fini && !reste ? 'Terminé : plus aucune photo ne vient du dépôt.' : fini ? 'Terminé, mais ' + reste + ' fiche(s) gardent une photo du dépôt (voir les lignes « Introuvable »).' : 'Pas fini (limite de temps) : relancez rapatrierPhotosDuDepot().');
+}
+
 function nouveauCode() {
   var code = String(Math.floor(100000 + Math.random() * 900000));
   PropertiesService.getScriptProperties().setProperty('CODE', code);
