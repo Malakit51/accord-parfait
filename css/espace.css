@@ -126,6 +126,12 @@ body.fige{overflow:hidden}
 .d-texte{color:var(--texte);white-space:pre-line}
 .d-contact{font-size:14px;color:var(--texte)}
 .d-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.d-garde{font-size:14px;font-weight:600;padding:8px 10px;border-radius:4px;background:var(--sable);color:var(--texte);border-left:4px solid var(--noir)}
+.d-garde.bientot{background:#FCE6D6;color:#7A2E06;border-left-color:#E8692E}
+.d-garde.expiree{background:#F8E1E3;color:#8A1820;border-left-color:#B3202A}
+.d-garde.close{font-weight:400;border-left-color:var(--bord)}
+.d-garde-aide{display:block;font-weight:400;font-size:13px;opacity:.85;margin-top:2px}
+.pastille.d-expiree{background:#B3202A;color:#fff;margin-right:auto}
 .d-actions .btn{min-height:44px;padding:0 14px;font-size:14px}
 .d-reservation{background:var(--noir);color:var(--or)}
 .d-partition{background:#F3E3B8;color:#5C4410}

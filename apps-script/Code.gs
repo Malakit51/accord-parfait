@@ -78,8 +78,10 @@ var SITE_DEMO = 'https://malakit51.github.io/accord-parfait/';
 var ESSAIS_MAX = 8;          // codes faux tolérés…
 var BLOCAGE_SECONDES = 900;  // …avant 15 minutes de blocage
 var DEMANDES = 'Demandes';
-// « id_instrument » : ajouté ensuite (réservations), pour remettre l’instrument en vente depuis l’Espace
-var COLONNES_DEMANDES = ['date', 'type', 'instrument', 'nom', 'contact', 'message', 'traitée', 'id_instrument'];
+// « id_instrument » : ajouté ensuite (réservations), pour remettre l’instrument en vente depuis l’Espace.
+// « garde_jusqu_au » et « fin_reservation » (04/12/2026) : remise en vente automatique des réservations en ligne.
+var COLONNES_DEMANDES = ['date', 'type', 'instrument', 'nom', 'contact', 'message', 'traitée', 'id_instrument', 'garde_jusqu_au', 'fin_reservation'];
+var DUREES_HEURES = { '24 h': 24, '48 h': 48, '3 jours': 72, '1 semaine': 168 };
 var DEMANDES_MAX_HEURE = 30;  // au-delà, on suppose un robot (commandes, partitions, messages)
 // Réservations (03/12/2026) : 5 par heure pour tout le site, et une seule en cours par numéro de téléphone
 var RESA_MAX_HEURE = 5;
@@ -330,6 +332,7 @@ function mettreAJourPhotosDemo() {
 
 function doGet(e) {
   var action = (e && e.parameter && e.parameter.action) || 'catalogue';
+  try { verifierEcheances_(); } catch (x) {}
   if (action === 'infos') return infosPubliques_();
   if (action === 'vu') { try { visite_(e.parameter); } catch (x) {} return ContentService.createTextOutput('1'); }
   if (action !== 'catalogue') return json_({ ok: false, erreur: 'Action inconnue' });
@@ -357,6 +360,7 @@ function doPost(e) {
   var verif = verifierCode_(d.code);
   if (verif) return json_({ ok: false, erreur: verif, code: 'refuse' });
 
+  if (d.action === 'stock' || d.action === 'demandes') try { verifierEcheances_(); } catch (x) {}
   // Lectures : sans verrou (elles ne se gênent pas), et tout ce que l’Espace affiche en une seule réponse
   try {
     if (d.action === 'connexion') return json_({ ok: true });
@@ -383,6 +387,7 @@ function doPost(e) {
       case 'photoPrincipale': return json_(photoPrincipale_(d));
       case 'demandes': return json_(listeDemandes_());
       case 'traiter': return json_(traiter_(d));
+      case 'prolonger': return json_(prolonger_(d));
       case 'reglages': return json_(d.infos ? enregistrerInfos_(d.infos) : { ok: true, infos: lireInfos_() });
       case 'avis':     return json_(d.liste ? enregistrerAvis_(d.liste) : { ok: true, avis: lireAvis_() });
       default:          return json_({ ok: false, erreur: 'Action inconnue' });
@@ -474,7 +479,7 @@ function stockDe_(it) {
 //  - « réservé » : un exemplaire réservé de plus ; « disponible » : une réservation de moins, ou fiche vendue remise en vente ;
 //  - quantite : nouvelle quantité en magasin (une fiche vendue revient en vente : nouvel arrivage).
 // Avec 1 exemplaire, c’est exactement le fonctionnement d’avant (trois statuts).
-function mouvement_(f, n, statut, quantite, reservation) {
+function mouvement_(f, n, statut, quantite, reservation, sansClore) {
   var v = f.getRange(n, 1, 1, COLONNES.length).getValues()[0], it = {};
   COLONNES.forEach(function (k, i) { it[k] = v[i]; });
   var s = stockDe_(it), avant = String(it.statut), st = avant;
@@ -496,6 +501,10 @@ function mouvement_(f, n, statut, quantite, reservation) {
   // Avant d’écrire : à sa création, l’onglet « Ventes » reprend les instruments déjà vendus
   if (vente) noterVente_(it, venteResa);
   if (annule) annulerVente_(it.id);  // « vendu » touché par erreur, puis remis en vente
+  // Une réservation de moins à la main (venue chercher, annulée) : la plus ancienne réservation en ligne
+  // de cet instrument est close, pour qu’elle n’expire pas plus tard sur la réservation de quelqu’un d’autre.
+  var rendue = !annule && (venteResa || (statut === 'disponible' && s.r < stockDe_(it).r));
+  if (rendue && !sansClore) try { clore_(it.id, (statut === 'vendu' ? 'Vendu' : 'Remis en vente à la main') + ' le ' + dateCourte_(maintenantParis_())); } catch (x) {}
   if (st !== 'vendu') st = s.r >= s.q ? 'réservé' : 'disponible';
   var auj = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');
   var r = { quantite: s.q, reserves: s.r, statut: st, date_vendu: st === 'vendu' ? (avant === 'vendu' && jour_(it.date_vendu) || auj) : '' };
@@ -590,7 +599,7 @@ function demande_(d) {
     // Compteur lu et écrit sous verrou : des envois simultanés ne peuvent pas le contourner
     var n = Number(cache.get(cleHeure) || 0);
     if (n >= maxHeure) return { ok: false, erreur: resa ? 'Beaucoup de réservations en ce moment : appelez le magasin au 03 26 47 33 68, il vous le met de côté.' : 'Trop de demandes en ce moment. Appelez le 03 26 47 33 68.' };
-    var ligne, sujet, corps, repondreA = '', idInstrument = '';
+    var ligne, sujet, corps, repondreA = '', idInstrument = '', garde = '';
     if (resa) {
       if (resaEnCours_(telNorm)) return { ok: false, erreur: 'Vous avez déjà une réservation en cours avec ce numéro. Pour en faire une autre, appelez le magasin au 03 26 47 33 68.' };
       var n0 = ligneDe_(String(c.id || ''));
@@ -603,12 +612,15 @@ function demande_(d) {
       viderCache_();
       ligne = ['réservation', it.nom + ' (' + it.prix + ' €)' + (sq.q > 1 ? ' — 1 exemplaire sur ' + sq.q : ''), nom, tel, ''];
       idInstrument = it.id;
+      garde = echeance_(new Date());
       sujet = 'Réservation : ' + it.nom + ' — ' + nom;
       corps = 'Nouvelle réservation depuis le site.\n\n' +
         'Instrument : ' + it.nom + ' — ' + it.prix + ' €\n' +
         'Client : ' + nom + '\nTéléphone : ' + tel + '\n\n' +
         (sq.q > 1 ? 'Un exemplaire est mis de côté (' + (sq.r + 1) + ' réservé(s) sur ' + sq.q + ').\n' : 'L’instrument est passé en « réservé » sur le site.\n') +
-        'Rappelez le client pour confirmer. S’il ne vient pas, remettez l’instrument en « disponible » dans l’Espace Mathieu.\n\n' +
+        'Rappelez le client pour confirmer. Gardé jusqu’au ' + dateLongue_(garde) + ' : s’il ne vient pas, ' +
+        (sq.q > 1 ? 'l’exemplaire est' : 'l’instrument est') + ' remis en vente tout seul. ' +
+        'Pour le garder plus longtemps : « Mon stock » › Demandes › Prolonger.\n\n' +
         'Fiche : ' + SITE_DEMO + 'instrument.html?id=' + encodeURIComponent(it.id);
     } else if (d.action === 'commande') {
       var modele = t('modele', 200), budget = t('budget', 60), rayon = t('categorie', 60), precisions = t('message', 1000);
@@ -642,6 +654,7 @@ function demande_(d) {
     var fd = feuilleDemandes_();
     fd.appendRow([Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy HH:mm')].concat(ligne).concat([false, idInstrument]));
     fd.getRange(fd.getLastRow(), 7).insertCheckboxes();
+    if (garde) { fd.getRange(fd.getLastRow(), 9, 1, 2).setNumberFormat('@').setValues([[garde, '']]); noterEcheance_(garde); }
     cache.put(cleHeure, String(n + 1), 3600);
     viderCache_();
     var mail = { to: destinataire_(), subject: '[Site] ' + sujet, body: corps, name: 'Site L’Accord Parfait' };
@@ -653,7 +666,7 @@ function demande_(d) {
         'Pour ne pas remplir votre boîte, les suivantes n’envoient plus d’e-mail jusqu’à demain. ' +
         'Elles sont toutes enregistrées : ouvrez « Mon stock » › Demandes pour les voir.' };
     if (nMails <= EMAILS_MAX_JOUR) try { MailApp.sendEmail(mail); } catch (x) { /* la demande reste dans l’onglet Demandes */ }
-    return { ok: true };
+    return garde ? { ok: true, jusqu: dateLongue_(garde) } : { ok: true };
   } finally {
     try { verrou.releaseLock(); } catch (x) {}
   }
@@ -679,6 +692,7 @@ function listeDemandes_() {
     var it = { ligne: debut + i };
     COLONNES_DEMANDES.forEach(function (c, k) {
       var x = l[k];
+      if (c === 'garde_jusqu_au') { it[c] = echTexte_(x); return; }
       it[c === 'traitée' ? 'traitee' : c] = c === 'traitée' ? x === true : (x instanceof Date ? Utilities.formatDate(x, 'Europe/Paris', 'dd/MM/yyyy HH:mm') : String(x == null ? '' : x));
     });
     return it;
@@ -697,6 +711,119 @@ function traiter_(d) {
   c.insertCheckboxes(); c.setValue(!!d.traitee);
   viderCache_();
   return { ok: true };
+}
+
+// ───────────── Réservations en ligne : échéance et remise en vente automatique (04/12/2026) ─────────────
+// L’échéance est en heure de Paris, « aaaa-mm-jj hh:mm » (se compare comme du texte) : la durée choisie dans
+// les Paramètres, puis jusqu’à la fermeture de ce jour-là ; un jour fermé, après la fermeture ou pendant une
+// fermeture exceptionnelle : jusqu’à la fermeture du jour d’ouverture suivant (samedi 18 h + 48 h → mardi 19 h).
+// Pas de déclencheur : vérifiée à chaque visite du site ou ouverture de l’Espace (propriété PROCHAINE_ECHEANCE).
+// Seules les réservations faites sur le site ont une échéance ; celles d’avant le 04/12/2026 n’en ont pas.
+function maintenantParis_() { return Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd HH:mm'); }
+function echTexte_(x) {
+  if (x instanceof Date) return Utilities.formatDate(x, 'Europe/Paris', 'yyyy-MM-dd HH:mm');
+  x = String(x == null ? '' : x).trim();
+  return /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(x) ? x : '';
+}
+function echeance_(depuis, infos) {
+  infos = infos || lireInfos_();
+  var h = DUREES_HEURES[infos.duree_reservation] || 48;
+  return fermetureSuivante_(Utilities.formatDate(new Date(depuis.getTime() + h * 3600e3), 'Europe/Paris', 'yyyy-MM-dd HH:mm'), infos);
+}
+function fermetureSuivante_(t, infos) {
+  var j = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10))), heure = t.slice(11);
+  for (var k = 0; k < 400; k++) {
+    var jour = j.toISOString().slice(0, 10), p = infos['horaires_' + JOURS_SEMAINE[j.getUTCDay()]] || '';
+    var ferme = !p || (infos.fermeture_debut && jour >= infos.fermeture_debut && jour <= infos.fermeture_fin);
+    var fin = p ? p.split(', ').pop().split('-')[1] : '';
+    if (!ferme && (k > 0 || heure <= fin)) return jour + ' ' + fin;
+    j.setUTCDate(j.getUTCDate() + 1);
+  }
+  return t;  // aucun jour d’ouverture dans l’année : on garde l’échéance brute
+}
+// « mardi 8 décembre à 19 h » / « 08/12 à 19 h »
+function heureFr_(e) { return +e.slice(11, 13) + ' h' + (e.slice(14, 16) === '00' ? '' : ' ' + e.slice(14, 16)); }
+function dateLongue_(e) {
+  var j = new Date(Date.UTC(+e.slice(0, 4), +e.slice(5, 7) - 1, +e.slice(8, 10))), d = j.getUTCDate();
+  return JOURS_SEMAINE[j.getUTCDay()] + ' ' + (d === 1 ? '1er' : d) + ' ' + MOIS_FR[j.getUTCMonth()] + ' à ' + heureFr_(e);
+}
+function dateCourte_(e) { return e.slice(8, 10) + '/' + e.slice(5, 7) + ' à ' + heureFr_(e); }
+function noterEcheance_(e) {
+  var props = PropertiesService.getScriptProperties(), p = props.getProperty('PROCHAINE_ECHEANCE');
+  if (!p || e < p) props.setProperty('PROCHAINE_ECHEANCE', e);
+}
+function verifierEcheances_() {
+  var p = PropertiesService.getScriptProperties().getProperty('PROCHAINE_ECHEANCE');
+  if (!p || p > maintenantParis_()) return;
+  var verrou = LockService.getScriptLock();
+  if (!verrou.tryLock(5000)) return;  // quelqu’un écrit : ce sera pour la visite suivante
+  try { expirerReservations_(); } finally { try { verrou.releaseLock(); } catch (x) {} }
+}
+// Sous verrou. Réservations en ligne arrivées à échéance et pas encore closes : un exemplaire réservé de
+// moins (l’instrument redevient disponible), la demande passe en « Expirée ». Recalcule la prochaine échéance.
+function expirerReservations_() {
+  var props = PropertiesService.getScriptProperties();
+  var fd = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DEMANDES);
+  if (!fd || fd.getLastRow() < 2 || fd.getLastColumn() < COLONNES_DEMANDES.length) { props.deleteProperty('PROCHAINE_ECHEANCE'); return 0; }
+  var maint = maintenantParis_(), n = 0, prochaine = '', f = null;
+  var v = fd.getRange(2, 1, fd.getLastRow() - 1, COLONNES_DEMANDES.length).getValues();
+  v.forEach(function (l, i) {
+    var e = echTexte_(l[8]);
+    if (l[1] !== 'réservation' || !e || String(l[9] || '')) return;
+    if (e > maint) { if (!prochaine || e < prochaine) prochaine = e; return; }
+    f = f || feuille_();
+    var ligne = ligneDe_(String(l[7] || '')), texte = 'Expirée le ' + dateCourte_(e);
+    if (ligne) {
+      var x = f.getRange(ligne, 1, 1, COLONNES.length).getValues()[0], it = {};
+      COLONNES.forEach(function (k, c) { it[k] = x[c]; });
+      if (String(it.statut) !== 'vendu' && stockDe_(it).r > 0) { mouvement_(f, ligne, 'disponible', 0, false, true); texte += ' : remis en vente'; }
+    }
+    fd.getRange(i + 2, 10).setNumberFormat('@').setValue(texte);
+    n++;
+  });
+  if (prochaine) props.setProperty('PROCHAINE_ECHEANCE', prochaine); else props.deleteProperty('PROCHAINE_ECHEANCE');
+  if (n) viderCache_();
+  return n;
+}
+// La plus ancienne réservation en ligne encore ouverte de cet instrument est close (appelé par mouvement_)
+function clore_(id, texte) {
+  var fd = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DEMANDES);
+  if (!id || !fd || fd.getLastRow() < 2 || fd.getLastColumn() < COLONNES_DEMANDES.length) return false;
+  var v = fd.getRange(2, 1, fd.getLastRow() - 1, COLONNES_DEMANDES.length).getValues();
+  for (var i = 0; i < v.length; i++) {
+    if (v[i][1] === 'réservation' && String(v[i][7]) === String(id) && echTexte_(v[i][8]) && !String(v[i][9] || '')) {
+      fd.getRange(i + 2, 10).setNumberFormat('@').setValue(texte);
+      return true;
+    }
+  }
+  return false;
+}
+// Espace : « Prolonger » ajoute une durée de plus (à partir de l’échéance, ou de maintenant si elle est passée).
+// Une réservation déjà expirée est reprise si l’instrument est encore libre.
+function prolonger_(d) {
+  var fd = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DEMANDES), n = Number(d.ligne);
+  if (!fd || !(n >= 2) || n > fd.getLastRow() || fd.getLastColumn() < COLONNES_DEMANDES.length) return { ok: false, erreur: 'Demande introuvable.' };
+  var l = fd.getRange(n, 1, 1, COLONNES_DEMANDES.length).getValues()[0];
+  var date = l[0] instanceof Date ? Utilities.formatDate(l[0], 'Europe/Paris', 'dd/MM/yyyy HH:mm') : String(l[0]);
+  if (date !== String(d.date)) return { ok: false, erreur: 'La liste a changé : rechargez-la.' };
+  var e = echTexte_(l[8]), fin = String(l[9] || ''), stock = null;
+  if (l[1] !== 'réservation' || !e) return { ok: false, erreur: 'Cette demande n’a pas de date limite.' };
+  if (fin && fin.indexOf('Expirée') !== 0) return { ok: false, erreur: 'Cette réservation est déjà close (' + fin + ').' };
+  if (fin) {  // expirée : on remet l’instrument de côté, s’il est encore libre
+    var f = feuille_(), ligne = ligneDe_(String(l[7] || ''));
+    if (!ligne) return { ok: false, erreur: 'Cet instrument n’est plus dans le stock.' };
+    var x = f.getRange(ligne, 1, 1, COLONNES.length).getValues()[0], it = {};
+    COLONNES.forEach(function (k, c) { it[k] = x[c]; });
+    var sq = stockDe_(it);
+    if (String(it.statut) === 'vendu' || sq.r >= sq.q) return { ok: false, erreur: 'Trop tard : l’instrument a été vendu ou réservé entre-temps.' };
+    stock = mouvement_(f, ligne, 'réservé', 0, false, true);
+  }
+  var depuis = e > maintenantParis_() ? Utilities.parseDate(e, 'Europe/Paris', 'yyyy-MM-dd HH:mm') : new Date();
+  var nouvelle = echeance_(depuis);
+  fd.getRange(n, 9, 1, 2).setNumberFormat('@').setValues([[nouvelle, '']]);
+  noterEcheance_(nouvelle);
+  viderCache_();
+  return { ok: true, garde_jusqu_au: nouvelle, fin_reservation: '', id: String(l[7] || ''), stock: stock };
 }
 
 function feuilleDemandes_() {
@@ -744,9 +871,9 @@ function resaEnCours_(telNorm) {
   var f = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DEMANDES);
   if (!f || f.getLastRow() < 2) return false;
   var debut = Math.max(2, f.getLastRow() - 299), limite = Date.now() - RESA_JOURS * 864e5;
-  var v = f.getRange(debut, 1, f.getLastRow() - debut + 1, 7).getValues();
+  var v = f.getRange(debut, 1, f.getLastRow() - debut + 1, COLONNES_DEMANDES.length).getValues();
   return v.some(function (l) {
-    if (l[1] !== 'réservation' || l[6] === true || telephone_(l[4]) !== telNorm) return false;
+    if (l[1] !== 'réservation' || l[6] === true || String(l[9] || '') || telephone_(l[4]) !== telNorm) return false;
     var d = l[0] instanceof Date ? l[0] : null, m = String(l[0]).match(/^(\d\d)\/(\d\d)\/(\d{4})/);
     if (!d && m) d = new Date(+m[3], +m[2] - 1, +m[1]);
     return !d || d.getTime() >= limite;

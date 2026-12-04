@@ -61,6 +61,15 @@
           if (d.liste) { ls.set('ap-demo-avis', d.liste); return ok({ ok: true, avis: d.liste }); }
           return ok({ ok: true, avis: ls.get('ap-demo-avis') });
         }
+        if (action === 'prolonger') {  // démo : une durée de plus, sans le report à la fermeture du script
+          var dp = ls.get('ap-demo-demandes') || [], x = dp.filter(function (y) { return y.ligne === d.ligne; })[0];
+          if (!x || !x.garde_jusqu_au) return ok({ ok: false, erreur: 'Demande introuvable.' });
+          var h = { '24 h': 24, '48 h': 48, '3 jours': 72, '1 semaine': 168 }[(window.InfosSite ? window.InfosSite.lire() : {}).duree_reservation] || 48;
+          var base = Math.max(Date.now(), new Date(x.garde_jusqu_au.replace(' ', 'T')).getTime()), n = new Date(base + h * 3600e3);
+          var dd = function (v) { return ('0' + v).slice(-2); };
+          x.garde_jusqu_au = n.getFullYear() + '-' + dd(n.getMonth() + 1) + '-' + dd(n.getDate()) + ' 19:00'; x.fin_reservation = '';
+          ls.set('ap-demo-demandes', dp); return ok({ ok: true, garde_jusqu_au: x.garde_jusqu_au, fin_reservation: '' });
+        }
         if (action === 'traiter') { var dm = ls.get('ap-demo-demandes') || []; dm.forEach(function (x) { if (x.ligne === d.ligne) x.traitee = !!d.traitee; }); ls.set('ap-demo-demandes', dm); return ok({ ok: true }); }
         if (action === 'ajouter') {
           var it = d.item;
@@ -299,6 +308,33 @@
     });
   }
   function telephone(c) { var t = String(c || '').replace(/[^\d+]/g, ''); return t.length >= 9 ? t : ''; }
+  // Réservations en ligne : « gardé jusqu’au … » (aaaa-mm-jj hh:mm, heure de Paris), remise en vente automatique
+  var JOURS_FR = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+  var MOIS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  function jourIso(t) { return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2); }
+  function quand(e) {
+    var j = e.slice(0, 10), h = +e.slice(11, 13) + ' h' + (e.slice(14, 16) === '00' ? '' : ' ' + e.slice(14, 16));
+    var auj = new Date(), dem = new Date(auj.getTime() + 864e5);
+    if (j === jourIso(auj)) return 'aujourd’hui à ' + h;
+    if (j === jourIso(dem)) return 'demain à ' + h;
+    var t = new Date(+j.slice(0, 4), +j.slice(5, 7) - 1, +j.slice(8, 10));
+    return JOURS_FR[t.getDay()] + ' ' + (t.getDate() === 1 ? '1er' : t.getDate()) + ' ' + MOIS_FR[t.getMonth()] + ' à ' + h;
+  }
+  function blocGarde(d) {
+    var e = d.garde_jusqu_au || '', fin = d.fin_reservation || '';
+    if (d.type !== 'réservation' || !e) return '';
+    if (!fin) {
+      var bientot = e.slice(0, 10) <= jourIso(new Date(Date.now() + 864e5));
+      return '<p class="d-garde' + (bientot ? ' bientot' : '') + '">Gardé jusqu’' + (/^(aujourd|demain)/.test(quand(e)) ? 'à ' : 'au ') + esc(quand(e)) +
+        '<span class="d-garde-aide">Sans nouvelles, remis en vente tout seul.</span></p>';
+    }
+    return '<p class="d-garde ' + (fin.indexOf('Expirée') === 0 ? 'expiree' : 'close') + '">' + esc(fin) + '</p>';
+  }
+  function boutonProlonger(d) {
+    if (d.type !== 'réservation' || !d.garde_jusqu_au) return '';
+    if (!d.fin_reservation) return '<button type="button" class="btn btn-clair d-prolonger">Prolonger</button>';
+    return d.fin_reservation.indexOf('Expirée') === 0 ? '<button type="button" class="btn btn-clair d-prolonger">Garder quand même</button>' : '';
+  }
   function courriel(c) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(c || '').trim()) ? String(c).trim() : ''; }
   function afficherDemandes() {
     var aTraiter = DEMANDES.filter(function (d) { return !d.traitee; });
@@ -311,15 +347,18 @@
       var tel = telephone(d.contact), mail = courriel(d.contact);
       var it = d.id_instrument ? trouver(d.id_instrument) : null;
       return '<li class="card demande" data-ligne="' + d.ligne + '">' +
-        '<div class="d-tete"><span class="pastille d-' + sansAccents(d.type) + '">' + esc(NOMS_TYPES[d.type] || d.type) + '</span><span class="d-date">' + esc(d.date) + '</span></div>' +
+        '<div class="d-tete"><span class="pastille d-' + sansAccents(d.type) + '">' + esc(NOMS_TYPES[d.type] || d.type) + '</span>' +
+          (d.type === 'réservation' && /^Expirée/.test(d.fin_reservation || '') ? '<span class="pastille d-expiree">Expirée</span>' : '') +
+          '<span class="d-date">' + esc(d.date) + '</span></div>' +
         '<strong class="d-nom">' + esc(d.nom) + '</strong>' +
         (d.instrument ? '<p class="d-objet">' + esc(d.instrument) + '</p>' : '') +
         (d.message ? '<p class="d-texte">' + esc(d.message) + '</p>' : '') +
-        '<p class="d-contact">' + esc(d.contact) + '</p>' +
+        '<p class="d-contact">' + esc(d.contact) + '</p>' + blocGarde(d) +
         '<div class="d-actions">' +
           (tel ? '<a class="btn btn-rouge" href="tel:' + esc(tel) + '">Appeler</a>' : '') +
           (mail ? '<a class="btn btn-noir" href="mailto:' + esc(mail) + '">Écrire</a>' : '') +
-          (it && it.statut !== 'vendu' && stockDe(it).r > 0 ? '<button type="button" class="btn btn-clair d-remettre" data-id="' + esc(it.id) + '">Remettre en vente</button>' : '') +
+          boutonProlonger(d) +
+          (it && it.statut !== 'vendu' && stockDe(it).r > 0 && !/^Expirée/.test(d.fin_reservation || '') && !(d.garde_jusqu_au && d.fin_reservation) ? '<button type="button" class="btn btn-clair d-remettre" data-id="' + esc(it.id) + '">Remettre en vente</button>' : '') +
           '<button type="button" class="btn btn-clair d-traiter">' + (d.traitee ? 'Remettre à traiter' : 'Traitée ✓') + '</button>' +
         '</div></li>';
     }).join('');
@@ -336,6 +375,16 @@
         toast(d.traitee ? 'Demande traitée.' : 'Demande remise à traiter.');
       });
     }
+    var bP = e.target.closest('.d-prolonger');
+    if (bP) {
+      bP.disabled = true; bP.textContent = 'Un instant…';
+      api('prolonger', { ligne: d.ligne, date: d.date }).then(function (r) {
+        if (!r.ok) { afficherDemandes(); toast(r.erreur); return; }
+        d.garde_jusqu_au = r.garde_jusqu_au; d.fin_reservation = '';
+        var it2 = r.stock && trouver(r.id); if (it2) Object.assign(it2, r.stock);
+        afficherDemandes(); toast('Gardé jusqu’' + (/^(aujourd|demain)/.test(quand(r.garde_jusqu_au)) ? 'à ' : 'au ') + quand(r.garde_jusqu_au) + '.');
+      });
+    }
     var bR = e.target.closest('.d-remettre');
     if (bR) {
       var it = trouver(bR.dataset.id); if (!it) return;
@@ -345,6 +394,7 @@
       api('modifier', { id: it.id, champs: { statut: 'disponible' } }).then(function (r) {
         if (!r.ok) { Object.assign(it, avantR); afficherDemandes(); toast(r.erreur); return; }
         if (r.stock) Object.assign(it, r.stock);
+        if (d.garde_jusqu_au && !d.fin_reservation) d.fin_reservation = 'Remis en vente à la main';
         afficherDemandes(); toast('De nouveau disponible sur le site.');
       });
     }

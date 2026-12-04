@@ -95,6 +95,8 @@
           if (r && r.ok) {
             confirme();
             if (f.dataset.action === 'reserver') try { localStorage.removeItem(CLE_CACHE); localStorage.setItem(CLE_RESA, String(Date.now())); } catch (x) {}
+            var jq = r.jusqu && $('.ok [data-config="DUREE_RESERVATION"]', f);  // « vous attend jusqu’au mardi 8 décembre à 19 h »
+            if (jq) { jq.removeAttribute('data-config'); jq.textContent = 'jusqu’au ' + r.jusqu + ','; }
           } else if (r && r.deja && $('#f-reserve')) {
             $('#f-form').hidden = true; $('#f-reserve').hidden = false;
           } else erreur((r && r.erreur) || 'Envoi impossible. Appelez le 03 26 47 33 68.');
