@@ -57,6 +57,10 @@
           if (d.infos) { var inf = window.InfosSite.completer(Object.assign(window.InfosSite.lire(), d.infos)); window.InfosSite.memoriser(inf); return ok({ ok: true, infos: inf }); }
           return ok({ ok: true, infos: window.InfosSite.lire() });
         }
+        if (action === 'avis') {  // même clé que le site de ce navigateur (js/infos.js) : l’accueil suit
+          if (d.liste) { ls.set('ap-demo-avis', d.liste); return ok({ ok: true, avis: d.liste }); }
+          return ok({ ok: true, avis: ls.get('ap-demo-avis') });
+        }
         if (action === 'traiter') { var dm = ls.get('ap-demo-demandes') || []; dm.forEach(function (x) { if (x.ligne === d.ligne) x.traitee = !!d.traitee; }); ls.set('ap-demo-demandes', dm); return ok({ ok: true }); }
         if (action === 'ajouter') {
           var it = d.item;
@@ -154,13 +158,14 @@
     fermerPanneau();
     var reg = $('#entete-reglages'), h0 = location.hash.replace('#', '');
     reg.hidden = !code;
-    if (h0 === 'parametres') reg.setAttribute('aria-current', 'page'); else reg.removeAttribute('aria-current');
+    if (h0 === 'parametres' || h0 === 'avis') reg.setAttribute('aria-current', 'page'); else reg.removeAttribute('aria-current');
     if (!code) { montrer('v-connexion'); setTimeout(function () { $('#code').focus(); }, 50); return; }
     // Ce téléphone est celui de Mathieu : ses propres passages sur le site ne comptent pas dans le bilan
     if (!DEMO) try { localStorage.setItem('ap-pas-compter', '1'); } catch (x) {}
     var h = location.hash.replace('#', '');
     if (h === 'ajouter') { preparerAjout(); montrer('v-ajouter'); return; }
     if (h === 'parametres') { montrer('v-parametres'); chargerParametres(); return; }
+    if (h === 'avis') { montrer('v-avis'); window.AvisEspace.ouvrir(CTX_AVIS); return; }
     if (h === 'bilan') {
       montrer('v-bilan');
       var bilan = function () { window.Bilan.ouvrir(CTX_BILAN); };
@@ -179,6 +184,7 @@
     if (!charge) chargerStock(); else afficherListe();
   }
   window.addEventListener('hashchange', router);
+  var CTX_AVIS = { api: function (a, d) { return api(a, d); }, toast: function (m) { toast(m); } };
   var CTX_BILAN = { stock: function () { return STOCK; }, demandes: function () { return DEMANDES; }, stockDe: stockDe, api: api, demo: DEMO };
 
   // ───────────── Connexion ─────────────
@@ -196,7 +202,7 @@
       if (!location.hash || location.hash === '#ok') location.hash = '#stock'; else router();
     });
   });
-  $('#deconnexion').addEventListener('click', function () { oublierCode(); ls.del(CLE_COPIE); charge = false; STOCK = []; router(); });
+  $('#deconnexion').addEventListener('click', function () { oublierCode(); window.AvisEspace.oublier(); ls.del(CLE_COPIE); charge = false; STOCK = []; router(); });
 
   // ───────────── Liste ─────────────
   // Le stock s’affiche tout de suite avec la dernière copie gardée sur ce téléphone (pas les demandes

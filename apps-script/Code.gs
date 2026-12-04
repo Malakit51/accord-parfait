@@ -96,6 +96,11 @@ var AMBIANCES = ['noir', 'rouge', 'clair'];
 var DUREES = ['24 h', '48 h', '3 jours', '1 semaine'];
 var HORAIRES_DEFAUT = '10:00-12:00, 14:00-19:00';
 var ANNONCE_MAX = 160;
+// Onglet « Avis » : avis Google cités sur l’accueil, gérés par Mathieu (écran « Avis clients » de l’Espace).
+// Créé au premier enregistrement ; d’ici là, le site garde les avis écrits dans index.html.
+var AVIS = 'Avis';
+var AVIS_COLONNES = ['texte', 'nom', 'annee', 'etoiles', 'visible', 'note'];
+var AVIS_MAX_TEXTE = 300, AVIS_MAX = 40, AVIS_MIN_VISIBLES = 4;
 var INFOS_DEFAUT = [
   ['ambiance', 'noir', 'Couleurs du site : ' + AMBIANCES.join(', ') + '.'],
   ['duree_reservation', '48 h', 'Temps pendant lequel un instrument réservé est gardé : ' + DUREES.join(', ') + '.'],
@@ -326,6 +331,7 @@ function doPost(e) {
     if (d.action === 'bilan') return json_(bilan_());
     if (d.action === 'demandes') return json_(listeDemandes_());
     if (d.action === 'reglages' && !d.infos) return json_({ ok: true, infos: lireInfos_() });
+    if (d.action === 'avis' && !d.liste) return json_({ ok: true, avis: lireAvis_() });
   } catch (x) {
     return json_({ ok: false, erreur: 'Erreur : ' + x.message });
   }
@@ -345,6 +351,7 @@ function doPost(e) {
       case 'demandes': return json_(listeDemandes_());
       case 'traiter': return json_(traiter_(d));
       case 'reglages': return json_(d.infos ? enregistrerInfos_(d.infos) : { ok: true, infos: lireInfos_() });
+      case 'avis':     return json_(d.liste ? enregistrerAvis_(d.liste) : { ok: true, avis: lireAvis_() });
       default:          return json_({ ok: false, erreur: 'Action inconnue' });
     }
   } catch (x) {
@@ -1004,7 +1011,9 @@ function lireInfos_() {
 function infosPubliques_() {
   var cache = CacheService.getScriptCache(), enCache = cache.get('infos');
   if (enCache) return ContentService.createTextOutput(enCache).setMimeType(ContentService.MimeType.JSON);
-  var sortie = JSON.stringify({ ok: true, infos: lireInfos_() });
+  var o = { ok: true, infos: lireInfos_() }, avis = avisPublics_();
+  if (avis) o.avis = avis;
+  var sortie = JSON.stringify(o);
   cache.put('infos', sortie, 120);
   return ContentService.createTextOutput(sortie).setMimeType(ContentService.MimeType.JSON);
 }
@@ -1037,6 +1046,78 @@ function enregistrerInfos_(nouv) {
   CacheService.getScriptCache().remove('infos');
   viderCache_();
   return { ok: true, infos: lireInfos_() };
+}
+
+// ───────────────────────────── Avis clients (accueil du site) ─────────────────────────────
+// Mêmes règles que js/avis.js (aperçu dans l’Espace) : le script a le dernier mot.
+
+// Texte collé depuis Google : sur une ligne, sans émojis, apostrophes typographiques.
+function texteAvis_(t) {
+  return String(t == null ? '' : t)
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}]/gu, '')
+    .replace(/[\u0000-\u001F\u007F]+/g, ' ').replace(/'/g, '’').replace(/\s+/g, ' ').trim();
+}
+// « laurent wael » ou « Salvador BADILLO » → « Laurent W. », « Salvador B. » ; « Sona » reste « Sona ».
+function nomAvis_(n) {
+  var m = String(n == null ? '' : n).replace(/[\u0000-\u001F\u007F]+/g, ' ').replace(/\s+/g, ' ').trim().split(' ').filter(String);
+  if (!m.length) return '';
+  var p = m[0];
+  if (p === p.toUpperCase() || p === p.toLowerCase()) p = p.toLowerCase().replace(/(^|[-’'])(\S)/g, function (x, a, b) { return a + b.toUpperCase(); });
+  return (m.length > 1 ? p + ' ' + m[1].charAt(0).toUpperCase() + '.' : p).slice(0, 40);
+}
+
+// Liste complète (masqués compris), ou null tant que l’onglet n’existe pas.
+function lireAvis_() {
+  var f = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(AVIS);
+  if (!f) return null;
+  if (f.getLastRow() < 2) return [];
+  var an = new Date().getFullYear();
+  return f.getRange(2, 1, f.getLastRow() - 1, AVIS_COLONNES.length).getValues().map(function (l) {
+    var a = { texte: texteAvis_(l[0]).slice(0, AVIS_MAX_TEXTE), nom: nomAvis_(l[1]), annee: Number(l[2]) || '', etoiles: Number(l[3]) === 4 ? 4 : 5,
+      visible: !/^(non|false|0)$/i.test(String(l[4]).trim()), note: String(l[5] || '').trim().slice(0, 150) };
+    if (!(a.annee >= 2000 && a.annee <= an)) a.annee = '';
+    return a;
+  }).filter(function (a) { return a.texte && a.nom; });
+}
+
+// Pour le site : les avis affichés, seulement s’il y en a assez (sinon, ceux d’index.html).
+function avisPublics_() {
+  var l = lireAvis_();
+  if (!l) return null;
+  l = l.filter(function (a) { return a.visible; }).map(function (a) { return { texte: a.texte, nom: a.nom, annee: a.annee, etoiles: a.etoiles }; });
+  return l.length >= AVIS_MIN_VISIBLES ? l : null;
+}
+
+// Enregistrement depuis l’Espace : la liste entière remplace l’onglet ; à la moindre erreur, rien n’est changé.
+function enregistrerAvis_(liste) {
+  if (!Array.isArray(liste)) return { ok: false, erreur: 'Liste d’avis illisible.' };
+  if (liste.length > AVIS_MAX) return { ok: false, erreur: AVIS_MAX + ' avis au maximum.' };
+  var an = new Date().getFullYear(), lignes = [], visibles = 0;
+  for (var i = 0; i < liste.length; i++) {
+    var a = liste[i] || {}, texte = texteAvis_(a.texte), nom = nomAvis_(a.nom), annee = Number(a.annee), etoiles = Number(a.etoiles);
+    if (!texte) return { ok: false, erreur: 'Un avis n’a pas de texte.' };
+    if (texte.length > AVIS_MAX_TEXTE) return { ok: false, erreur: 'Avis trop long (' + AVIS_MAX_TEXTE + ' caractères au plus) : raccourcissez-le.' };
+    if (!nom) return { ok: false, erreur: 'Un avis n’a pas de nom.' };
+    if (!(annee >= 2000 && annee <= an)) return { ok: false, erreur: 'Année de l’avis de ' + nom + ' illisible.' };
+    if (etoiles !== 4 && etoiles !== 5) return { ok: false, erreur: 'Seuls les avis à 4 ou 5 étoiles sont cités.' };
+    if (a.visible !== false) visibles++;
+    lignes.push([texte, nom, annee, etoiles, a.visible === false ? 'non' : 'oui', texteAvis_(a.note).slice(0, 150)].map(function (v) {
+      v = String(v); return /^[=+\-@]/.test(v) ? "'" + v : v;  // jamais de formule
+    }));
+  }
+  if (visibles < AVIS_MIN_VISIBLES) return { ok: false, erreur: 'Gardez au moins ' + AVIS_MIN_VISIBLES + ' avis affichés sur le site.' };
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), f = ss.getSheetByName(AVIS);
+  if (!f) {
+    f = ss.insertSheet(AVIS);
+    f.getRange(1, 1, 1, AVIS_COLONNES.length).setValues([AVIS_COLONNES]).setFontWeight('bold').setBackground('#1C1A19').setFontColor('#E8B84A');
+    f.setFrozenRows(1); f.setColumnWidth(1, 520); f.setColumnWidth(2, 140); f.setColumnWidth(6, 320);
+    f.getRange('A1').setNote('Avis Google cités sur l’accueil du site, gérés par Mathieu dans l’Espace (écran « Avis clients »).');
+  }
+  if (f.getLastRow() >= 2) f.getRange(2, 1, f.getLastRow() - 1, AVIS_COLONNES.length).clearContent();
+  if (lignes.length) f.getRange(2, 1, lignes.length, AVIS_COLONNES.length).setNumberFormat('@').setValues(lignes);
+  CacheService.getScriptCache().remove('infos');
+  viderCache_();
+  return { ok: true, avis: lireAvis_() };
 }
 
 // ───────────────────────────── Bilan : ventes, visites, e-mail du mois ─────────────────────────────

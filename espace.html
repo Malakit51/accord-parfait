@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mon stock">
 <meta name="theme-color" content="#1C1A19">
-<link href="css/polices.css?v=56" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=56">
-<link rel="stylesheet" href="css/espace.css?v=56">
+<link href="css/polices.css?v=57" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=57">
+<link rel="stylesheet" href="css/espace.css?v=57">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 
@@ -119,6 +119,14 @@
         <button class="btn btn-rouge btn-large" type="submit" id="pr-ok">Enregistrer</button>
       </div>
     </form>
+    <a class="card param av-lien" href="#avis"><h2>Avis clients sur l’accueil</h2><span class="astuce">Ajoutez, masquez ou retirez les avis Google cités sur le site.</span><span class="lien-bouton">Gérer les avis →</span></a>
+  </section>
+
+  <!-- Avis clients de l’accueil (onglet « Avis » du tableur, js/avis.js) -->
+  <section id="v-avis" class="vue" hidden>
+    <p class="fil"><a class="retour" href="#parametres">← Paramètres du site</a></p>
+    <h1 class="titre-vue">Avis clients</h1>
+    <div id="avis-contenu"></div>
   </section>
 
   <!-- Ajout -->
@@ -189,12 +197,13 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/config.js?v=56"></script>
-<script src="js/data.js?v=56"></script>
-<script src="js/infos.js?v=56"></script>
-<script src="js/nouveautes.js?v=56"></script>
-<script src="js/recadrage.js?v=56"></script>
-<script src="js/bilan.js?v=56"></script>
-<script src="js/espace.js?v=56"></script>
+<script src="js/config.js?v=57"></script>
+<script src="js/data.js?v=57"></script>
+<script src="js/infos.js?v=57"></script>
+<script src="js/nouveautes.js?v=57"></script>
+<script src="js/recadrage.js?v=57"></script>
+<script src="js/bilan.js?v=57"></script>
+<script src="js/avis.js?v=57"></script>
+<script src="js/espace.js?v=57"></script>
 </body>
 </html>

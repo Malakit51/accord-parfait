@@ -16,6 +16,17 @@
   function completer(o) { var r = {}; Object.keys(DEFAUT).forEach(function (k) { r[k] = o && o[k] != null ? o[k] : DEFAUT[k]; }); return r; }
   function lire() { var m = lireMemoire(); return completer(m && m.infos); }
   function memoriser(infos) { try { localStorage.setItem(CLE, JSON.stringify({ t: Date.now(), infos: infos })); } catch (e) {} }
+  // Avis clients de l’accueil (écran « Avis clients » de l’Espace) : liste gardée à part ; null = ceux d’index.html
+  var CLE_AVIS = DEMO ? 'ap-demo-avis' : 'ap-avis';
+  function avis() {
+    var l; try { l = JSON.parse(localStorage.getItem(CLE_AVIS)); } catch (e) {}
+    l = Array.isArray(l) ? l.filter(function (a) { return a && a.texte && a.visible !== false; }) : [];
+    return l.length >= 4 ? l : null;
+  }
+  function memoriserAvis(l) {
+    try { if (l) localStorage.setItem(CLE_AVIS, JSON.stringify(l)); else localStorage.removeItem(CLE_AVIS); } catch (e) {}
+    try { document.dispatchEvent(new CustomEvent('ap-avis')); } catch (e) {}
+  }
 
   // « 10:00-12:00, 14:00-19:00 » → [[600, 720], [840, 1140]] (minutes depuis minuit)
   function plages(t) {
@@ -91,7 +102,8 @@
 
   window.InfosSite = {
     DEFAUT: DEFAUT, JOURS: JOURS, lire: lire, memoriser: memoriser, completer: completer, plages: plages, heure: heure,
-    texteHeures: texteHeures, resume: resume, maintenant: maintenant, dateLongue: dateLongue, messages: messages, decaler: decaler
+    texteHeures: texteHeures, resume: resume, maintenant: maintenant, dateLongue: dateLongue, messages: messages, decaler: decaler,
+    avis: avis, memoriserAvis: memoriserAvis
   };
 
   // ───────────── Pages du site (pas l’Espace) ─────────────
@@ -200,6 +212,6 @@
   if (DEMO || (m && Date.now() - m.t < 120000)) return;
   fetch(CFG.API_URL + '?action=infos')
     .then(function (r) { return r.json(); })
-    .then(function (d) { if (d && d.ok && d.infos) { memoriser(d.infos); appliquer(completer(d.infos)); } })
+    .then(function (d) { if (d && d.ok && d.infos) { memoriser(d.infos); appliquer(completer(d.infos)); memoriserAvis(d.avis || null); } })
     .catch(function () {});
 })();

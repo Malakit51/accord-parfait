@@ -289,13 +289,28 @@
   }
 
   // ---------- Accueil : avis clients, 4 tirés au hasard à chaque visite ----------
-  // Tous les avis sont écrits dans index.html (bloc « Ils en parlent ») ; ajouter ou retirer un avis = ajouter ou retirer son <figure>.
-  // Sans JavaScript, les 4 premiers s’affichent (les autres portent « hidden »).
-  var listeAvis = $('.r-avis-liste');
-  if (listeAvis) {
+  // Les avis viennent de l’onglet « Avis » du tableur (Mathieu les gère dans l’Espace, écran « Avis clients »).
+  // En secours (tableur pas encore rempli, hors ligne), ceux écrits dans index.html ; sans JavaScript, les 4 premiers.
+  var listeAvis = $('.r-avis-liste'), avisAffiches = '';
+  function tirerAvis() {
     var avis = [].slice.call(listeAvis.querySelectorAll('figure'));
     for (var ai = avis.length - 1; ai > 0; ai--) { var aj = Math.floor(Math.random() * (ai + 1)), at = avis[ai]; avis[ai] = avis[aj]; avis[aj] = at; }
     avis.forEach(function (f, i) { f.hidden = i >= 4; listeAvis.appendChild(f); });
+  }
+  function avisDuTableur() {
+    var l = window.InfosSite && window.InfosSite.avis(), sig = JSON.stringify(l);
+    if (!l || sig === avisAffiches) return false;
+    avisAffiches = sig;
+    listeAvis.innerHTML = l.map(function (a) {
+      var n = a.etoiles === 4 ? 4 : 5;
+      return '<figure><blockquote>' + esc(a.texte) + '</blockquote><figcaption><span class="etoiles" role="img" aria-label="' + n + ' étoiles sur 5">' +
+        '★★★★★'.slice(0, n) + (n < 5 ? '☆' : '') + '</span> ' + esc(a.nom) + (a.annee ? ' · ' + esc(a.annee) : '') + '</figcaption></figure>';
+    }).join('');
+    return true;
+  }
+  if (listeAvis) {
+    avisDuTableur(); tirerAvis();
+    document.addEventListener('ap-avis', function () { if (avisDuTableur()) tirerAvis(); });
   }
 
   // ---------- Partitions : les incontournables (rayon « Partitions » du catalogue) ----------
