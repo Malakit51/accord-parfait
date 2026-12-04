@@ -158,10 +158,9 @@
 
   // Infos pratiques : ouvert ou fermé en ce moment
   var minuterie = null, courant = null;
-  function statut(infos) {
-    var el = $('#statut'); if (!el) return;
-    courant = infos;
-    var n = maintenant(), auj = numJour(n.jour);
+  // « Ouvert en ce moment · ferme à 19 h » / « Fermé en ce moment · ouvre demain à 10 h »
+  function etatMaintenant(infos) {
+    var n = maintenant();
     var ouvert = creneaux(infos, n.jour).filter(function (c) { return n.min >= c[0] && n.min < c[1]; })[0], titre, detail = '';
     if (ouvert) { titre = 'Ouvert en ce moment'; detail = '· ferme à ' + heure(ouvert[1]); }
     else {
@@ -169,8 +168,14 @@
       var r = prochaineOuverture(infos, n.jour, n.min);
       if (r) detail = '· ouvre ' + (r.dans === 0 ? 'à ' : r.dans === 1 ? 'demain à ' : r.dans < 7 ? JOURS[numJour(r.jour)] + ' à ' : 'le ' + dateLongue(r.jour) + ' à ') + heure(r.min);
     }
-    el.hidden = false; el.classList.toggle('ouvert', !!ouvert);
-    $('#statut-titre').textContent = titre; $('#statut-detail').textContent = detail;
+    return { ouvert: !!ouvert, titre: titre, detail: detail, jour: n.jour };
+  }
+  function statut(infos) {
+    var el = $('#statut'); if (!el) return;
+    courant = infos;
+    var e = etatMaintenant(infos), auj = numJour(e.jour);
+    el.hidden = false; el.classList.toggle('ouvert', e.ouvert);
+    $('#statut-titre').textContent = e.titre; $('#statut-detail').textContent = e.detail;
     $$('#horaires li').forEach(function (li) { li.classList.toggle('aujourdhui', +li.dataset.jour === auj); });
     if (!minuterie) minuterie = setInterval(function () { statut(courant); }, 60000);
   }
@@ -204,6 +209,72 @@
           { keepalive: true, credentials: 'omit' }).catch(function () {});
       }, 1200);
     } catch (e) {}
+  }
+
+  // Liens « Appeler » sur ordinateur (souris) : au lieu de lancer une application de téléphone,
+  // une bulle avec le numéro, l’état du magasin, « Copier le numéro » et « Écrire un message ».
+  // Téléphones et tablettes (écran tactile) : rien ne change, le lien appelle.
+  var bulle = null, lienAppel = null;
+  function numeroLisible(href) {
+    var t = String(href).replace(/^tel:/, '').replace(/[^\d+]/g, '');
+    if (/^\+33\d{9}$/.test(t)) t = '0' + t.slice(3);
+    return t.replace(/(\d\d)(?=\d)/g, '$1 ');
+  }
+  function fermerBulle(rendreFocus) {
+    if (!bulle || bulle.hidden) return;
+    bulle.hidden = true;
+    if (rendreFocus && lienAppel) lienAppel.focus();
+  }
+  function creerBulle() {
+    bulle = document.createElement('div');
+    bulle.className = 'bulle-tel'; bulle.hidden = true;
+    bulle.setAttribute('role', 'dialog'); bulle.setAttribute('aria-label', 'Appeler le magasin');
+    bulle.innerHTML = '<button type="button" class="bt-fermer" aria-label="Fermer">×</button>' +
+      '<p class="bt-titre">Appelez le magasin</p><p class="bt-num"></p><p class="bt-etat"></p>' +
+      '<div class="bt-actions"><button type="button" class="btn btn-rouge bt-copier">Copier le numéro</button>' +
+      '<a class="btn btn-noir bt-ecrire" href="infos.html#ecrire">Écrire un message</a></div>' +
+      '<p class="bt-msg" role="status"></p>';
+    document.body.appendChild(bulle);
+    bulle.querySelector('.bt-fermer').addEventListener('click', function () { fermerBulle(true); });
+    bulle.querySelector('.bt-ecrire').addEventListener('click', function () { fermerBulle(false); });
+    bulle.querySelector('.bt-copier').addEventListener('click', function () {
+      var num = bulle.querySelector('.bt-num').textContent, msg = bulle.querySelector('.bt-msg');
+      var fini = function (ok) { msg.textContent = ok ? 'Numéro copié.' : 'Copie impossible : notez le ' + num + '.'; };
+      var vieux = function () {
+        var z = document.createElement('textarea'); z.value = num; z.setAttribute('readonly', ''); z.style.position = 'fixed'; z.style.opacity = '0';
+        document.body.appendChild(z); z.select();
+        try { fini(document.execCommand('copy')); } catch (e) { fini(false); } finally { z.remove(); }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(num).then(function () { fini(true); }, vieux);
+      else vieux();
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fermerBulle(true); });
+    document.addEventListener('click', function (e) { if (!bulle.hidden && !bulle.contains(e.target) && !e.target.closest('a[href^="tel:"]')) fermerBulle(false); });
+    window.addEventListener('resize', function () { fermerBulle(false); });
+  }
+  function ouvrirBulle(a) {
+    if (!bulle) creerBulle();
+    lienAppel = a;
+    var e = etatMaintenant(lire());
+    bulle.querySelector('.bt-num').textContent = numeroLisible(a.getAttribute('href'));
+    var et = bulle.querySelector('.bt-etat');
+    et.textContent = e.titre + ' ' + e.detail; et.classList.toggle('ouvert', e.ouvert);
+    bulle.querySelector('.bt-msg').textContent = '';
+    bulle.hidden = false;
+    // Placée sous le lien (au-dessus s’il n’y a pas la place), sans sortir de l’écran
+    var r = a.getBoundingClientRect(), l = bulle.offsetWidth, h = bulle.offsetHeight, marge = 12;
+    var x = Math.min(Math.max(marge, r.left + r.width / 2 - l / 2), document.documentElement.clientWidth - l - marge);
+    var y = r.bottom + 10 + h > window.innerHeight && r.top - 10 - h > 0 ? r.top - 10 - h : r.bottom + 10;
+    bulle.style.left = (x + window.scrollX) + 'px'; bulle.style.top = (y + window.scrollY) + 'px';
+    bulle.querySelector('.bt-copier').focus();
+  }
+  if (window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="tel:"]');
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      if (bulle && !bulle.hidden && lienAppel === a) fermerBulle(false); else ouvrirBulle(a);
+    });
   }
 
   appliquer(lire());

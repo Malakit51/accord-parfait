@@ -593,3 +593,15 @@
 .btn-partage{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1.5px solid currentColor;border-radius:var(--rayon,6px);background:none;color:var(--encre,#1C1A19);font:inherit;font-weight:600;font-size:15px;cursor:pointer}
 .btn-partage:hover{background:var(--fond-2,#EDE6DA)}
 .fv-partage-msg{font-size:14px;color:var(--encre-2,#4A4440)}
+/* Bulle « Appeler » sur ordinateur (js/infos.js) */
+.bulle-tel{position:absolute;z-index:60;width:300px;max-width:calc(100vw - 24px);background:#fff;color:#161413;border-top:4px solid #A51E27;box-shadow:0 10px 30px rgba(22,20,19,.25);padding:18px 18px 14px;font-family:var(--f-texte,system-ui,sans-serif)}
+.bulle-tel[hidden]{display:none}
+.bulle-tel .bt-fermer{position:absolute;top:4px;right:4px;width:40px;height:40px;border:0;background:none;font-size:24px;line-height:1;color:#554D47;cursor:pointer}
+.bulle-tel .bt-fermer:hover{color:#161413}
+.bulle-tel .bt-titre{margin:0;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#A51E27;font-weight:700}
+.bulle-tel .bt-num{margin:4px 0 2px;font-family:var(--f-titre,Impact,sans-serif);font-size:34px;font-weight:800;letter-spacing:1px;white-space:nowrap;user-select:all}
+.bulle-tel .bt-etat{margin:0 0 12px;font-size:14px;color:#554D47}
+.bulle-tel .bt-etat.ouvert{color:#1F6B3A;font-weight:600}
+.bulle-tel .bt-actions{display:flex;flex-direction:column;gap:8px}
+.bulle-tel .bt-actions .btn{width:100%;justify-content:center;min-height:44px}
+.bulle-tel .bt-msg{margin:8px 0 0;font-size:13px;color:#554D47;min-height:1em}
