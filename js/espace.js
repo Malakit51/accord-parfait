@@ -61,6 +61,11 @@
           if (d.liste) { ls.set('ap-demo-avis', d.liste); return ok({ ok: true, avis: d.liste }); }
           return ok({ ok: true, avis: ls.get('ap-demo-avis') });
         }
+        if (action === 'supprimerDemandes') {
+          var lignes = (d.items || []).map(function (y) { return y.ligne; });
+          ls.set('ap-demo-demandes', (ls.get('ap-demo-demandes') || []).filter(function (y) { return lignes.indexOf(y.ligne) === -1; }));
+          return ok({ ok: true, n: lignes.length });
+        }
         if (action === 'prolonger') {  // démo : une durée de plus, sans le report à la fermeture du script
           var dp = ls.get('ap-demo-demandes') || [], x = dp.filter(function (y) { return y.ligne === d.ligne; })[0];
           if (!x || !x.garde_jusqu_au) return ok({ ok: false, erreur: 'Demande introuvable.' });
@@ -168,12 +173,15 @@
     var reg = $('#entete-reglages'), h0 = location.hash.replace('#', '');
     reg.hidden = !code;
     if (h0 === 'parametres' || h0 === 'avis') reg.setAttribute('aria-current', 'page'); else reg.removeAttribute('aria-current');
+    var aide = $('#entete-aide'); aide.hidden = !code;
+    if (h0 === 'aide' || h0.indexOf('aide/') === 0) aide.setAttribute('aria-current', 'page'); else aide.removeAttribute('aria-current');
     if (!code) { montrer('v-connexion'); setTimeout(function () { $('#code').focus(); }, 50); return; }
     // Ce téléphone est celui de Mathieu : ses propres passages sur le site ne comptent pas dans le bilan
     if (!DEMO) try { localStorage.setItem('ap-pas-compter', '1'); } catch (x) {}
     var h = location.hash.replace('#', '');
     if (h === 'ajouter') { preparerAjout(); montrer('v-ajouter'); return; }
     if (h === 'parametres') { montrer('v-parametres'); chargerParametres(); return; }
+    if (h === 'aide' || h.indexOf('aide/') === 0) { montrer('v-aide'); ouvrirAide(h.slice(5)); return; }
     if (h === 'avis') { montrer('v-avis'); window.AvisEspace.ouvrir(CTX_AVIS); return; }
     if (h === 'bilan') {
       montrer('v-bilan');
@@ -330,6 +338,8 @@
     }
     return '<p class="d-garde ' + (fin.indexOf('Expirée') === 0 ? 'expiree' : 'close') + '">' + esc(fin) + '</p>';
   }
+  // Une réservation en ligne encore en cours ne se supprime pas (l’instrument resterait réservé)
+  function enCours(d) { return d.type === 'réservation' && !!d.garde_jusqu_au && !d.fin_reservation; }
   function boutonProlonger(d) {
     if (d.type !== 'réservation' || !d.garde_jusqu_au) return '';
     if (!d.fin_reservation) return '<button type="button" class="btn btn-clair d-prolonger">Prolonger</button>';
@@ -360,10 +370,28 @@
           boutonProlonger(d) +
           (it && it.statut !== 'vendu' && stockDe(it).r > 0 && !/^Expirée/.test(d.fin_reservation || '') && !(d.garde_jusqu_au && d.fin_reservation) ? '<button type="button" class="btn btn-clair d-remettre" data-id="' + esc(it.id) + '">Remettre en vente</button>' : '') +
           '<button type="button" class="btn btn-clair d-traiter">' + (d.traitee ? 'Remettre à traiter' : 'Traitée ✓') + '</button>' +
+          (enCours(d) ? '' : '<button type="button" class="btn btn-clair d-supprimer">Supprimer</button>') +
         '</div></li>';
     }).join('');
     $('#vide-demandes').hidden = l.length !== 0;
+    var aVider = ongletDemandes === 'traitees' ? l.filter(function (d) { return !enCours(d); }) : [];
+    $('#vider-traitees').hidden = aVider.length < 2;
+    $('#vider-traitees button').textContent = 'Supprimer les ' + aVider.length + ' demandes traitées';
   }
+  function supprimerDemandes(liste, texte) {
+    if (!liste.length || !confirm(texte + '\n\nLe nom et les coordonnées du client seront effacés. Ça ne s’annule pas.')) return;
+    var avant = DEMANDES.slice();
+    DEMANDES = DEMANDES.filter(function (x) { return liste.indexOf(x) === -1; }); afficherDemandes();
+    api('supprimerDemandes', { items: liste.map(function (x) { return { ligne: x.ligne, date: x.date }; }) }).then(function (r) {
+      if (!r.ok) { DEMANDES = avant; afficherDemandes(); toast(r.erreur); return; }
+      if (r.refusees) { toast('Certaines demandes n’ont pas pu être supprimées : rechargez la liste.'); chargerDemandes(true); return; }
+      toast(r.n > 1 ? r.n + ' demandes supprimées.' : 'Demande supprimée.');
+    });
+  }
+  $('#vider-traitees button').addEventListener('click', function () {
+    var l = DEMANDES.filter(function (d) { return d.traitee && !enCours(d); });
+    supprimerDemandes(l, 'Supprimer les ' + l.length + ' demandes traitées ?');
+  });
   $('#onglets-demandes').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { ongletDemandes = b.dataset.v; afficherDemandes(); } });
   $('#liste-demandes').addEventListener('click', function (e) {
     var li = e.target.closest('.demande'); if (!li) return;
@@ -375,6 +403,7 @@
         toast(d.traitee ? 'Demande traitée.' : 'Demande remise à traiter.');
       });
     }
+    if (e.target.closest('.d-supprimer')) { supprimerDemandes([d], 'Supprimer la demande de ' + d.nom + ' ?'); return; }
     var bP = e.target.closest('.d-prolonger');
     if (bP) {
       bP.disabled = true; bP.textContent = 'Un instant…';
@@ -857,6 +886,13 @@
   }
   $('#ok-partager').addEventListener('click', function () { partagerInstrument(dernier, true); });
   $('#p-partager').addEventListener('click', function () { partagerInstrument(courant, false); });
+
+  // Aide : guides repliés (balises <details> dans espace.html) ; #aide/<id> ouvre directement un guide
+  function ouvrirAide(id) {
+    $$('#v-aide details').forEach(function (x) { x.open = !!id && x.id === 'aide-' + id; });
+    var cible = id && $('#aide-' + id);
+    if (cible) setTimeout(function () { cible.scrollIntoView({ block: 'start' }); }, 30); else window.scrollTo(0, 0);
+  }
 
   function toast(m) {
     var t = $('#toast'); t.textContent = m; t.hidden = false;

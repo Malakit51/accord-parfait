@@ -422,6 +422,7 @@ function doPost(e) {
       case 'demandes': return json_(listeDemandes_());
       case 'traiter': return json_(traiter_(d));
       case 'prolonger': return json_(prolonger_(d));
+      case 'supprimerDemandes': return json_(supprimerDemandes_(d));
       case 'reglages': return json_(d.infos ? enregistrerInfos_(d.infos) : { ok: true, infos: lireInfos_() });
       case 'avis':     return json_(d.liste ? enregistrerAvis_(d.liste) : { ok: true, avis: lireAvis_() });
       default:          return json_({ ok: false, erreur: 'Action inconnue' });
@@ -730,7 +731,7 @@ function listeDemandes_() {
       it[c === 'traitée' ? 'traitee' : c] = c === 'traitée' ? x === true : (x instanceof Date ? Utilities.formatDate(x, 'Europe/Paris', 'dd/MM/yyyy HH:mm') : String(x == null ? '' : x));
     });
     return it;
-  }).filter(function (it) { return it.date || it.nom; }).reverse();
+  }).filter(function (it) { return it.nom; }).reverse();  // sans nom : demande supprimée (voir supprimerDemandes_)
   return { ok: true, items: items };
 }
 
@@ -858,6 +859,31 @@ function prolonger_(d) {
   noterEcheance_(nouvelle);
   viderCache_();
   return { ok: true, garde_jusqu_au: nouvelle, fin_reservation: '', id: String(l[7] || ''), stock: stock };
+}
+
+// Espace : « Supprimer » une ou plusieurs demandes (d.items = [{ ligne, date }]). Les coordonnées du client
+// (nom, contact, message) sont effacées et la demande disparaît de l’Espace ; la date et le type restent,
+// pour que « Mon bilan » garde ses chiffres. Une réservation en ligne encore en cours ne se supprime pas :
+// l’instrument resterait réservé pour toujours.
+function supprimerDemandes_(d) {
+  var fd = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DEMANDES);
+  var items = Array.isArray(d.items) ? d.items.slice(0, 200) : [];
+  if (!fd || !items.length) return { ok: false, erreur: 'Demande introuvable.' };
+  var largeur = Math.max(8, Math.min(fd.getLastColumn(), COLONNES_DEMANDES.length)), n = 0, refusees = 0;
+  var quand = 'Supprimée le ' + Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM/yyyy');
+  items.forEach(function (x) {
+    var ligne = Number(x && x.ligne);
+    if (!(ligne >= 2) || ligne > fd.getLastRow()) { refusees++; return; }
+    var l = fd.getRange(ligne, 1, 1, largeur).getValues()[0];
+    var date = l[0] instanceof Date ? Utilities.formatDate(l[0], 'Europe/Paris', 'dd/MM/yyyy HH:mm') : String(l[0]);
+    if (date !== String(x.date) || !String(l[3] || '')) { refusees++; return; }
+    if (l[1] === 'réservation' && echTexte_(l[8]) && !String(l[9] || '')) { refusees++; return; }
+    fd.getRange(ligne, 4, 1, 3).setNumberFormat('@').setValues([['', '', quand]]);
+    n++;
+  });
+  viderCache_();
+  if (!n) return { ok: false, erreur: 'La liste a changé : rechargez-la.' };
+  return { ok: true, n: n, refusees: refusees };
 }
 
 function feuilleDemandes_() {

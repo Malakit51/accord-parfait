@@ -7,7 +7,7 @@
 /* Bandeau : « Voir le site » + mécanique de guitare (réglages du site) */
 .entete-actions{display:flex;align-items:center;gap:14px;margin-left:auto;flex-shrink:0}
 .voir-court{display:none}
-@media (max-width:400px){.voir-long{display:none}.voir-court{display:inline}.entete-actions{gap:6px}}
+@media (max-width:400px){.voir-long{display:none}.voir-court{display:inline}.entete-actions{gap:4px}.entete-reglages{min-width:44px;padding:2px 1px}.espace .brand .nom{white-space:nowrap}.espace .brand{gap:8px}}
 .entete-reglages{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:52px;min-height:52px;padding:2px 4px;border-radius:8px;color:var(--or);text-decoration:none;font-size:11px;font-weight:600;line-height:1}
 .entete-reglages[hidden]{display:none}
 .entete-reglages:hover,.entete-reglages[aria-current=page]{color:#fff;background:rgba(255,255,255,.1)}
@@ -131,6 +131,22 @@ body.fige{overflow:hidden}
 .d-garde.expiree{background:#F8E1E3;color:#8A1820;border-left-color:#B3202A}
 .d-garde.close{font-weight:400;border-left-color:var(--bord)}
 .d-garde-aide{display:block;font-weight:400;font-size:13px;opacity:.85;margin-top:2px}
+.d-supprimer{color:#8A1820}
+.vider-traitees{margin:0 0 12px}.vider-traitees[hidden]{display:none}
+.vider-traitees .btn{min-height:44px;font-size:14px;color:#8A1820}
+/* Aide */
+.aide-intro{margin-bottom:14px}
+.aide-theme{margin:22px 0 8px;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--texte)}
+.aide-q{background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(28,26,25,.12);margin-bottom:8px;scroll-margin-top:110px}
+.aide-q summary{list-style:none;cursor:pointer;min-height:48px;display:flex;align-items:center;gap:10px;padding:12px 14px;font-weight:600}
+.aide-q summary::-webkit-details-marker{display:none}
+.aide-q summary::after{content:"+";margin-left:auto;font-size:22px;line-height:1;color:var(--rouge)}
+.aide-q[open] summary::after{content:"−"}
+.aide-q .aide-r{padding:0 14px 14px;color:var(--texte);font-size:15px;line-height:1.5}
+.aide-q ol,.aide-q ul{margin:6px 0 6px 20px;padding:0}.aide-q li{margin:4px 0}
+.aide-q p{margin:6px 0}
+.aide-fin{margin-top:22px;font-size:14px;color:var(--texte)}
+.entete-aide:hover svg{transform:none}
 .pastille.d-expiree{background:#B3202A;color:#fff;margin-right:auto}
 .d-actions .btn{min-height:44px;padding:0 14px;font-size:14px}
 .d-reservation{background:var(--noir);color:var(--or)}
