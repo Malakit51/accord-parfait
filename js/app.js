@@ -667,18 +667,79 @@
       (photos.length > 1 ? '<button type="button" class="v-prec" aria-label="Photo précédente">‹</button><button type="button" class="v-suiv" aria-label="Photo suivante">›</button>' : '');
     document.body.appendChild(v); document.body.classList.add('fige');
     var im = $('img', v), retour = document.activeElement;
-    function aller(n) { i = (n + photos.length) % photos.length; im.src = photos[i]; im.alt = nom + ', photo ' + (i + 1); $('.v-compte', v).textContent = photos.length > 1 ? (i + 1) + ' / ' + photos.length : ''; }
+    // Zoom maison (pincer, double-toucher, molette) et déplacement de la photo agrandie : le zoom du
+    // navigateur ne laissait pas déplacer la photo (le glissement changeait de photo, vu sur Samsung).
+    var s = 1, tx = 0, ty = 0, pts = {}, debut = null, x0 = null, y0 = null, bouge = false, glisse = false, dernierTap = 0, typeDoigt = '';
+    function centre() { var r = v.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+    function appliquer(anim) {
+      if (s <= 1.01) { s = 1; tx = 0; ty = 0; }
+      else {
+        var mx = Math.max(0, (im.offsetWidth * s - v.clientWidth) / 2), my = Math.max(0, (im.offsetHeight * s - v.clientHeight) / 2);
+        tx = Math.min(mx, Math.max(-mx, tx)); ty = Math.min(my, Math.max(-my, ty));
+      }
+      im.style.transition = anim ? 'transform .2s ease' : 'none';
+      im.style.transform = s === 1 ? '' : 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+      v.classList.toggle('zoome', s > 1);
+    }
+    // Zoom autour d’un point de l’écran (le point sous les doigts ne bouge pas)
+    function zoomer(ns, px, py, depuis, anim) {
+      var c = centre(), d = depuis || { s: s, tx: tx, ty: ty, x: px, y: py };
+      var qx = (d.x - c.x - d.tx) / d.s, qy = (d.y - c.y - d.ty) / d.s;
+      s = Math.min(4, Math.max(1, ns)); tx = px - c.x - s * qx; ty = py - c.y - s * qy;
+      appliquer(anim);
+    }
+    function aller(n) { s = 1; appliquer(false); i = (n + photos.length) % photos.length; im.src = photos[i]; im.alt = nom + ', photo ' + (i + 1); $('.v-compte', v).textContent = photos.length > 1 ? (i + 1) + ' / ' + photos.length : ''; }
     function fermer() { document.removeEventListener('keydown', clavier); v.remove(); document.body.classList.remove('fige'); if (retour) retour.focus(); }
     function clavier(e) { if (e.key === 'Escape') fermer(); if (e.key === 'ArrowLeft') aller(i - 1); if (e.key === 'ArrowRight') aller(i + 1); }
     document.addEventListener('keydown', clavier);
     v.addEventListener('click', function (e) {
+      if (glisse && !e.target.closest('button')) { glisse = false; return; }  // fin d’un déplacement, pas un clic
       if (e.target.closest('.v-fermer') || e.target === v) fermer();
       else if (e.target.closest('.v-prec')) aller(i - 1);
       else if (e.target.closest('.v-suiv')) aller(i + 1);
     });
-    var x0 = null;
-    v.addEventListener('pointerdown', function (e) { x0 = e.clientX; });
-    v.addEventListener('pointerup', function (e) { if (x0 !== null && Math.abs(e.clientX - x0) > 50) aller(i + (e.clientX < x0 ? 1 : -1)); x0 = null; });
+    function deux() { var k = Object.keys(pts); return k.length === 2 ? [pts[k[0]], pts[k[1]]] : null; }
+    function unSeul() { var k = Object.keys(pts)[0], p = pts[k]; debut = { x: p.x, y: p.y, tx: tx, ty: ty }; }
+    v.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('button')) return;
+      typeDoigt = e.pointerType;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var p2 = deux();
+      if (p2) {  // deux doigts : on pince
+        debut = { d: Math.hypot(p2[0].x - p2[1].x, p2[0].y - p2[1].y) || 1, s: s, tx: tx, ty: ty, x: (p2[0].x + p2[1].x) / 2, y: (p2[0].y + p2[1].y) / 2 };
+        x0 = null; bouge = true;
+      } else if (Object.keys(pts).length === 1) { unSeul(); x0 = e.clientX; y0 = e.clientY; bouge = false; }
+    });
+    v.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId]) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var p2 = deux();
+      if (p2 && debut && debut.d) {
+        zoomer(debut.s * Math.hypot(p2[0].x - p2[1].x, p2[0].y - p2[1].y) / debut.d, (p2[0].x + p2[1].x) / 2, (p2[0].y + p2[1].y) / 2, debut, false);
+      } else if (!p2 && debut && !debut.d) {
+        if (Math.abs(e.clientX - debut.x) + Math.abs(e.clientY - debut.y) > 8) bouge = true;
+        if (s > 1) { tx = debut.tx + e.clientX - debut.x; ty = debut.ty + e.clientY - debut.y; appliquer(false); }
+      }
+    });
+    function lacher(e) {
+      if (!pts[e.pointerId]) return;
+      delete pts[e.pointerId];
+      var reste = Object.keys(pts).length;
+      if (reste === 1) { unSeul(); return; }  // fin du pincement : le doigt restant déplace la photo
+      if (reste) return;
+      if (bouge) glisse = true;
+      if (s === 1 && x0 !== null && Math.abs(e.clientX - x0) > 50 && Math.abs(e.clientX - x0) > Math.abs(e.clientY - y0)) aller(i + (e.clientX < x0 ? 1 : -1));
+      else if (!bouge && e.pointerType !== 'mouse' && e.target === im) {  // double-toucher : zoom ×2,5 ou retour
+        if (Date.now() - dernierTap < 320) { dernierTap = 0; if (s > 1) { s = 1; appliquer(true); } else zoomer(2.5, e.clientX, e.clientY, null, true); }
+        else dernierTap = Date.now();
+      }
+      x0 = null; debut = null;
+    }
+    v.addEventListener('pointerup', lacher);
+    v.addEventListener('pointercancel', lacher);
+    im.addEventListener('dblclick', function (e) { if (typeDoigt !== 'mouse') return; if (s > 1) { s = 1; appliquer(true); } else zoomer(2.5, e.clientX, e.clientY, null, true); });
+    v.addEventListener('wheel', function (e) { e.preventDefault(); zoomer(s * (e.deltaY < 0 ? 1.25 : 0.8), e.clientX, e.clientY, null, false); }, { passive: false });
+    window.addEventListener('resize', function () { appliquer(false); });
     aller(i); $('.v-fermer', v).focus();
   }
 
