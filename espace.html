@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mon stock">
 <meta name="theme-color" content="#1C1A19">
-<link href="css/polices.css?v=57" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=57">
-<link rel="stylesheet" href="css/espace.css?v=57">
+<link href="css/polices.css?v=58" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=58">
+<link rel="stylesheet" href="css/espace.css?v=58">
 <link rel="icon" href="img/logo.webp">
 <link rel="apple-touch-icon" href="img/icone-180.png">
 
@@ -158,7 +158,8 @@
       <p class="kicker">C’est en rayon</p>
       <h1 id="ok-nom"></h1>
       <p>L’instrument est visible sur le site.</p>
-      <a class="btn btn-rouge btn-large" href="#ajouter">Ajouter un autre instrument</a>
+      <button type="button" class="btn btn-rouge btn-large btn-partage-espace" id="ok-partager"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Partager l’annonce</button>
+      <a class="btn btn-noir btn-large" href="#ajouter">Ajouter un autre instrument</a>
       <a class="btn btn-noir btn-large" id="ok-voir" href="#" target="_blank" rel="noopener">Voir sa page sur le site</a>
       <a class="retour" href="#stock">← Mon stock</a>
     </div>
@@ -192,18 +193,19 @@
     <div class="field"><label for="p-prix-champ">Prix (€)</label><input id="p-prix-champ" type="text" inputmode="numeric" pattern="[0-9]*"></div>
     <button type="submit" class="btn btn-noir">Enregistrer</button>
   </form>
-  <p class="p-liens"><a id="p-voir" href="#" target="_blank" rel="noopener">Voir sur le site ↗</a><button type="button" class="lien-bouton" id="p-suppr">Supprimer (erreur de saisie)</button></p>
+  <p class="p-liens"><a id="p-voir" href="#" target="_blank" rel="noopener">Voir sur le site ↗</a><button type="button" class="lien-bouton p-partager" id="p-partager"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Partager</button><button type="button" class="lien-bouton" id="p-suppr">Supprimer (erreur de saisie)</button></p>
 </section>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="js/config.js?v=57"></script>
-<script src="js/data.js?v=57"></script>
-<script src="js/infos.js?v=57"></script>
-<script src="js/nouveautes.js?v=57"></script>
-<script src="js/recadrage.js?v=57"></script>
-<script src="js/bilan.js?v=57"></script>
-<script src="js/avis.js?v=57"></script>
-<script src="js/espace.js?v=57"></script>
+<script src="js/config.js?v=58"></script>
+<script src="js/data.js?v=58"></script>
+<script src="js/infos.js?v=58"></script>
+<script src="js/nouveautes.js?v=58"></script>
+<script src="js/recadrage.js?v=58"></script>
+<script src="js/bilan.js?v=58"></script>
+<script src="js/avis.js?v=58"></script>
+<script src="js/partage.js?v=58"></script>
+<script src="js/espace.js?v=58"></script>
 </body>
 </html>

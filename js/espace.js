@@ -366,6 +366,7 @@
     $('#p-infos').textContent = courant.categorie + (courant.sous_type ? ' (' + courant.sous_type + ')' : '') + (/^oui$/i.test(courant.gaucher || '') ? ' · gaucher' : '') + ' · ' + courant.etat + ' · ajouté le ' + courant.date_ajout.split('-').reverse().join('/');
     $('#p-prix-champ').value = courant.prix;
     $('#p-voir').href = 'instrument.html?id=' + encodeURIComponent(courant.id);
+    if (window.Partage && courant.photo) Partage.preparer(courant.photo);
     $('#p-modifier').href = '#modifier/' + encodeURIComponent(courant.id);
     majStatut();
     $('#panneau').hidden = false; $('#panneau-fond').hidden = false;
@@ -385,6 +386,7 @@
     }
     $('#p-aide').textContent = plusieurs ? AIDES.plusieurs : AIDES[courant.statut] || '';
     $('#p-voir').hidden = courant.statut === 'vendu';
+    $('#p-partager').hidden = courant.statut === 'vendu' || !window.Partage;
   }
   function fermerPanneau() {
     $('#panneau').hidden = true; $('#panneau-fond').hidden = true;
@@ -608,7 +610,9 @@
     var nom = sansAccents(modele).indexOf(sansAccents(marque)) === 0 ? modele : marque + ' ' + modele;
     var item = { nom: nom, marque: marque, categorie: categorie, sous_type: sous, gaucher: gaucher, etat: etat, prix: prix, quantite: quantite || 1, description: $('#desc').value.trim() };
     b.disabled = true; b.textContent = 'Envoi en cours…';
-    api('ajouter', { item: item, photo: photoEnvoyee() }).then(function (r) {
+    var photoLocale = photoEnvoyee();
+    api('ajouter', { item: item, photo: photoLocale }).then(function (r) {
+      if (r.ok && r.item) r.item.photoLocale = photoLocale;
       b.disabled = false; b.textContent = 'Mettre en rayon';
       if (!r.ok) { err.hidden = false; err.textContent = r.erreur; return; }
       var aEnvoyer = extras.slice();
@@ -642,6 +646,7 @@
     dernier = item;
     $('#ok-nom').textContent = item.nom;
     $('#ok-voir').href = 'instrument.html?id=' + encodeURIComponent(item.id);
+    if (window.Partage) Partage.preparer(item.photoLocale || item.photo);
     viderAjout();
     location.hash = '#ok';
     if (echecs) toast(echecs + ' photo(s) non envoyée(s) : ajoutez-les depuis la fiche dans « Mon stock ».');
@@ -792,6 +797,17 @@
 
   // ───────────── Petit message ─────────────
   var tt;
+  // Partager un instrument (Facebook, Instagram, WhatsApp…) avec sa photo et un texte prêt
+  function partagerInstrument(it, nouveau) {
+    if (!it || !window.Partage) return;
+    var resume = Partage.resume(it, euros, /^partitions$/i.test(it.categorie || ''));
+    Partage.partager({ photo: it.photoLocale || it.photo, message: toast,
+      url: new URL('instrument.html?id=' + encodeURIComponent(it.id), location.href).href,
+      texte: (nouveau ? 'Nouveau au magasin : ' : '') + resume + '. À essayer à L’Accord Parfait, 5 rue Gambetta, Reims' });
+  }
+  $('#ok-partager').addEventListener('click', function () { partagerInstrument(dernier, true); });
+  $('#p-partager').addEventListener('click', function () { partagerInstrument(courant, false); });
+
   function toast(m) {
     var t = $('#toast'); t.textContent = m; t.hidden = false;
     clearTimeout(tt); tt = setTimeout(function () { t.hidden = true; }, 3200);

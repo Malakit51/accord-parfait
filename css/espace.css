@@ -280,3 +280,7 @@ body.fige{overflow:hidden}
 .av-note{font-size:13px;font-weight:600;color:#5C4410;background:#F3E3B8;padding:6px 10px;border-radius:4px}
 .pastille.av-affiche{background:var(--noir);color:var(--or)}
 .pastille.av-masque{background:#fff;color:var(--texte);border:1px solid var(--bord)}
+
+/* Partager un instrument (écran « C’est en rayon » et panneau d’un instrument) */
+.btn-partage-espace{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.p-partager{display:inline-flex;align-items:center;gap:6px}

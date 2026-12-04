@@ -187,12 +187,21 @@
   }
   function badgeEtat(it) { return '<span class="badge ' + (it.etat === 'Occasion' ? 'occasion' : 'neuf') + '">' + esc(it.etat) + '</span>'; }
   function estGaucher(it) { return /^oui$/i.test(String(it.gaucher || '').trim()); }
+  // Étiquette « Nouveau » : 15 jours après l’ajout, seulement pour ce qui est arrivé depuis le lancement de l’étiquette
+  // (le stock saisi d’un coup début décembre 2026 ne l’a pas).
+  var NOUVEAU_DEPUIS = '2026-12-08', NOUVEAU_JOURS = 15;
+  function estNouveau(it) {
+    var d = String(it.date_ajout || '').slice(0, 10);
+    if (!/^\d{4}-\d\d-\d\d$/.test(d) || d < NOUVEAU_DEPUIS || it.statut === 'vendu') return false;
+    var age = (Date.now() - new Date(d + 'T00:00:00').getTime()) / 864e5;
+    return age >= 0 && age < NOUVEAU_JOURS;
+  }
   function badgeGaucher(it) { return estGaucher(it) ? '<span class="badge gaucher">Gaucher</span>' : ''; }
   function badgeRayon(it) { var r = rayonParNom(it.categorie); return '<span class="badge">' + esc(it.sous_type || (r ? r.court : it.categorie)) + '</span>'; }
   function carte(it) {
     var res = it.statut === 'réservé', vendu = it.statut === 'vendu', part = estPartitions(rayonParNom(it.categorie));
     return '<a class="card prod' + (res ? ' reserve' : '') + (vendu ? ' vendu' : '') + '" href="instrument.html?id=' + encodeURIComponent(it.id) + '">' +
-      '<div class="vignette">' + (res ? '<span class="ruban">Réservé</span>' : '') + (vendu ? '<span class="ruban ruban-vendu">Vendu</span>' : '') +
+      '<div class="vignette">' + (res ? '<span class="ruban">Réservé</span>' : '') + (vendu ? '<span class="ruban ruban-vendu">Vendu</span>' : '') + (!res && !vendu && estNouveau(it) ? '<span class="ruban ruban-nouveau">Nouveau</span>' : '') +
       '<img src="' + esc(vignette(photo(it))) + '" alt="" loading="lazy" width="480" height="360" onerror="this.parentNode.classList.add(\'sans-photo\');this.remove()">' +
       (toutesPhotos(it).length > 1 ? '<span class="nb-photos">' + toutesPhotos(it).length + ' photos</span>' : '') + '</div>' +
       '<div class="body">' + (it.marque ? '<p class="p-marque">' + esc(it.marque) + '</p>' : '') + '<h3>' + esc(it.nom) + '</h3>' +
@@ -703,7 +712,7 @@
       $('#f-nom').textContent = it.nom;
       $('#f-prix').textContent = euros(it.prix);
       var r = rayonParNom(it.categorie);
-      $('#f-badges').innerHTML = badgeEtat(it) + badgeRayon(it) + badgeGaucher(it);
+      $('#f-badges').innerHTML = (estNouveau(it) ? '<span class="badge nouveau">Nouveau</span>' : '') + badgeEtat(it) + badgeRayon(it) + badgeGaucher(it);
       if (r) { var rt = $('#f-retour'); rt.href = 'en-rayon.html?cat=' + r.slug; rt.textContent = '← ' + r.nom; }
       $('#f-desc').textContent = it.description || ''; $('#f-savoir').hidden = !it.description;
       var res = it.statut === 'réservé', vendu = it.statut === 'vendu';
@@ -717,6 +726,18 @@
         $('#cmd-categorie').value = it.categorie;
       }
       $('#f-instrument').value = it.id;
+      // Partager (WhatsApp, SMS…) avec la photo : pas pour un instrument vendu
+      var zp = $('#f-partage');
+      if (zp && window.Partage) {
+        zp.hidden = vendu;
+        Partage.preparer(photo(it));
+        var bp = $('#f-partager');
+        bp.onclick = function () {
+          Partage.partager({ photo: photo(it), url: new URL('instrument.html?id=' + encodeURIComponent(it.id), location.href).href,
+            texte: Partage.resume(it, euros, estPartitions(r)) + ', à essayer à L’Accord Parfait, Reims',
+            message: function (m) { var l = $('#f-partage-msg'); l.textContent = m; l.hidden = false; setTimeout(function () { l.hidden = true; }, 4000); } });
+        };
+      }
       var sim = liste.filter(function (x) { return x.categorie === it.categorie && x.id !== it.id && x.statut !== 'vendu'; }).sort(function (a, b) {
         return Math.abs(a.prix - it.prix) - Math.abs(b.prix - it.prix);
       }).slice(0, 4);

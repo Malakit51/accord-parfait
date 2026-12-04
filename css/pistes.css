@@ -585,3 +585,11 @@
 :root[data-piste] .site-footer .legal a{margin-right:0}
 @media (max-width:620px){:root[data-piste] .site-footer .wrap{grid-template-columns:1fr}}
 :root[data-piste] .site-footer .wrap>div:first-child{white-space:nowrap}
+
+/* Étiquette « Nouveau » (15 jours après l’ajout) et bouton « Partager » de la fiche */
+.ruban-nouveau{background:#E8B84A;color:#1C1A19}
+.badge.nouveau{background:#E8B84A;color:#1C1A19}
+.fv-partage{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:2px 0 0}
+.btn-partage{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1.5px solid currentColor;border-radius:var(--rayon,6px);background:none;color:var(--encre,#1C1A19);font:inherit;font-weight:600;font-size:15px;cursor:pointer}
+.btn-partage:hover{background:var(--fond-2,#EDE6DA)}
+.fv-partage-msg{font-size:14px;color:var(--encre-2,#4A4440)}
