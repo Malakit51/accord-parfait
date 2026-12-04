@@ -1,6 +1,7 @@
 // Recadrage et rotation d’une photo dans un cadre 4:3 (le format des fiches du site).
 // Glisser pour déplacer, pincer (ou molette, ou curseur) pour zoomer, bouton pour pivoter d’un quart de tour.
-// Si on dézoome au-delà de l’image, les bords sont remplis d’une couleur neutre (sable).
+// Si on dézoome au-delà de l’image, les bords sont remplis par la photo elle-même, agrandie, floutée
+// et assombrie (fond flou, 04/12/2026 : le sable d’avant faisait des bandes sur les photos sombres).
 // Utilisé par l’Espace Mathieu (js/espace.js).
 (function () {
   'use strict';
@@ -8,7 +9,7 @@
 
   window.Recadrage = function (toile, surChangement) {
     var W = toile.width, H = toile.height, ctx = toile.getContext('2d');
-    var src = null, base = 1, zMin = 1, z = 1, cx = 0, cy = 0;
+    var src = null, flou = null, base = 1, zMin = 1, z = 1, cx = 0, cy = 0;
     var doigts = {}, ecartPrec = 0;
 
     function bornes() {
@@ -21,11 +22,23 @@
       var k = c.getContext('2d'), e = base * z * (w / W);
       k.fillStyle = FOND; k.fillRect(0, 0, w, h);
       k.imageSmoothingQuality = 'high';
+      if (flou) {  // fond flou : la photo réduite à quelques pixels puis agrandie (marche sur tous les navigateurs)
+        var f = Math.max(w / flou.width, h / flou.height);
+        k.drawImage(flou, (w - flou.width * f) / 2, (h - flou.height * f) / 2, flou.width * f, flou.height * f);
+        k.fillStyle = 'rgba(0,0,0,.3)'; k.fillRect(0, 0, w, h);
+      }
       k.save(); k.translate(w / 2, h / 2); k.scale(e, e);
       k.drawImage(src, -cx, -cy);
       k.restore();
     }
     function rendu() { if (src) { bornes(); dessiner(toile, W, H); if (surChangement) surChangement(); } }
+    // Deux réductions successives : un flou doux, sans effet de pavés
+    function preparerFlou() {
+      var r = function (c, l) { var o = document.createElement('canvas'); o.width = l; o.height = Math.max(1, Math.round(l * c.height / c.width));
+        var k = o.getContext('2d'); k.imageSmoothingQuality = 'high'; k.drawImage(c, 0, 0, o.width, o.height); return o; };
+      var petit = r(r(src, 96), 24);
+      flou = r(petit, 192);
+    }
     function cadrer(initial) {
       var cover = Math.max(W / src.width, H / src.height), contain = Math.min(W / src.width, H / src.height);
       base = cover; zMin = contain / cover;
@@ -41,13 +54,13 @@
         src = document.createElement('canvas');
         src.width = Math.round(img.naturalWidth * k); src.height = Math.round(img.naturalHeight * k);
         src.getContext('2d').drawImage(img, 0, 0, src.width, src.height);
-        cadrer(true);
+        preparerFlou(); cadrer(true);
       },
       pivoter: function () {
         if (!src) return;
         var r = document.createElement('canvas'); r.width = src.height; r.height = src.width;
         var k = r.getContext('2d'); k.translate(r.width, 0); k.rotate(Math.PI / 2); k.drawImage(src, 0, 0);
-        src = r; cadrer(true);
+        src = r; preparerFlou(); cadrer(true);
       },
       recentrer: function () { if (src) cadrer(true); },
       zoom: function (v) { if (src) { z = Math.min(ZOOM_MAX, Math.max(zMin, v)); rendu(); } },
@@ -57,7 +70,7 @@
         dessiner(c, c.width, c.height);
         return c.toDataURL('image/jpeg', qualite);
       },
-      vider: function () { src = null; ctx.clearRect(0, 0, W, H); }
+      vider: function () { src = null; flou = null; ctx.clearRect(0, 0, W, H); }
     };
 
     // Gestes : un doigt déplace, deux doigts zooment
