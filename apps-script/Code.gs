@@ -1089,7 +1089,7 @@ var VENTES = 'Ventes';
 var COLONNES_VENTES = ['date', 'id', 'nom', 'marque', 'categorie', 'etat', 'prix', 'reservation', 'jours_en_rayon'];
 var VISITES = 'Visites';
 var COLONNES_VISITES = ['date', 'visiteurs', 'pages_vues', 'sources', 'pages'];
-var SOURCES = ['google', 'moteurs', 'fiche', 'facebook', 'instagram', 'direct', 'autre'];
+var SOURCES = ['google', 'moteurs', 'fiche', 'facebook', 'instagram', 'qr', 'direct', 'autre'];
 var VENTES_DEPUIS = '2026-12-04';  // les 13 « vendu » saisis les 1er et 2/12/2026 sont des ventes d’avant le site : hors bilan
 var PAGES_MAX = 80;       // pages différentes suivies par jour (au-delà : « autres ») : la propriété VISITES_JOUR tient en 9 Ko
 var BILAN_JOURS = 400;    // historique envoyé à l’écran Bilan
@@ -1256,7 +1256,7 @@ function texteBilan_(cle) {
   else {
     l.push('- ' + nb(nv) + ' visiteurs' + (visAv.length && nvAv ? ' (' + nomAvant + ' : ' + nb(nvAv) + ', ' + (nv >= nvAv ? '+' : '−') + Math.abs(Math.round((nv - nvAv) / nvAv * 100)) + ' %)' : ''));
     var src = {}; vis.forEach(function (x) { Object.keys(x.s || {}).forEach(function (k) { src[k] = (src[k] || 0) + Number(x.s[k]); }); });
-    var noms = { google: 'Google', moteurs: 'autres moteurs', fiche: 'fiche Google du magasin', facebook: 'Facebook', instagram: 'Instagram', direct: 'adresse tapée ou favori', autre: 'autres sites' };
+    var noms = { google: 'Google', moteurs: 'autres moteurs', fiche: 'fiche Google du magasin', facebook: 'Facebook', instagram: 'Instagram', qr: 'QR code ou NFC du magasin', direct: 'adresse tapée ou favori', autre: 'autres sites' };
     var tot = Object.keys(src).reduce(function (t, k) { return t + src[k]; }, 0);
     if (tot) l.push('- D’où ils viennent : ' + Object.keys(src).sort(function (x, y) { return src[y] - src[x]; }).slice(0, 3).map(function (k) { return (noms[k] || k) + ' ' + Math.round(src[k] / tot * 100) + ' %'; }).join(', '));
   }

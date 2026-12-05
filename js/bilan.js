@@ -11,7 +11,7 @@
   var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   var MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   var JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-  var SOURCES = { google: 'Google', moteurs: 'Autres moteurs', fiche: 'Fiche Google du magasin', facebook: 'Facebook', instagram: 'Instagram', direct: 'Adresse tapée, favori', autre: 'Autres sites' };
+  var SOURCES = { google: 'Google', moteurs: 'Autres moteurs', fiche: 'Fiche Google du magasin', facebook: 'Facebook', instagram: 'Instagram', qr: 'QR code ou NFC du magasin', direct: 'Adresse tapée, favori', autre: 'Autres sites' };
   var PERIODES = [[7, '7 jours'], [30, '30 jours'], [365, '12 mois']];
 
   var ctx = null, D = null, periode = 30, chargement = false;

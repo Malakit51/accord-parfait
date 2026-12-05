@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Votre avis compte — L’Accord Parfait, Reims</title>
+<!-- Page de passage du QR code et de la puce NFC du présentoir (accord-parfait.fr/avis?src=qr ou ?src=nfc) :
+     compte la visite (provenance « QR code ou NFC du magasin » dans Mon bilan), puis ouvre la page « Écrire un avis » de la fiche Google.
+     Place ID du magasin trouvé avec le Place ID Finder de Google (5 rue Gambetta, Reims). -->
+<link rel="icon" href="img/logo.webp">
+<style>
+  html, body { margin: 0; height: 100%; background: #1C1A19; color: #F6F2EA; font: 17px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; box-sizing: border-box; text-align: center; }
+  img { width: 150px; height: auto; }
+  h1 { margin: 0; font-size: 26px; color: #E8B84A; letter-spacing: .02em; text-transform: uppercase; }
+  p { margin: 0; max-width: 22em; }
+  a.btn { display: inline-block; margin-top: 6px; padding: 14px 22px; min-height: 44px; box-sizing: border-box; border-radius: 8px; background: #B3202A; color: #fff; font-weight: 700; text-decoration: none; }
+  a.lien { color: #E8B84A; }
+</style>
+</head>
+<body>
+<main>
+  <img src="img/logo.webp" alt="" width="300" height="236">
+  <h1>Merci !</h1>
+  <p>On vous emmène vers la page Google de L’Accord Parfait pour laisser votre avis.</p>
+  <a class="btn" id="avis" href="https://search.google.com/local/writereview?placeid=ChIJL8lVdFJ06UcRPWCB4520z9c">Laisser mon avis sur Google</a>
+  <p><a class="lien" href="index.html">Voir le site du magasin</a></p>
+</main>
+<script src="js/config.js?v=66"></script>
+<script>
+(function () {
+  var lien = document.getElementById('avis').href;
+  var CFG = window.CONFIG || {};
+  try {
+    var local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
+    var robot = /bot|crawl|spider|slurp|preview|lighthouse|headless/i.test(navigator.userAgent) || navigator.webdriver;
+    if (CFG.API_URL && !local && !robot && !localStorage.getItem('ap-pas-compter')) {
+      var nouvelle = !sessionStorage.getItem('ap-visite');
+      sessionStorage.setItem('ap-visite', '1');
+      fetch(CFG.API_URL + '?action=vu&p=avis&n=' + (nouvelle ? 1 : 0) + (nouvelle ? '&s=qr' : ''), { keepalive: true, credentials: 'omit' }).catch(function () {});
+    }
+  } catch (e) {}
+  // Petite pause : le temps de lire « Merci » et d’envoyer le compteur
+  setTimeout(function () { location.replace(lien); }, 900);
+})();
+</script>
+</body>
+</html>
